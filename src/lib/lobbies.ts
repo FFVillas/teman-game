@@ -346,6 +346,7 @@ function toTeam(row: LobbyRow, game: GameInfo, viewerId?: string | null): LfgTea
       avatar: avatarUrl(person.avatar_path),
       rating: person.review_count > 0 ? Number(person.reputation_score) : null,
       isNew: isNewPlayer(person.rater_count),
+      raters: person.rater_count,
     })),
     leaderSuspended: Boolean(row.leader?.is_suspended),
     slotsFilled: people.length,
