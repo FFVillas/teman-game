@@ -8,6 +8,8 @@ import type { LfgTeam } from "@/data/lfg-teams";
 import { modeStyles } from "./LfgTeamCard";
 import RankRangeBadge from "./RankRangeBadge";
 import PlayerAvatar from "./PlayerAvatar";
+import RatingBadge from "@/components/RatingBadge";
+import { profileHrefFor } from "@/data/profile-lookup";
 import LobbyLookingFor from "./LobbyLookingFor";
 import { roleIconFor } from "@/data/role-icons";
 import { useAuth } from "@/contexts/AuthContext";
@@ -100,10 +102,7 @@ export default function RequestToJoinModal({
   }, [onClose]);
 
   const mode = modeStyles[team.mode];
-  const leaderAvatar = team.members[0]?.avatar;
   const emptySlots = Math.max(team.slotsTotal - team.members.length, 0);
-  // Every lobby is real now, so the leader's username is their profile link.
-  const leaderSlug = team.leaderName;
 
   // The card only shows the range the leader typed. Whether *you* can join
   // right now is checked here, where it matters: the game's party rule applied
@@ -372,90 +371,105 @@ export default function RequestToJoinModal({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                      Lobby Leader
-                    </h4>
-                    <div className="flex items-center gap-2">
-                      {leaderSlug ? (
-                        <Link href={`/profile/${leaderSlug}`}>
-                          <PlayerAvatar
-                            src={leaderAvatar}
-                            name={team.leaderName}
-                            className="size-9 border border-brand transition-opacity hover:opacity-80"
-                          />
-                        </Link>
-                      ) : (
-                        <PlayerAvatar
-                          src={leaderAvatar}
-                          name={team.leaderName}
-                          className="size-9 border border-brand"
-                        />
-                      )}
-                      <div className="flex flex-col">
-                        {leaderSlug ? (
-                          <Link
-                            href={`/profile/${leaderSlug}`}
-                            className="text-sm font-bold text-white hover:text-brand hover:underline"
-                          >
-                            {team.leaderName}
-                          </Link>
-                        ) : (
-                          <span className="text-sm font-bold text-white">
-                            {team.leaderName}
-                          </span>
-                        )}
-                        <div className="flex items-center gap-1">
-                          {team.rank.icon && (
-                            // eslint-disable-next-line @next/next/no-img-element -- static badge icon, no benefit from next/image optimization
-                            <img
-                              src={team.rank.icon}
-                              alt=""
-                              className="size-3.5"
-                            />
-                          )}
-                          <span
-                            className={`text-[11px] font-bold ${team.rank.colorClass}`}
-                          >
-                            {team.rank.name}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                       <h4 className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                        Current Members
+                        Members
                       </h4>
                       <span className="text-xs font-bold text-white">
                         {team.slotsFilled}/{team.slotsTotal}
                       </span>
                     </div>
-                    <div className="flex items-center">
-                      {team.members.map((member, index) => (
-                        <PlayerAvatar
-                          key={member.id}
-                          src={member.avatar}
-                          name={member.name}
-                          style={{ zIndex: team.members.length - index }}
-                          className="-ml-2 size-8 border-2 border-bg-card-alt text-xs first:ml-0"
-                        />
-                      ))}
-                      {Array.from({ length: emptySlots }).map((_, index) => (
-                        <div
-                          key={index}
-                          className="-ml-2 flex size-8 items-center justify-center rounded-full border-2 border-bg-card-alt bg-[#272c33]"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
-                          <img
-                            src="/icons/lfg-avatar-more.svg"
-                            alt=""
-                            className="size-2.5"
+                    {/* One row per member, the leader first with the crown (it
+                        used to have its own "Lobby Leader" block as well, which
+                        showed them twice). Picture and name open the profile;
+                        the rating is the same badge the lobby roster uses. */}
+                    <ul className="flex flex-col gap-1">
+                      {team.members.map((member, index) => {
+                        const name = member.name ?? "Player";
+                        const href = member.name ? profileHrefFor(member.name) : null;
+                        const isLeader = index === 0;
+                        const avatar = (
+                          <PlayerAvatar
+                            src={member.avatar}
+                            name={name}
+                            className={`size-8 shrink-0 text-xs ${isLeader ? "border border-brand" : ""}`}
                           />
-                        </div>
-                      ))}
-                    </div>
+                        );
+                        return (
+                          <li
+                            key={member.id}
+                            className="flex items-center gap-2 rounded-lg px-1 py-1"
+                          >
+                            {href ? (
+                              <Link
+                                href={href}
+                                aria-label={`${name}'s profile`}
+                                className="shrink-0 rounded-full transition-opacity hover:opacity-80"
+                              >
+                                {avatar}
+                              </Link>
+                            ) : (
+                              avatar
+                            )}
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <span className="flex min-w-0 items-center gap-1">
+                                {href ? (
+                                  <Link
+                                    href={href}
+                                    className="truncate text-xs font-bold text-white hover:text-brand hover:underline"
+                                  >
+                                    {name}
+                                  </Link>
+                                ) : (
+                                  <span className="truncate text-xs font-bold text-white">
+                                    {name}
+                                  </span>
+                                )}
+                                {isLeader && (
+                                  // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
+                                  <img
+                                    src="/icons/lfg-crown.svg"
+                                    alt="Leader"
+                                    title="Leader"
+                                    className="size-3.5 shrink-0"
+                                  />
+                                )}
+                              </span>
+                              <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-text-muted">
+                                {isLeader && team.rank.name && (
+                                  <span className="flex items-center gap-1">
+                                    {team.rank.icon && (
+                                      // eslint-disable-next-line @next/next/no-img-element -- static badge icon, no benefit from next/image optimization
+                                      <img src={team.rank.icon} alt="" className="size-3" />
+                                    )}
+                                    <span className={`font-bold ${team.rank.colorClass}`}>
+                                      {team.rank.name}
+                                    </span>
+                                    <span aria-hidden>·</span>
+                                  </span>
+                                )}
+                                {member.rating == null ? (
+                                  <span className="italic text-text-muted/70">
+                                    No ratings yet
+                                  </span>
+                                ) : (
+                                  <RatingBadge value={member.rating} raters={member.raters} />
+                                )}
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                      {emptySlots > 0 && (
+                        <li className="flex items-center gap-2 px-1 py-1 text-[11px] text-text-muted">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-white/20">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
+                            <img src="/icons/lfg-avatar-more.svg" alt="" className="size-2.5" />
+                          </span>
+                          {emptySlots} open {emptySlots === 1 ? "slot" : "slots"}
+                        </li>
+                      )}
+                    </ul>
                   </div>
 
                   <div className="flex flex-col gap-1.5 border-t border-white/5 pt-3">

@@ -24,7 +24,8 @@ export async function GET(request: NextRequest) {
     supabase,
     game,
     userId,
-    parseLobbyFilters(params),
+    // Recommended unless `sort` says otherwise, unlike the page (Latest).
+    parseLobbyFilters(params, "recommended"),
   );
 
   return NextResponse.json({

@@ -73,7 +73,7 @@ The proposal's ERD has 22 tables: `user`, `access_role`, `user_access_role`,
 | B6 | Neutral prior m | Average of all ratings on the platform; 3 at launch | Fixed at 3 | Narrowing | Live | `20261116000300_reputation_bayes.sql` |
 | B7 | Rating weight w_i | Computed and **stored** when the review is sent | Bias and corrected rating are stored then; the weight (1/k per rater in the window) is computed when reputation is recomputed, from the current window | Substitution | Live | `review_weight()` |
 | B8 | Release of ratings | After everyone rated or 48 hours | Same; released on the next read (`release_due_reviews()`), no scheduler | Substitution (mechanism) | Live | `20261116000300` |
-| B9 | Member reputation on the card | The lobby card shows every member's reputation | Removed on request; the data is still on `LfgTeam.members` | Narrowing | Open decision | `LfgTeamCard.tsx` |
+| B9 | Member reputation on the card | The lobby card shows every member's reputation | Not on the card (removed on request), but shown in the join pop-up: each member's ★ average and rater count, name and picture linking to their profile (since 28 Nov) | Substitution (placement) | Live | `LfgTeamCard.tsx`, `RequestToJoinModal.tsx` |
 | B10 | Score visibility | Not specified | Players never see S_total, only the order | Narrowing | Live | |
 | B11 | Rank source | Self-declared (scope 1.3 a) | Same; the fake "detect rank automatically (preview)" was removed because it invented a rank | Same | Live | `RankRoleStep.tsx` |
 | B12 | Sensitivity analysis | Weights ±0.10 and the equal-interval playstyle assumption tested at evaluation | Not built yet | Not built | Planned (step 7) | |
@@ -114,6 +114,7 @@ The proposal's ERD has 22 tables: `user`, `access_role`, `user_access_role`,
 | E4 | Sensitivity analysis (B12), black-box table with traceability matrix, k6 scripts | Step 7 |
 | E5 | Adding a game "only by adding data" (scope 1.3) | Nearly: game, ranks, roles and modes are data, but regions (`data/game-regions.ts`), account-ID formats (`data/game-accounts.ts`) and the navbar list (`data/games.ts`) are in code |
 | E6 | Google / Discord sign-in | Not in the proposal; buttons shown but not wired (`OAUTH_ENABLED`) |
+| E7 | Matching accuracy metric | The proposal measures Precision@5 (participants mark the top 5 relevant or not). Changed 28 Nov 2026 to Recall@5: a participant picks 3 of 10 lobbies shown in random order (their top 5 plus 5 others), hits = picks in the algorithm's top 5, Recall@5 = hits / 3, compared with the chance level 0.5. The LFG page now opens on Latest (Recommended is a choice) so the list a participant sees doesn't give the order away. Seed: 14 lobbies per game (was 5), so every rank fits at least 10 |
 
 ## F. Questions for the advisor
 

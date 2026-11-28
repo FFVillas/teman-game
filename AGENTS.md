@@ -83,10 +83,11 @@ supabase/migrations/     schema, applied manually in the Supabase SQL editor
 supabase/dev-seed/       demo players and lobbies to look at the app with (seed.sql, cleanup.sql);
                          blackbox-lobbies.sql (+ -cleanup) adds the lobbies the black-box cases
                          compare (tc_xxx / @tc.temangame.test), kept apart from seed.sql
-                         because Precision@5 participants see seed.sql's lobbies;
+                         because UAT participants (Recall@5) see seed.sql's lobbies;
                          NOT migrations, run by hand, safe to re-run, all fake data is
                          demo_xxx / @demo.temangame.test and removed by cleanup.sql;
                          study-reset.sql removes one UAT pair between sessions (see "Scripts")
+                         demo-toxic.sql adds only demo_toxic to a database seeded before it existed
 src/lib/                 small shared helpers (auth redirect)
 src/app/admin/           admin console (overview, reports, players, lobbies, audit-log) — see docs/admin-console.md
 src/components/admin/    admin UI (AdminGate, AdminShell, AdminUi primitives, modals, one view per page)
@@ -772,7 +773,10 @@ confidence marks and open questions before changing any of them.
   under the lobby header and in the Join popup ("Who they're looking for";
   `LfgTeam.wantedTags`, Pb falling back to the leader's playstyle). Not on the
   card: it has a fixed height on desktop and its "Looking for" row is roles. The same list is JSON at
-  `/api/lobbies/recommended?game=<slug>` for k6 and Precision@5. The create form
+  `/api/lobbies/recommended?game=<slug>` for k6 and Recall@5 (the API defaults to
+  Recommended; **the page opens on Latest**, `DEFAULT_LOBBY_SORT`, so a player
+  picks Recommended themselves and a study participant isn't shown the
+  algorithm's order). The create form
   shows "Seeking Roles" only for games that have roles. Only the lobby *leader*
   sets a min–max range (form: "Rank Requirement", default "Any rank").
 - **A lobby card shows one rank fact: the leader's accepted range**, drawn in
@@ -1047,9 +1051,11 @@ npm test        # Vitest: the formula and the list's filters and sort
 Tests sit next to the code they cover (`src/lib/*.test.ts`); shared fixtures are
 in `src/test/`. Test cases follow the proposal's boundary values (rating 0, 1,
 5, 6; playstyle 1–5; `|B| = 0`) so BAB 4 can report them directly.
-`supabase/dev-seed/seed.sql` holds the test lobbies for Precision@5: five open
-ones per game, varied on playstyle, wanted tags (all ten tags), rank range and
-reputation, plus `demo_toxic` (poor reputation, all six games, in no lobby), the
+`supabase/dev-seed/seed.sql` holds the test lobbies for the user study's Recall@5
+(a participant picks 3 of 10 lobbies shown in random order; hits are picks in the
+algorithm's top 5): 14 open ones per game from 14 archetypes (playstyle, wanted
+tags incl. none, rank range, roles, slots filled, leader reputation; table in its
+header; every rank fits at least 10), 165 players, and it sets `min_lobby_minutes` to 1. Plus `demo_toxic` (poor reputation, all six games, in no lobby), the
 account every UAT pair reports. Nothing suspends a player automatically.
 `supabase/dev-seed/study-reset.sql` runs before each session (puts the test
 lobbies back to open) and after it with the pair's usernames (removes them and
@@ -1059,7 +1065,7 @@ their reports). The run order is in `testing/uat/README.md`.
 [`docs/test-plan.md`](docs/test-plan.md)** — black-box (boundary values,
 decision tables, state transitions) and the non-functional run first and
 internally, then one session per pair of UAT participants produces UAT, SUS,
-the UI/UX items and Precision@5 together. Every boundary value in it is taken
+the UI/UX items and Recall@5 together. Every boundary value in it is taken
 from a real constraint, with the migration named, so don't change a limit in
 the database without changing that table too.
 
