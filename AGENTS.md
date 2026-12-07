@@ -261,6 +261,56 @@ network, so changing its picture means changing that list — and bumping
 that nothing uses yet; `PageSkeleton` still shimmers the page's own shape,
 which tells a player more than a mascot would.
 
+## Two languages
+
+The app speaks Indonesian and English, chosen by the player. Target users are
+Indonesian players (BAB 1), so `id` is the default; `en` is there for everyone
+else and for examiners. Files live in `src/i18n/`.
+
+**The locale is never in the URL.** A `/[locale]/` segment is the usual
+approach and would have been wrong here: it restructures all 45 routes and
+breaks everything that matches a path — `proxy.ts`'s onboarding gate and its
+exempt list, `sanitizeNextPath`, the section-origin tracker, the service
+worker's precache, the `href` already stored on thousands of `notifications`
+rows, and the redirect URLs registered with Google and Discord. It is a
+cookie (`tg-locale`), read in `i18n/server.ts`, written by the Server Action
+in `i18n/actions.ts`. With no cookie, `Accept-Language` decides.
+
+How to read copy:
+
+- **Server Component**: `const t = await getDictionary()` (`i18n/server.ts`),
+  then `t.footer.games`. It is `cache`d, so asking twice costs nothing.
+- **Client Component**: `const t = useT()` (`i18n/client.tsx`). The root
+  layout seeds the provider from the same cookie, so server and client render
+  the same language and nothing flickers.
+- **Interpolation**: `format(t.footer.rights, { year })` from `i18n/format.ts`.
+
+Four rules, and the first two are enforced by the compiler:
+
+- **`id.ts` is annotated `: Dictionary`**, derived from `en.ts`. A missing
+  key, a typo, or a changed placeholder is a build error. That annotation is
+  the only thing standing between this and a half-English UI at 490 strings —
+  never weaken it to `any`.
+- **Every value is a string**, enforced by `satisfies StringTree`. Not style:
+  the root layout hands the dictionary to a Client Component, and a function
+  cannot cross that boundary — React fails the render with "Functions cannot
+  be passed directly to Client Components". That is why interpolation uses
+  `{placeholders}`, not `(name) => …`.
+- **Never build a sentence with `+`.** Word order differs between languages;
+  a placeholder moves with the sentence, concatenation cannot.
+- **Proper nouns stay out of the dictionary.** Game names, rank names, role
+  names, personality tags and social networks read the same in every
+  language; they stay in `src/data` and in the database. A link whose wording
+  *is* translated keeps its address in `src/data` and its words in the
+  dictionary, joined by a `labelKey` typed against the dictionary — see
+  `TranslatedLink` in `data/footer.ts`.
+
+**Notifications and lobby system chat are not covered yet.** Their text is
+written in English by database triggers and stored per row, so a language
+picker cannot reach it, and `titleSegments` parses that English wording to
+find the lobby name. The fix is for the triggers to store a kind plus
+parameters and let the frontend compose the sentence — planned, not built.
+
 ## Shared type scale
 
 Screens share one scale, so a new page shouldn't invent its own: page
@@ -986,6 +1036,15 @@ internally, then one session per pair of UAT participants produces UAT, SUS,
 the UI/UX items and Precision@5 together. Every boundary value in it is taken
 from a real constraint, with the migration named, so don't change a limit in
 the database without changing that table too.
+[`docs/uat-script.md`](docs/uat-script.md) is the session itself: moderator
+script, task cards, observation sheet and every questionnaire. Two things in
+it drive everything else. **The fifteen minutes before a lobby opens its
+ratings runs between `start_lobby` and `close_lobby`, not over the match** —
+the app never learns whether anyone played — so the session starts the lobby
+early and fills the wait with the other tasks. And **the pair is kept apart
+and may only talk through the in-app chat**: they sit on two sides of one
+flow, not on one task together, so helping each other would void the task
+completion rate, and out-loud talk would leave the chat feature untested.
 
 ## Design source
 

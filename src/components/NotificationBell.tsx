@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /**
  * Navbar entry point. Clicking always goes to /notifications rather than
@@ -9,12 +11,15 @@ import { useNotifications } from "@/contexts/NotificationContext";
  */
 export default function NotificationBell() {
   const { unreadCount } = useNotifications();
+  const t = useT();
 
   return (
     <Link
       href="/notifications"
       aria-label={
-        unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"
+        unreadCount > 0
+          ? format(t.nav.notificationsUnread, { count: unreadCount })
+          : t.nav.notifications
       }
       className="relative flex size-8 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100"
     >

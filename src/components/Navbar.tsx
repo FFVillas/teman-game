@@ -14,9 +14,12 @@ import { createClient } from "@/lib/supabase/client";
 import { fetchUnreadMessageCount } from "@/lib/direct-messages";
 import { fetchMyCurrentLobby } from "@/lib/lobbies";
 import { useRealtimeChanges, useRealtimeInserts } from "@/lib/realtime";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 export default function Navbar() {
   const { user, isAdmin } = useAuth();
+  const t = useT();
   // Staff accounts don't play, so player-only controls are hidden for them.
   const isPlayer = Boolean(user) && !isAdmin;
   // Unread DMs, read once per page load — same freshness as the bell.
@@ -147,7 +150,7 @@ export default function Navbar() {
           {myLobby && (
           <Link
             href={`/lfg/${myLobby.game}/lobby/${myLobby.id}`}
-            title={`Your lobby: ${myLobby.name}`}
+            title={format(t.nav.yourLobby, { name: myLobby.name })}
             className="flex h-8 items-center gap-2 rounded-lg border border-brand/40 bg-brand/10 px-2.5 transition-colors hover:border-brand/70 sm:px-3"
           >
             <span className="relative flex size-2 shrink-0">
@@ -158,7 +161,7 @@ export default function Navbar() {
               {myLobby.name}
             </span>
             <span className="text-xs font-bold text-white lg:hidden">
-              Lobby
+              {t.nav.lobby}
             </span>
           </Link>
           )}
@@ -170,8 +173,8 @@ export default function Navbar() {
               href="/messages"
               aria-label={
                 unreadMessages > 0
-                  ? `Messages, ${unreadMessages} unread`
-                  : "Messages"
+                  ? format(t.nav.messagesUnread, { count: unreadMessages })
+                  : t.nav.messages
               }
               className="relative flex size-8 items-center justify-center rounded-lg opacity-70 transition-opacity hover:opacity-100"
             >

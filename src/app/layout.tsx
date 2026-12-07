@@ -6,6 +6,8 @@ import ToastHost from "@/components/notifications/ToastHost";
 import NavOriginTracker from "@/components/NavOriginTracker";
 import PwaSetup from "@/components/PwaSetup";
 import PushPrompt from "@/components/PushPrompt";
+import { LocaleProvider } from "@/i18n/client";
+import { getDictionary, getLocale } from "@/i18n/server";
 import "./globals.css";
 
 const inter = Inter({
@@ -48,14 +50,21 @@ export const viewport: Viewport = {
   themeColor: "#0e1015",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Read once here, at the top of every request, and hand the result to both
+  // halves of the tree: Server Components call `getDictionary()` themselves
+  // (it is cached, so this costs nothing twice), and Client Components read
+  // the provider below. Both start from the same language, so the first paint
+  // is already right and nothing flickers from English to Indonesian.
+  const [locale, dictionary] = await Promise.all([getLocale(), getDictionary()]);
+
   return (
     <html
-      lang="en"
+      lang={locale}
       className={`${inter.variable} ${jakarta.variable} h-full antialiased`}
     >
       <body
@@ -66,15 +75,17 @@ export default function RootLayout({
         // this element's own attributes — mismatches inside the tree still warn.
         suppressHydrationWarning
       >
-        <AuthProvider>
-          <NotificationProvider>
-            <NavOriginTracker />
-            <PwaSetup />
-            <PushPrompt />
-            {children}
-            <ToastHost />
-          </NotificationProvider>
-        </AuthProvider>
+        <LocaleProvider locale={locale} dictionary={dictionary}>
+          <AuthProvider>
+            <NotificationProvider>
+              <NavOriginTracker />
+              <PwaSetup />
+              <PushPrompt />
+              {children}
+              <ToastHost />
+            </NotificationProvider>
+          </AuthProvider>
+        </LocaleProvider>
       </body>
     </html>
   );
