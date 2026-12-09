@@ -296,6 +296,121 @@ network, so changing its picture means changing that list — and bumping
 that nothing uses yet; `PageSkeleton` still shimmers the page's own shape,
 which tells a player more than a mascot would.
 
+## Two languages
+
+The app speaks Indonesian and English, chosen by the player. Target users are
+Indonesian players (BAB 1), so `id` is the default; `en` is there for everyone
+else and for examiners. Files live in `src/i18n/`.
+
+**The locale is never in the URL.** A `/[locale]/` segment is the usual
+approach and would have been wrong here: it restructures all 45 routes and
+breaks everything that matches a path — `proxy.ts`'s onboarding gate and its
+exempt list, `sanitizeNextPath`, the section-origin tracker, the service
+worker's precache, the `href` already stored on thousands of `notifications`
+rows, and the redirect URLs registered with Google and Discord. It is a
+cookie (`tg-locale`), read in `i18n/server.ts`, written by the Server Action
+in `i18n/actions.ts`. With no cookie, `Accept-Language` decides.
+
+How to read copy:
+
+- **Server Component**: `const t = await getDictionary()` (`i18n/server.ts`),
+  then `t.footer.games`. It is `cache`d, so asking twice costs nothing.
+- **Client Component**: `const t = useT()` (`i18n/client.tsx`). The root
+  layout seeds the provider from the same cookie, so server and client render
+  the same language and nothing flickers.
+- **Interpolation**: `format(t.footer.rights, { year })` from `i18n/format.ts`.
+
+Four rules, and the first two are enforced by the compiler:
+
+- **`id.ts` is annotated `: Dictionary`**, derived from `en.ts`. A missing
+  key, a typo, or a changed placeholder is a build error. That annotation is
+  the only thing standing between this and a half-English UI at 490 strings —
+  never weaken it to `any`.
+- **Every value is a string**, enforced by `satisfies StringTree`. Not style:
+  the root layout hands the dictionary to a Client Component, and a function
+  cannot cross that boundary — React fails the render with "Functions cannot
+  be passed directly to Client Components". That is why interpolation uses
+  `{placeholders}`, not `(name) => …`.
+- **Never build a sentence with `+`.** Word order differs between languages;
+  a placeholder moves with the sentence, concatenation cannot.
+- **Proper nouns stay out of the dictionary.** Game names, rank names, role
+  names, personality tags and social networks read the same in every
+  language; they stay in `src/data` and in the database. A link whose wording
+  *is* translated keeps its address in `src/data` and its words in the
+  dictionary, joined by a `labelKey` typed against the dictionary — see
+  `TranslatedLink` in `data/footer.ts`.
+
+A sentence that contains a **link or a bolded name** can't be one string by
+the time it reaches the DOM. Don't cut it up in the dictionary and join the
+pieces — that is the forbidden `+` in disguise, and it freezes English word
+order. Keep the sentence whole with `{placeholders}` and render it with
+`formatNodes()` (`i18n/nodes.tsx`), which splits on them and drops the
+elements in. `auth.signup.agreeTerms` is the worked example.
+
+**A stored value is not a label.** `profiles.gender` holds "Male", and
+`profiles.play_days` holds `mon`; rows already contain them, and an answer
+that read differently per language would be two different answers. So the
+option carries both — the value it writes and a `labelKey` it displays
+(`genderOptions` and `weekdayLabel` in `profile/DossierFields.tsx`). Never
+translate the value itself.
+
+**Translating is a migration, not a flag, and it is partly done.** Finished:
+the footer, the navbar and account menu, every auth screen, onboarding, the
+LFG discovery screen, the lobby screens (`components/lobby/*`), the
+create/edit lobby form, profile (view, edit, match history and detail,
+reporting and rating), social, messages, settings, and the PWA install and
+push cards. Still English: the admin console, most copy in `src/data` (news
+articles, landing page), the Terms and Privacy prose, the text the
+notification and lobby system-chat triggers *store* (see below), and every
+route's `metadata`.
+
+**The playstyle word is the dictionary's, not `lib/recommendation.ts`'s.**
+`playstyleLabels` there is English-only and must not reach a screen;
+`playstyleLabelKeys` in `data/profile-options.ts` maps a 1–5 playstyle to its
+dictionary key, and the profile, the lobby card and the invite picker all read
+`t.profile[key]` through it.
+
+**Some shared components had to become Client Components to read the
+dictionary.**
+`EmptyState`, `AuthShell`/`AuthPanelCards`, `MatchHistoryList`, `RatingBadge`,
+`ConfirmDialog` and `LobbyLookingFor` are rendered
+from Client Components as well as server ones, and a Server Component child of
+a Client Component drags `i18n/server` — and with it `next/headers` — into the
+browser bundle. **`tsc` and `eslint` both pass on that mistake; only
+`npm run build` catches it**, so run a build after moving a shared component
+onto the dictionary.
+
+**The data layer returns codes, not sentences.** Several things used to be
+worded inside `src/lib`, where the reader's language is unknown, and all of
+them moved out — the lobby errors below, plus `RatingErrorCode`
+(`lib/reviews.ts`), `ReportErrorCode` (`lib/reports.ts`), both worded in
+`lib/use-rating.ts`; `ProfileGap`'s `labelKey`/`hintKey`
+(`lib/profile-completeness.ts`); `usePush`'s `PushErrorKey`; and
+`formatAgo(t, iso)` (`lib/relative-time.ts`), which is why records carry
+`createdAt`/`endedAt`/`sentAt` rather than a pre-worded "2h ago":
+
+- `lobbyErrorMessage` is now `lobbyErrorCode`, returning one of the stable
+  codes the migrations raise; `lobbyErrorText(t, code)` picks the words from
+  `t.lobbyErrors`. **`LobbyErrorCode` is a string union, so TypeScript will
+  not catch a call site that still renders the raw code** — if you add one,
+  wrap it yourself.
+- `LfgTeam.status` carries a `kind` plus the ISO `startsAt`, not "Today 8:00
+  PM". `lobbyStatusLabel` / `formatStartTime` in `lib/lobby-status.ts` build
+  the sentence, and they take the locale: Indonesian writes 20.00 where
+  English writes 8:00 PM, so `Intl` needs it as much as the dictionary does.
+- `describeTierRange` and `describeBounds` in `lib/ranks.ts` take the
+  dictionary as their first argument.
+
+This is the same shape the notification triggers need (below) — kind plus
+parameters, composed where the language is known.
+
+**Notifications and lobby system chat need a migration, not just a
+dictionary.** Their text is written in English by database triggers and
+stored per row, so a language picker cannot reach it, and `titleSegments`
+parses that English wording to find the lobby name. The fix is for the
+triggers to store a kind plus parameters and let the frontend compose the
+sentence — planned, not built.
+
 ## Shared type scale
 
 Screens share one scale, so a new page shouldn't invent its own: page
@@ -1068,6 +1183,15 @@ internally, then one session per pair of UAT participants produces UAT, SUS,
 the UI/UX items and Recall@5 together. Every boundary value in it is taken
 from a real constraint, with the migration named, so don't change a limit in
 the database without changing that table too.
+[`docs/uat-script.md`](docs/uat-script.md) is the session itself: moderator
+script, task cards, observation sheet and every questionnaire. Two things in
+it drive everything else. **The fifteen minutes before a lobby opens its
+ratings runs between `start_lobby` and `close_lobby`, not over the match** —
+the app never learns whether anyone played — so the session starts the lobby
+early and fills the wait with the other tasks. And **the pair is kept apart
+and may only talk through the in-app chat**: they sit on two sides of one
+flow, not on one task together, so helping each other would void the task
+completion rate, and out-loud talk would leave the chat feature untested.
 
 The black-box cases on the **API path** run automatically:
 `testing/api/setup.sql` (SQL Editor) → `node testing/api/run-api-tests.mjs` →

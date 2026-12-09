@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LfgTeam } from "@/data/lfg-teams";
-import { modeStyles } from "./LfgTeamCard";
+import { modeStyles } from "@/data/mode-badges";
 import RankRangeBadge from "./RankRangeBadge";
 import PlayerAvatar from "./PlayerAvatar";
 import RatingBadge from "@/components/RatingBadge";
@@ -18,43 +18,38 @@ import { applyToLobby, fetchMyCurrentLobby } from "@/lib/lobbies";
 import { withNext } from "@/lib/auth-redirect";
 import type { GameInfo } from "@/lib/games";
 import { describeBounds, ordinalFits, teamJoinBounds, tiersOf } from "@/lib/ranks";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import { formatNodes } from "@/i18n/nodes";
+import { lobbyErrorText } from "@/lib/lobbies";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { coverPosition } from "@/data/lfg-covers";
 
 const viewerStateCopy: Record<
   NonNullable<LfgTeam["viewerState"]>,
-  { title: string; body: string }
+  { titleKey: keyof Dictionary["lfg"]; bodyKey: keyof Dictionary["lfg"] }
 > = {
-  leader: {
-    title: "This is your lobby",
-    body: "You lead this lobby, so there is nothing to apply for. Open it to manage applications and players.",
-  },
-  member: {
-    title: "You're in this lobby",
-    body: "You are on the roster. Open the lobby to see who you're playing with.",
-  },
-  pending: {
-    title: "Application sent",
-    body: "The leader hasn't answered yet. You can withdraw it from the lobby page.",
-  },
-  declined: {
-    title: "Application declined",
-    body: "The leader declined your application to this lobby.",
-  },
+  leader: { titleKey: "stateLeaderTitle", bodyKey: "stateLeaderBody" },
+  member: { titleKey: "stateMemberTitle", bodyKey: "stateMemberBody" },
+  pending: { titleKey: "statePendingTitle", bodyKey: "statePendingBody" },
+  declined: { titleKey: "stateDeclinedTitle", bodyKey: "stateDeclinedBody" },
 };
 
 /** Shown instead of the apply form when the viewer already has a place here. */
-function ViewerStatePanel({ team }: { team: LfgTeam }) {
+function ViewerStatePanel({ team, t }: { team: LfgTeam; t: Dictionary }) {
   if (!team.viewerState) return null;
   const copy = viewerStateCopy[team.viewerState];
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-bg-card-alt p-4">
-      <h2 className="text-sm font-bold text-white">{copy.title}</h2>
-      <p className="text-xs leading-relaxed text-text-muted">{copy.body}</p>
+      <h2 className="text-sm font-bold text-white">{t.lfg[copy.titleKey]}</h2>
+      <p className="text-xs leading-relaxed text-text-muted">
+        {t.lfg[copy.bodyKey]}
+      </p>
       <Link
         href={`/lfg/${team.game}/lobby/${team.id}`}
         className="flex h-11 items-center justify-center rounded-xl bg-brand text-[13px] font-bold text-white transition-opacity hover:opacity-90"
       >
-        {team.viewerState === "leader" ? "Manage lobby" : "Open lobby"}
+        {team.viewerState === "leader" ? t.lfg.manageLobby : t.lfg.openLobby}
       </Link>
     </section>
   );
@@ -101,6 +96,7 @@ export default function RequestToJoinModal({
     };
   }, [onClose]);
 
+  const t = useT();
   const mode = modeStyles[team.mode];
   const emptySlots = Math.max(team.slotsTotal - team.members.length, 0);
 
@@ -140,7 +136,7 @@ export default function RequestToJoinModal({
     // Mock lobbies (the ones in src/data) have nothing to apply to.
     if (team.leaderId) {
       if (!user) {
-        setSendError("Log in to apply to a lobby.");
+        setSendError(t.lfg.logInToApply);
         return;
       }
       const roleId = roles.find((role) => role.name === selectedRole)?.id ?? null;
@@ -149,7 +145,7 @@ export default function RequestToJoinModal({
       const failure = await applyToLobby(createClient(), team.id, roleId, message);
       setSending(false);
       if (failure) {
-        setSendError(failure);
+        setSendError(lobbyErrorText(t, failure));
         return;
       }
       router.refresh();
@@ -167,7 +163,7 @@ export default function RequestToJoinModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Request to join ${team.name}`}
+        aria-label={format(t.lfg.requestToJoinFor, { name: team.name })}
         className="max-h-[95dvh] w-full max-w-[750px] overflow-y-auto"
         onClick={(event) => event.stopPropagation()}
       >
@@ -178,7 +174,7 @@ export default function RequestToJoinModal({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
           <img src="/icons/lfg-back-arrow.svg" alt="" className="size-3.5" />
-          Back to lobbies
+          {t.lfg.backToLobbies}
         </button>
 
         <div className="rounded-2xl border-2 border-white/15 bg-bg-card-alt p-5 sm:p-6 lg:p-8">
@@ -186,12 +182,11 @@ export default function RequestToJoinModal({
             <div className="flex flex-1 flex-col gap-4">
               <div className="flex flex-col gap-1.5">
                 <h1 className="text-lg font-extrabold text-white sm:text-xl">
-                  {team.viewerState ? team.name : "Request To Join"}
+                  {team.viewerState ? team.name : t.lfg.requestToJoin}
                 </h1>
                 {!team.viewerState && (
                   <p className="text-[11px] text-text-muted sm:text-xs">
-                    Introduce yourself to the lobby leader and select your
-                    preferred role for this session.
+                    {t.lfg.requestIntro}
                   </p>
                 )}
                 {/* How the lobby plays and the tags it wants, read before
@@ -200,23 +195,22 @@ export default function RequestToJoinModal({
               </div>
 
               {team.viewerState ? (
-                <ViewerStatePanel team={team} />
+                <ViewerStatePanel team={team} t={t} />
               ) : (
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 <section className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-bg-card-alt p-4">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-                    Objectives &amp; Vibes
+                    {t.lfg.objectives}
                   </h2>
                   <p className="text-xs text-white">
-                    {team.bio ??
-                      `${team.name} is looking for dedicated teammates to climb the ranks together. Come ready to communicate and have fun.`}
+                    {team.bio ?? format(t.lfg.defaultBio, { name: team.name })}
                   </p>
                 </section>
 
                 {roles.length > 0 && (
                 <section className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-bg-card-alt p-4">
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-                    Select Your Role
+                    {t.lfg.selectRole}
                   </h2>
                   <div className="flex flex-wrap gap-1.5">
                     {roles.map((role) => {
@@ -251,10 +245,10 @@ export default function RequestToJoinModal({
                 <section className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-bg-card-alt p-4">
                   <div className="flex items-center justify-between">
                     <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-                      Message to the leader
+                      {t.lfg.messageToLeader}
                     </h2>
                     <span className="text-[10px] italic text-text-muted/50">
-                      Optional
+                      {t.lfg.optional}
                     </span>
                   </div>
                   <textarea
@@ -262,8 +256,10 @@ export default function RequestToJoinModal({
                     onChange={(event) => setMessage(event.target.value)}
                     placeholder={
                       selectedRole
-                        ? `Hi! I'm an experienced ${selectedRole} looking for a competitive team...`
-                        : "Hi! I'd love to team up. Tell the leader a bit about how you play..."
+                        ? format(t.lfg.messagePlaceholderRole, {
+                            role: selectedRole,
+                          })
+                        : t.lfg.messagePlaceholder
                     }
                     rows={2}
                     className="w-full resize-none rounded-lg border border-white/10 bg-bg-page p-3 text-xs text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
@@ -275,12 +271,14 @@ export default function RequestToJoinModal({
                     role="alert"
                     className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs leading-relaxed text-danger"
                   >
-                    Your rank ({myRank}) doesn&apos;t fit this lobby right now.
-                    It currently accepts{" "}
-                    <span className="font-semibold">
-                      {describeBounds(tiers, joinBounds)}
-                    </span>
-                    .
+                    {formatNodes(t.lfg.rankDoesNotFit, {
+                      rank: myRank ?? "",
+                      accepted: (
+                        <span className="font-semibold">
+                          {describeBounds(t, tiers, joinBounds)}
+                        </span>
+                      ),
+                    })}
                   </p>
                 )}
 
@@ -311,7 +309,7 @@ export default function RequestToJoinModal({
                         href={withNext("/login", pathname)}
                         className="font-semibold underline"
                       >
-                        Log in
+                        {t.nav.logIn}
                       </Link>
                     )}
                   </p>
@@ -328,7 +326,7 @@ export default function RequestToJoinModal({
                     alt=""
                     className="size-3.5"
                   />
-                  {sending ? "Sending…" : "Apply To Join"}
+                  {sending ? t.lfg.sending : t.lfg.applyToJoin}
                 </button>
               </form>
               )}
@@ -349,7 +347,7 @@ export default function RequestToJoinModal({
                   <span
                     className={`absolute left-3 top-3 inline-flex w-fit items-center rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-wide ${mode.className}`}
                   >
-                    {team.modeLabel ?? mode.label}
+                    {team.modeLabel ?? t.lfg[mode.labelKey]}
                   </span>
                 </div>
 
@@ -373,7 +371,7 @@ export default function RequestToJoinModal({
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                       <h4 className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                        Members
+                        {t.lfg.members}
                       </h4>
                       <span className="text-xs font-bold text-white">
                         {team.slotsFilled}/{team.slotsTotal}
@@ -385,7 +383,7 @@ export default function RequestToJoinModal({
                         the rating is the same badge the lobby roster uses. */}
                     <ul className="flex flex-col gap-1">
                       {team.members.map((member, index) => {
-                        const name = member.name ?? "Player";
+                        const name = member.name ?? t.lfg.aPlayer;
                         const href = member.name ? profileHrefFor(member.name) : null;
                         const isLeader = index === 0;
                         const avatar = (
@@ -403,7 +401,7 @@ export default function RequestToJoinModal({
                             {href ? (
                               <Link
                                 href={href}
-                                aria-label={`${name}'s profile`}
+                                aria-label={format(t.lfg.profileOf, { name })}
                                 className="shrink-0 rounded-full transition-opacity hover:opacity-80"
                               >
                                 {avatar}
@@ -429,8 +427,8 @@ export default function RequestToJoinModal({
                                   // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
                                   <img
                                     src="/icons/lfg-crown.svg"
-                                    alt="Leader"
-                                    title="Leader"
+                                    alt={t.lfg.leader}
+                                    title={t.lfg.leader}
                                     className="size-3.5 shrink-0"
                                   />
                                 )}
@@ -450,7 +448,7 @@ export default function RequestToJoinModal({
                                 )}
                                 {member.rating == null ? (
                                   <span className="italic text-text-muted/70">
-                                    No ratings yet
+                                    {t.lobby.noRatingsYet}
                                   </span>
                                 ) : (
                                   <RatingBadge value={member.rating} raters={member.raters} />
@@ -466,7 +464,9 @@ export default function RequestToJoinModal({
                             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                             <img src="/icons/lfg-avatar-more.svg" alt="" className="size-2.5" />
                           </span>
-                          {emptySlots} open {emptySlots === 1 ? "slot" : "slots"}
+                          {emptySlots === 1
+                            ? t.lfg.openSlotOne
+                            : format(t.lfg.openSlots, { count: emptySlots })}
                         </li>
                       )}
                     </ul>
@@ -474,7 +474,7 @@ export default function RequestToJoinModal({
 
                   <div className="flex flex-col gap-1.5 border-t border-white/5 pt-3">
                     <h4 className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                      Lobby Requirements
+                      {t.lfg.lobbyRequirements}
                     </h4>
                     <div className="flex flex-wrap gap-1.5">
                       {team.micRequired && (
@@ -485,7 +485,7 @@ export default function RequestToJoinModal({
                             alt=""
                             className="h-2 w-1.5"
                           />
-                          Mic Required
+                          {t.lfg.micRequired}
                         </span>
                       )}
                       <span className="rounded-full bg-brand/10 px-2.5 py-1">
@@ -501,8 +501,7 @@ export default function RequestToJoinModal({
               </div>
 
               <div className="rounded-xl border border-dashed border-white/10 p-3 text-center text-[11px] leading-4 text-text-muted">
-                You&apos;ll get a notification when the leader accepts or
-                declines your request.
+                {t.lfg.answerNotice}
               </div>
             </aside>
           </div>

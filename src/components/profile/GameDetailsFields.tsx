@@ -9,6 +9,8 @@ import { roleIconFor } from "@/data/role-icons";
 import type { GameProfile } from "@/lib/game-profile";
 import type { GameInfo } from "@/lib/games";
 import { controlClass, labelClass } from "./DossierFields";
+import { useT } from "@/i18n/client";
+import { format as fill } from "@/i18n/format";
 
 /**
  * The fields for one game, shared by onboarding ("md", the auth look) and the
@@ -33,6 +35,7 @@ export default function GameDetailsFields({
   onUpdate: (patch: Partial<GameProfile>) => void;
   size?: "sm" | "md";
 }) {
+  const t = useT();
   const format = formatFor(game.slug);
   const regionList = regionsFor(game.slug);
   const label = size === "md" ? fieldLabelClass : labelClass;
@@ -92,13 +95,15 @@ export default function GameDetailsFields({
                     onUpdate({ [patchKey[field.key]]: event.target.value })
                   }
                   inputMode={field.numeric ? "numeric" : undefined}
-                  placeholder={field.placeholder}
+                  placeholder={t.gameAccounts[field.placeholderKey]}
                   maxLength={field.key === "zone" ? 8 : field.key === "id" ? 20 : 40}
                   aria-invalid={invalid || undefined}
                   className={inputClass(invalid)}
                 />
-                {invalid && field.error && (
-                  <span className="text-[11px] text-danger">{field.error}</span>
+                {invalid && field.errorKey && (
+                  <span className="text-[11px] text-danger">
+                    {t.gameAccounts[field.errorKey]}
+                  </span>
                 )}
               </div>
             );
@@ -119,11 +124,11 @@ export default function GameDetailsFields({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className={label}>Current rank</span>
+          <span className={label}>{t.profile.currentRank}</span>
           <FormDropdown
             size={size}
-            label={`${game.name} rank`}
-            placeholder="Not sure yet"
+            label={fill(t.profile.gameRank, { game: game.name })}
+            placeholder={t.profile.notSureYet}
             value={profile.rank}
             onChange={(rank) => onUpdate({ rank })}
             options={game.ranks.map((rank) => ({
@@ -137,7 +142,7 @@ export default function GameDetailsFields({
 
       {game.roles.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          <span className={label}>Roles you play</span>
+          <span className={label}>{t.profile.rolesYouPlay}</span>
           <div className="flex flex-wrap gap-1.5">
             {game.roles.map((role) => {
               const selected = profile.roles.includes(role.name);
@@ -151,10 +156,10 @@ export default function GameDetailsFields({
                   aria-pressed={selected}
                   title={
                     !selected
-                      ? "Tap to add"
+                      ? t.profile.tapToAdd
                       : favourite
-                        ? "Favourite. Tap to remove"
-                        : "Tap again to make it a favourite"
+                        ? t.profile.favouriteTapRemove
+                        : t.profile.tapForFavourite
                   }
                   className={`relative flex items-center gap-1.5 rounded-full border transition-colors ${
                     size === "md" ? "px-4 py-1.5 text-xs" : "px-3 py-1.5 text-[11px]"
@@ -171,7 +176,7 @@ export default function GameDetailsFields({
                   {role.name}
                   {favourite && (
                     <span
-                      aria-label="Favourite"
+                      aria-label={t.profile.favourite}
                       className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full bg-star text-[13px] leading-none text-bg-page"
                     >
                       ★
@@ -182,7 +187,7 @@ export default function GameDetailsFields({
             })}
           </div>
           <p className="text-[11px] text-text-muted">
-            Tap once to add a role, twice to make it a favourite (★), a third time to remove it.
+            {t.profile.roleCycleHint}
           </p>
         </div>
       )}

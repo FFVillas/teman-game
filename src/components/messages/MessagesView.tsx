@@ -19,6 +19,8 @@ import {
   markThreadRead,
   sendDirectMessage,
 } from "@/lib/direct-messages";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /**
  * Direct messages come from `direct_messages` and lobby chats from
@@ -26,6 +28,7 @@ import {
  * "a conversation".
  */
 export default function MessagesView() {
+  const t = useT();
   const searchParams = useSearchParams();
   const { user, isReady } = useAuth();
   const { toast } = useNotifications();
@@ -248,8 +251,8 @@ export default function MessagesView() {
       // already cleared by the composer.
       toast({
         tone: "danger",
-        title: "Message not sent",
-        body: "Check your connection and try again.",
+        title: t.messages.messageNotSent,
+        body: t.messages.checkConnection,
       });
       return;
     }
@@ -269,9 +272,9 @@ export default function MessagesView() {
         <EmptyState
           fill
           icon="/icons/nav-chat.svg"
-          title="Log in to see your messages"
-          description="Direct messages are private to the two people in them."
-          action={{ label: "Log in", href: "/login?next=%2Fmessages" }}
+          title={t.messages.logInToSeeMessages}
+          description={t.messages.privateHint}
+          action={{ label: t.messages.logIn, href: "/login?next=%2Fmessages" }}
         />
       </div>
     );
@@ -302,8 +305,8 @@ export default function MessagesView() {
             <EmptyState
               fill
               icon="/icons/nav-chat.svg"
-              title={`No account for ${missingTarget}`}
-              description="There's no player with that username. Check the spelling, or find them through Social."
+              title={format(t.messages.noAccountFor, { name: missingTarget })}
+              description={t.messages.noSuchPlayer}
             />
           </div>
         ) : (

@@ -57,6 +57,8 @@ import {
 } from "./DossierFields";
 import GamesEditor, { type GameDraft } from "./GamesEditor";
 import { saveUserTags } from "@/lib/tags";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 const MAX_TAGS = MAX_PERSONALITY_TAGS;
 const MIN_TAGS = MIN_PERSONALITY_TAGS;
@@ -97,6 +99,9 @@ export default function EditProfileForm({
   const { toast } = useNotifications();
   const { refreshUser } = useAuth();
 
+  // Only the shared dossier rules read this so far; the rest of this form is
+  // stage 4 of the translation.
+  const t = useT();
   const [username, setUsername] = useState(profile.username);
   const [dobParts, setDobParts] = useState<DateParts>(() =>
     splitDate(initialDateOfBirth)
@@ -207,7 +212,7 @@ export default function EditProfileForm({
       setErrors((prev) => ({
         ...prev,
         avatar:
-          error instanceof Error ? error.message : "Couldn't use that image.",
+          error instanceof Error ? error.message : t.profile.avatarUnusable,
       }));
     }
   }
@@ -218,7 +223,7 @@ export default function EditProfileForm({
     // Date-of-birth and schedule rules are shared with onboarding; the
     // database enforces the same ones for anyone calling the API directly.
     const nextErrors: typeof errors = {
-      ...validateDossier({ dobParts, schedule }),
+      ...validateDossier({ dobParts, schedule }, t),
     };
     const usernameError = validateUsername(username);
     if (usernameError) nextErrors.username = usernameError;
@@ -233,15 +238,18 @@ export default function EditProfileForm({
     // Empty stays allowed: an account that never picked any is a real state,
     // and the database's deferred trigger draws the same line.
     if (tags.length > 0 && tags.length < MIN_TAGS) {
-      nextErrors.tags = `Pick at least ${MIN_TAGS} tags, or none at all.`;
+      nextErrors.tags = format(t.profile.pickAtLeastTags, { count: MIN_TAGS });
     }
 
     // A typo in a game's account fields is caught here, before anything is
     // saved, rather than as a database error on the first game.
     for (const draft of games) {
-      const problem = gameProfileProblem(draft.slug, { ...emptyGameProfile, ...draft });
+      const problem = gameProfileProblem(t, draft.slug, { ...emptyGameProfile, ...draft });
       if (problem) {
-        nextErrors.games = `${catalog.find((g) => g.slug === draft.slug)?.name ?? draft.slug}: ${problem}`;
+        nextErrors.games = format(t.profile.gameProblem, {
+          game: catalog.find((g) => g.slug === draft.slug)?.name ?? draft.slug,
+          problem,
+        });
         break;
       }
     }
@@ -353,7 +361,7 @@ export default function EditProfileForm({
 
       if (uploadError) {
         setSaving(false);
-        setErrors({ form: "Couldn't upload your picture. Try again." });
+        setErrors({ form: t.profile.avatarUploadFailed });
         return;
       }
       uploadedPath = path;
@@ -389,8 +397,8 @@ export default function EditProfileForm({
       // 23505 = unique_violation, from the case-insensitive username index.
       setErrors(
         error.code === "23505"
-          ? { username: "That username is already taken." }
-          : { form: "Couldn't save your changes. Try again." }
+          ? { username: t.profile.usernameTaken }
+          : { form: t.profile.saveFailed }
       );
       return;
     }
@@ -414,8 +422,8 @@ export default function EditProfileForm({
     await refreshUser();
     toast({
       tone: "success",
-      title: "Profile updated",
-      body: "Your changes have been saved.",
+      title: t.profile.profileUpdated,
+      body: t.profile.changesSaved,
     });
     router.push("/profile/me");
     router.refresh();
@@ -423,21 +431,20 @@ export default function EditProfileForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <BackLink label="Back to profile" href="/profile/me" />
+      <BackLink label={t.profile.backToProfile} href="/profile/me" />
 
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-extrabold tracking-tight text-white">
-          Edit profile
+          {t.profile.editProfile}
         </h1>
         <p className="text-xs text-text-muted">
-          Fill in your profile so other players know what to expect from you.
-          The more you add, the easier it is to find a team that fits.
+          {t.profile.editHint} {t.profile.editHint2}
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="flex flex-col gap-4">
-          <Card title="Identity">
+          <Card title={t.profile.identity}>
             <div className="flex items-center gap-4">
               {shownAvatar ? (
                 // eslint-disable-next-line @next/next/no-img-element -- avatar preview, no benefit from next/image optimization
@@ -458,7 +465,7 @@ export default function EditProfileForm({
                     onClick={() => fileInputRef.current?.click()}
                     className="flex h-9 items-center justify-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-subtle transition-colors hover:text-white"
                   >
-                    {shownAvatar ? "Change avatar" : "Upload avatar"}
+                    {shownAvatar ? t.profile.changeAvatar : t.profile.uploadAvatar}
                   </button>
                   {shownAvatar && (
                     <button
@@ -469,12 +476,12 @@ export default function EditProfileForm({
                       }}
                       className="flex h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold text-text-muted transition-colors hover:text-danger"
                     >
-                      Remove
+                      {t.profile.remove}
                     </button>
                   )}
                 </div>
                 <p className="text-[11px] text-text-muted">
-                  Image should be at least 256 by 256 pixels.
+                  {t.profile.avatarMinSize}
                 </p>
               </div>
               <input
@@ -489,7 +496,7 @@ export default function EditProfileForm({
               <p className="text-[11px] text-danger">{errors.avatar}</p>
             )}
 
-            <Field label="Username">
+            <Field label={t.profile.username}>
               <input
                 value={username}
                 // Not a login field: keep saved sign-ins (test01…) out of it.
@@ -513,7 +520,7 @@ export default function EditProfileForm({
               )}
             </Field>
 
-            <Field label="Date of birth">
+            <Field label={t.profile.dateOfBirth}>
               <DateOfBirthField
                 parts={dobParts}
                 onChange={(parts) => {
@@ -526,7 +533,7 @@ export default function EditProfileForm({
                 <p className="text-[11px] text-danger">{errors.dateOfBirth}</p>
               ) : (
                 <p className="text-[11px] text-text-muted">
-                  The date is never shown, only the age it works out to.
+                  {t.profile.ageOnlyShown}
                 </p>
               )}
               <MinorNotice parts={dobParts} />
@@ -541,16 +548,16 @@ export default function EditProfileForm({
               </label>
             </Field>
 
-            <Field label="Gender">
+            <Field label={t.profile.gender}>
               <GenderField value={gender} onChange={setGender} />
             </Field>
 
-            <Field label="Languages">
+            <Field label={t.profile.languages}>
               <LanguagesField languages={languages} onChange={setLanguages} />
             </Field>
           </Card>
 
-          <Card title="Playstyle">
+          <Card title={t.profile.playstyle}>
             <div className="flex items-center gap-2">
               {playstyleScale.map((value) => (
                 <button
@@ -569,12 +576,12 @@ export default function EditProfileForm({
               ))}
             </div>
             <div className="flex justify-between text-[11px] text-text-muted">
-              <span>Very casual</span>
-              <span>Very competitive</span>
+              <span>{t.profile.veryCasual}</span>
+              <span>{t.profile.veryCompetitive}</span>
             </div>
           </Card>
 
-          <Card title="Personality tags">
+          <Card title={t.profile.personalityTags}>
             <div className="flex flex-wrap gap-2">
               {personalityTagOptions.map((tag) => {
                 const isSelected = tags.includes(tag);
@@ -597,19 +604,24 @@ export default function EditProfileForm({
             </div>
             <div className="flex items-center justify-between gap-3 text-[11px]">
               <p className={errors.tags ? "text-danger" : "text-text-muted"}>
-                {errors.tags ?? `${tags.length}/${MAX_TAGS} selected`}
+                {errors.tags ??
+                  format(t.profile.tagsSelected, {
+                    count: tags.length,
+                    max: MAX_TAGS,
+                  })}
               </p>
               {/* The error already says the limit, so don't repeat it. */}
               {!errors.tags && (
-                <p className="text-text-muted">Pick up to {MAX_TAGS}.</p>
+                <p className="text-text-muted">
+                  {format(t.profile.pickUpTo, { max: MAX_TAGS })}
+                </p>
               )}
             </div>
           </Card>
 
-          <Card title="Games you play">
+          <Card title={t.profile.gamesYouPlay}>
             <p className="text-[11px] text-text-muted">
-              Rank and role are what you pick here. Nothing is read from the
-              game, so keep it honest and teammates can trust it.
+              {t.profile.gamesHonest}
             </p>
             <GamesEditor catalog={catalog} games={games} onChange={setGames} />
             {errors.games && (
@@ -617,12 +629,11 @@ export default function EditProfileForm({
             )}
           </Card>
 
-          <Card title="Connected accounts">
+          <Card title={t.profile.connectedAccounts}>
             <div className="flex flex-col gap-3">
               {profile.connections.length === 0 && (
                 <p className="rounded-lg border border-dashed border-border-default p-4 text-center text-xs text-text-muted">
-                  No linked accounts yet. Discord, Steam and Riot linking is
-                  coming soon.
+                  {t.profile.noLinkedYet}
                 </p>
               )}
               {profile.connections.map((account) => (
@@ -658,7 +669,7 @@ export default function EditProfileForm({
         </div>
 
         <aside className="flex flex-col gap-4">
-          <Card title="Availability">
+          <Card title={t.profile.availability}>
             <ScheduleFields
               schedule={schedule}
               onChange={updateSchedule}
@@ -675,13 +686,13 @@ export default function EditProfileForm({
               disabled={saving}
               className="flex h-10 items-center justify-center rounded-lg bg-brand text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {saving ? "Saving…" : "Save changes"}
+              {saving ? t.profile.saving : t.profile.saveChanges}
             </button>
             <Link
               href="/profile/me"
               className="flex h-10 items-center justify-center rounded-lg border border-border-strong text-xs font-semibold text-text-muted transition-colors hover:text-white"
             >
-              Discard
+              {t.profile.discard}
             </Link>
           </div>
         </aside>

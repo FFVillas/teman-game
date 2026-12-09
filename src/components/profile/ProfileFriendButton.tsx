@@ -11,6 +11,8 @@ import {
   removeFriendship,
   sendFriendRequest,
 } from "@/lib/social";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 type Relation =
   | { kind: "loading" }
@@ -37,6 +39,7 @@ export default function ProfileFriendButton({
   targetName: string;
 }) {
   const { user, isReady } = useAuth();
+  const t = useT();
   const { toast, notifyPlayer } = useNotifications();
   const [loaded, setRelation] = useState<Relation>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
@@ -80,7 +83,7 @@ export default function ProfileFriendButton({
         className={`${buttonClass} border-border-strong text-text-subtle hover:text-white`}
       >
         <AddIcon />
-        Add friend
+        {t.profile.addFriend}
       </Link>
     );
   }
@@ -92,8 +95,8 @@ export default function ProfileFriendButton({
       // Mock profile: nobody real to send to.
       toast({
         tone: "success",
-        title: "Friend request sent",
-        body: `${targetName} has been notified.`,
+        title: t.profile.friendRequestSent,
+        body: format(t.profile.hasBeenNotified, { name: targetName }),
       });
       return;
     }
@@ -119,18 +122,28 @@ export default function ProfileFriendButton({
       } else {
         toast({
           tone: "danger",
-          title: "Couldn't send that request",
-          body: "You may have blocked each other. Try again later.",
+          title: t.profile.requestFailed,
+          body: t.profile.maybeBlocked,
         });
       }
     } else if (relation.kind === "sent") {
       const ok = await removeFriendship(supabase, relation.friendshipId);
       if (ok) setRelation({ kind: "none" });
-      else toast({ tone: "danger", title: "Couldn't cancel the request", body: "Try again in a moment." });
+      else
+        toast({
+          tone: "danger",
+          title: t.profile.cancelFailed,
+          body: t.profile.tryAgainMoment,
+        });
     } else if (relation.kind === "incoming") {
       const ok = await acceptFriendRequest(supabase, relation.friendshipId);
       if (ok) setRelation({ kind: "friends", friendshipId: relation.friendshipId });
-      else toast({ tone: "danger", title: "Couldn't accept the request", body: "Try again in a moment." });
+      else
+        toast({
+          tone: "danger",
+          title: t.profile.acceptFailed,
+          body: t.profile.tryAgainMoment,
+        });
     }
 
     setBusy(false);
@@ -155,9 +168,18 @@ export default function ProfileFriendButton({
           setBusy(false);
           setConfirmRemove(false);
           if (ok) setRelation({ kind: "none" });
-          else toast({ tone: "danger", title: "Couldn't remove them", body: "Try again in a moment." });
+          else
+            toast({
+              tone: "danger",
+              title: t.profile.removeFailed,
+              body: t.profile.tryAgainMoment,
+            });
         }}
-        title={confirmRemove ? "Click again to remove" : "Click to remove this friend"}
+        title={
+          confirmRemove
+            ? t.profile.clickAgainToRemove
+            : t.profile.clickToRemoveFriend
+        }
         className={`${buttonClass} ${
           confirmRemove
             ? "border-danger bg-danger/10 text-danger"
@@ -165,24 +187,26 @@ export default function ProfileFriendButton({
         }`}
       >
         {confirmRemove ? null : <CheckIcon />}
-        {confirmRemove ? "Remove friend?" : "Friends"}
+        {confirmRemove ? t.profile.removeFriendConfirm : t.profile.friends}
       </button>
     );
   }
 
   const label =
     relation.kind === "sent"
-      ? "Request sent"
+      ? t.profile.requestSent
       : relation.kind === "incoming"
-        ? "Accept request"
-        : "Add friend";
+        ? t.profile.acceptRequest
+        : t.profile.addFriend;
 
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={busy || relation.kind === "loading"}
-      title={relation.kind === "sent" ? "Click to cancel the request" : undefined}
+      title={
+        relation.kind === "sent" ? t.profile.clickToCancelRequest : undefined
+      }
       className={`${buttonClass} ${
         relation.kind === "incoming"
           ? "border-brand text-white hover:bg-brand/10"

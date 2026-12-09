@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
@@ -5,6 +7,7 @@ import AuthPanelCards from "./AuthPanelCards";
 import AuthPanelBackground, {
   type AuthPanelVariant,
 } from "./AuthPanelBackground";
+import { useT } from "@/i18n/client";
 import type { AuthPanelContent } from "@/data/auth";
 
 interface AuthShellProps {
@@ -39,6 +42,8 @@ export default function AuthShell({
   children,
   panelVariant = "gradient",
 }: AuthShellProps) {
+  const t = useT();
+
   if (panelVariant === "solo") {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
@@ -63,7 +68,7 @@ export default function AuthShell({
               href="/"
               className="text-center text-xs text-text-muted transition-colors hover:text-white"
             >
-              ← Back to home
+              ← {t.auth.backToHome}
             </Link>
           </div>
         </div>
@@ -121,10 +126,10 @@ export default function AuthShell({
             className={`flex flex-col gap-3 ${isPanelPhoto ? "auth-panel-text-shadow" : ""}`}
           >
             <h2 className="max-w-[280px] text-[34px] font-extrabold leading-[1.12] tracking-[-1.2px] text-white">
-              {panel.heading}
+              {t.auth.panel[panel.headingKey]}
             </h2>
             <p className="max-w-[260px] text-sm leading-relaxed text-white/60">
-              {panel.description}
+              {t.auth.panel[panel.descriptionKey]}
             </p>
           </div>
 
@@ -159,7 +164,7 @@ export default function AuthShell({
               href="/"
               className="text-center text-xs text-text-muted transition-colors hover:text-white"
             >
-              ← Back to home
+              ← {t.auth.backToHome}
             </Link>
           </div>
         </main>

@@ -20,8 +20,10 @@ import {
   StatTile,
 } from "./AdminUi";
 import { useAuth } from "@/contexts/AuthContext";
+import { useT } from "@/i18n/client";
 
 export default function AdminOverview() {
+  const t = useT();
   const { user } = useAuth();
   const { reports, players, lobbies, sanctions, actions } = useAdminData();
 
@@ -74,7 +76,7 @@ export default function AdminOverview() {
         />
         <StatTile
           label="Longest waiting"
-          value={oldest ? formatAgo(oldest.createdAt).replace(" ago", "") : "—"}
+          value={oldest ? formatAgo(t, oldest.createdAt).replace(" ago", "") : "—"}
           hint={oldest ? oldest.reason : "Queue is clear"}
           href={oldest ? `/admin/reports/${oldest.id}` : undefined}
         />
@@ -125,7 +127,7 @@ export default function AdminOverview() {
                           {report.reason}
                         </span>
                         <span className="truncate text-[11px] text-text-muted">
-                          {target?.username} · {formatAgo(report.createdAt)}
+                          {target?.username} · {formatAgo(t, report.createdAt)}
                         </span>
                       </div>
                       {reasonSeverity(report.reason) === "high" && (
@@ -203,7 +205,7 @@ export default function AdminOverview() {
                       </Link>
                     </span>
                     <span className="text-[11px] text-text-muted">
-                      {formatAgo(action.at)}
+                      {formatAgo(t, action.at)}
                     </span>
                   </li>
                 );

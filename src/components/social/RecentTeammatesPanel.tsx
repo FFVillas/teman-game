@@ -1,5 +1,6 @@
 import PlayerCard from "./PlayerCard";
 import { EmptyState } from "@/components/EmptyState";
+import { useT } from "@/i18n/client";
 
 export interface RecentTeammate {
   id: string;
@@ -17,6 +18,7 @@ export default function RecentTeammatesPanel({
   teammates: RecentTeammate[];
   signedIn: boolean;
 }) {
+  const t = useT();
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-border-default px-6 py-4">
@@ -26,7 +28,7 @@ export default function RecentTeammatesPanel({
           alt=""
           className="h-auto w-4 opacity-70"
         />
-        <span className="text-sm font-bold text-white">Recent Teammates</span>
+        <span className="text-sm font-bold text-white">{t.social.recentTeammates}</span>
       </div>
 
       {teammates.length === 0 ? (
@@ -34,16 +36,16 @@ export default function RecentTeammatesPanel({
           <EmptyState
             fill
             icon="/icons/social-recent-teammates.svg"
-            title={signedIn ? "No teammates yet" : "Log in to see your teammates"}
+            title={signedIn ? t.social.noTeammatesYet : t.social.logInToSeeTeammates}
             description={
               signedIn
-                ? "People you finish a lobby with show up here, so you can add the good ones as friends."
-                : "Players you finish a lobby with show up here."
+                ? t.social.noTeammatesOwnHint
+                : t.social.noTeammatesHint
             }
             action={
               signedIn
-                ? { label: "Find a lobby", href: "/lfg/valorant" }
-                : { label: "Log in", href: "/login?next=%2Fsocial%2Frecent" }
+                ? { label: t.social.findALobby, href: "/lfg/valorant" }
+                : { label: t.social.logIn, href: "/login?next=%2Fsocial%2Frecent" }
             }
           />
         </div>

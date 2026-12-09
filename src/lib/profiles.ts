@@ -4,7 +4,7 @@ import {
   type PersonalityTag,
   type PlayerProfile,
 } from "@/data/player-profiles";
-import { formatAvailability, trimSeconds } from "@/lib/availability";
+import { trimSeconds } from "@/lib/availability";
 import { avatarUrl } from "@/lib/avatar";
 import type { PlayerGameSetup } from "@/lib/games";
 import type { SanctionEntry } from "@/lib/reputation";
@@ -251,12 +251,15 @@ export function profileFromRow(
       age: row.age ?? 0,
       gender: row.gender ?? "",
       languages: row.languages.join(", "),
-      availability: formatAvailability({
-        days: row.play_days,
-        start: trimSeconds(row.play_start),
-        end: trimSeconds(row.play_end),
-        timezone: row.timezone ?? "",
-      }),
+      availability:
+        row.play_days.length > 0 || row.play_start
+          ? {
+              days: row.play_days,
+              start: trimSeconds(row.play_start),
+              end: trimSeconds(row.play_end),
+              timezone: row.timezone ?? "",
+            }
+          : null,
     },
     connections: [],
     gameSetups,

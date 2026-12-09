@@ -35,7 +35,12 @@ export interface AppNotification {
   actorAvatar?: string;
   /** Where clicking the notification should take you. */
   href?: string;
-  createdAgo: string;
+  /**
+   * When it arrived, as stored. Not "3h ago": this is read on the server and
+   * in `src/lib`, where the reader's language is unknown — `formatAgo` turns
+   * it into words in the component that draws the row.
+   */
+  createdAt: string;
   read: boolean;
   /** Set once the user accepts or declines an actionable notification. */
   resolution?: "accepted" | "declined";

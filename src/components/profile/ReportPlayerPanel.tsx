@@ -7,8 +7,10 @@ import ReportForm from "@/components/lobby/ReportForm";
 import type { ReportSubmission, ReportTarget } from "@/data/lfg-lobby";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { submitReport } from "@/lib/reports";
+import { reportErrorText, submitReport } from "@/lib/reports";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 interface ReportPlayerPanelProps {
   target: ReportTarget;
@@ -34,6 +36,7 @@ export default function ReportPlayerPanel({
   const router = useRouter();
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
   const [sending, setSending] = useState(false);
   const { user } = useAuth();
   const { toast } = useNotifications();
@@ -42,7 +45,7 @@ export default function ReportPlayerPanel({
     if (sending) return;
     if (live) {
       if (!user) {
-        setError("Log in to report players.");
+        setError(reportErrorText(t, "not_signed_in"));
         return;
       }
       setSending(true);
@@ -50,14 +53,14 @@ export default function ReportPlayerPanel({
       const failure = await submitReport(createClient(), user.id, report);
       setSending(false);
       if (failure) {
-        setError(failure);
+        setError(reportErrorText(t, failure));
         return;
       }
     }
     toast({
       tone: "success",
-      title: "Report sent",
-      body: `A moderator will review your report on ${target.name}.`,
+      title: t.profile.reportSent,
+      body: format(t.profile.reportSentBody, { name: target.name }),
     });
     setSubmitted(true);
   }
@@ -73,18 +76,16 @@ export default function ReportPlayerPanel({
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/auth-check.svg" alt="" className="size-5" />
             </div>
-            <h1 className="text-lg font-bold text-white">Report submitted</h1>
+            <h1 className="text-lg font-bold text-white">{t.profile.reportSubmitted}</h1>
             <p className="max-w-[380px] text-xs leading-relaxed text-text-muted">
-              A moderator will review your report on {target.name}. You
-              won&apos;t be notified of the outcome, and it doesn&apos;t change
-              their rating.
+              {format(t.profile.reportSubmittedBody, { name: target.name })}
             </p>
             <button
               type="button"
               onClick={() => router.push(backHref)}
               className="mt-2 flex h-10 items-center justify-center rounded-lg bg-brand px-6 text-xs font-bold text-white transition-opacity hover:opacity-90"
             >
-              Done
+              {t.profile.done}
             </button>
           </div>
         ) : (

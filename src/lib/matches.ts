@@ -8,7 +8,9 @@ import type { LfgMode } from "@/data/lfg-teams";
 import { fetchMinLobbyMinutes } from "@/lib/app-settings";
 import { avatarUrl } from "@/lib/avatar";
 import type { GameInfo } from "@/lib/games";
-import { formatAgo } from "@/lib/relative-time";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
 
 /**
  * A player's real match history: completed lobbies they played in, read
@@ -45,16 +47,24 @@ interface PersonRow {
   user_game_mapping: { game_id: number; rank_id: number | null }[];
 }
 
-function durationLabel(startedAt: string | null, closedAt: string | null): string {
+function durationLabel(
+  t: Dictionary,
+  startedAt: string | null,
+  closedAt: string | null,
+): string {
   if (!startedAt || !closedAt) return "—";
   const minutes = Math.round((Date.parse(closedAt) - Date.parse(startedAt)) / 60_000);
   const hours = Math.floor(minutes / 60);
-  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+  return hours > 0
+    ? format(t.time.hoursMinutes, { hours, minutes: minutes % 60 })
+    : format(t.time.minutes, { count: minutes });
 }
 
-function dateLabel(iso: string | null): string {
+// Indonesian writes 20.00 where English writes 8:00 PM, and "h" for hours
+// would read as "hari" (days), so both the words and `Intl` need the locale.
+function dateLabel(locale: Locale, iso: string | null): string {
   if (!iso) return "—";
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
@@ -70,6 +80,8 @@ export async function fetchPlayerMatches(
   catalog: GameInfo[],
   userId: string,
   viewerId: string | null,
+  t: Dictionary,
+  locale: Locale,
 ): Promise<MatchRecord[]> {
   // Ratings that waited their 48 hours become visible on read, the same way
   // stale lobbies expire on read.
@@ -138,9 +150,9 @@ export async function fetchPlayerMatches(
           cover: coverSrc(game.slug, lobby.cover),
           mode: lobby.game_modes?.kind ?? "casual",
           region: regionLabel(game.slug, lobby.region),
-          endedOn: dateLabel(lobby.closed_at),
-          endedAgo: lobby.closed_at ? formatAgo(lobby.closed_at) : "—",
-          duration: durationLabel(lobby.started_at, lobby.closed_at),
+          endedOn: dateLabel(locale, lobby.closed_at),
+          endedAt: lobby.closed_at ?? "",
+          duration: durationLabel(t, lobby.started_at, lobby.closed_at),
           viewerWasLeader: lobby.leader_id === userId,
           rateable: played >= minLobbyMinutes * 60_000,
           minLobbyMinutes,

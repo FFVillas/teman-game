@@ -11,6 +11,9 @@ import {
   removeFriendship,
   type IncomingRequestRow,
 } from "@/lib/social";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import { formatAgo } from "@/lib/relative-time";
 
 export default function PendingRequestRow({
   request,
@@ -19,6 +22,7 @@ export default function PendingRequestRow({
   request: IncomingRequestRow;
   onResolved: () => void;
 }) {
+  const t = useT();
   const { toast } = useNotifications();
   const [resolved, setResolved] = useState<"accepted" | "declined" | null>(
     null
@@ -32,8 +36,8 @@ export default function PendingRequestRow({
     if (!ok) {
       toast({
         tone: "danger",
-        title: "Couldn't accept that request",
-        body: "Try again in a moment.",
+        title: t.social.acceptFailed,
+        body: t.social.tryAgainMoment,
       });
       return;
     }
@@ -48,8 +52,8 @@ export default function PendingRequestRow({
     if (!ok) {
       toast({
         tone: "danger",
-        title: "Couldn't decline that request",
-        body: "Try again in a moment.",
+        title: t.social.declineFailed,
+        body: t.social.tryAgainMoment,
       });
       return;
     }
@@ -60,7 +64,7 @@ export default function PendingRequestRow({
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/5">
       <div className="flex items-center gap-3">
-        <Link href={profileHrefFor(request.username)} className="shrink-0" aria-label={`${request.username}'s profile`}>
+        <Link href={profileHrefFor(request.username)} className="shrink-0" aria-label={format(t.social.profileOf, { name: request.username })}>
           <UserAvatar src={request.avatar} name={request.username} className="size-10" />
         </Link>
         <div className="flex flex-col">
@@ -72,10 +76,10 @@ export default function PendingRequestRow({
           </Link>
           <span className="text-xs text-text-muted">
             {resolved === "accepted"
-              ? "Friend added"
+              ? t.social.friendAdded
               : resolved === "declined"
-                ? "Request declined"
-                : `Sent ${request.sentAgo}`}
+                ? t.social.requestDeclined
+                : format(t.social.sentAt, { when: formatAgo(t, request.sentAt) })}
           </span>
         </div>
       </div>
@@ -86,7 +90,7 @@ export default function PendingRequestRow({
             type="button"
             onClick={handleAccept}
             disabled={busy}
-            aria-label="Accept"
+            aria-label={t.social.accept}
             className="flex size-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-white/10 hover:text-[#10b981] disabled:pointer-events-none disabled:opacity-40"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
@@ -103,7 +107,7 @@ export default function PendingRequestRow({
             type="button"
             onClick={handleDecline}
             disabled={busy}
-            aria-label="Decline"
+            aria-label={t.social.decline}
             className="flex size-8 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-white/10 hover:text-[#ef4444] disabled:pointer-events-none disabled:opacity-40"
           >
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none">

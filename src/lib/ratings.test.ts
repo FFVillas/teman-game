@@ -40,7 +40,7 @@ describe("pendingReviews", () => {
     mode: "casual",
     region: "",
     endedOn: "",
-    endedAgo: "",
+    endedAt: "",
     duration: "",
     viewerWasLeader: false,
     rateable,

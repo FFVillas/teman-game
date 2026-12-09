@@ -1,3 +1,5 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
 /**
  * Under 18 counts as a child in Indonesia's personal data law (UU PDP No.
  * 27/2022), whose data needs a parent or guardian's consent. Younger players
@@ -70,10 +72,18 @@ export function daysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate();
 }
 
-/** Returns an error message, or null when the date is acceptable (or empty). */
-export function validateDateOfBirth(iso: string): string | null {
+/**
+ * Returns an error message, or null when the date is acceptable (or empty).
+ *
+ * The dictionary is an argument because this is a plain function with no
+ * component around it, and what it returns is shown to the player as-is.
+ */
+export function validateDateOfBirth(
+  iso: string,
+  t: Dictionary,
+): string | null {
   if (!iso) return null;
   const age = ageFromDate(iso);
-  if (age === null || age < 0 || age > MAXIMUM_AGE) return "Enter a valid date.";
+  if (age === null || age < 0 || age > MAXIMUM_AGE) return t.fields.dobInvalid;
   return null;
 }

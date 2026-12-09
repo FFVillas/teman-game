@@ -1,3 +1,8 @@
+"use client";
+
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+
 /**
  * The one way a player's rating is shown: "★ 4.9 (201)". The number is the
  * plain average of their ratings (Persamaan 3.12); the count in brackets is
@@ -18,13 +23,17 @@ export default function RatingBadge({
   showStar?: boolean;
   className?: string;
 }) {
+  const t = useT();
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap ${className}`}
       title={
         raters === undefined
           ? undefined
-          : `Rated by ${raters} ${raters === 1 ? "player" : "players"}`
+          : format(t.profile.ratedBy, {
+              count: raters,
+              playerWord: raters === 1 ? t.profile.player : t.profile.players,
+            })
       }
     >
       {showStar && (

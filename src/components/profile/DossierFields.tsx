@@ -15,10 +15,12 @@ import { formatTime, timeOptions } from "@/lib/availability";
 import {
   languageOptions,
   MAX_LANGUAGES,
-  monthNames,
   playDayOptions,
   timezoneOptions,
 } from "@/data/profile-options";
+import { useLocale, useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * The account-level "player dossier" inputs — date of birth, gender,
@@ -32,7 +34,58 @@ export const controlClass =
 export const labelClass =
   "text-[11px] font-bold uppercase tracking-widest text-text-muted";
 
-export const genderOptions = ["Male", "Female", "Prefer not to say"];
+/**
+ * The `value` is what lands in `profiles.gender` and never changes with the
+ * player's language — rows already hold these strings, and a stored answer
+ * that read differently per language would be two different answers. Only
+ * `labelKey` is translated.
+ */
+export const genderOptions: {
+  value: string;
+  labelKey: keyof Dictionary["fields"];
+}[] = [
+  { value: "Male", labelKey: "genderMale" },
+  { value: "Female", labelKey: "genderFemale" },
+  { value: "Prefer not to say", labelKey: "genderUnspecified" },
+];
+
+/** The label for a stored gender value; unknown values show as written. */
+export function genderLabel(t: Dictionary, value: string): string {
+  const option = genderOptions.find((entry) => entry.value === value);
+  return option ? t.fields[option.labelKey] : value;
+}
+
+/** January…December in the reader's language, indexed from 0. */
+function monthLabels(t: Dictionary): string[] {
+  return [
+    t.fields.month1,
+    t.fields.month2,
+    t.fields.month3,
+    t.fields.month4,
+    t.fields.month5,
+    t.fields.month6,
+    t.fields.month7,
+    t.fields.month8,
+    t.fields.month9,
+    t.fields.month10,
+    t.fields.month11,
+    t.fields.month12,
+  ];
+}
+
+/** Mon…Sun, keyed by the code stored in `profiles.play_days`. */
+export function weekdayLabel(t: Dictionary, code: string): string {
+  const labels: Record<string, string> = {
+    mon: t.fields.mon,
+    tue: t.fields.tue,
+    wed: t.fields.wed,
+    thu: t.fields.thu,
+    fri: t.fields.fri,
+    sat: t.fields.sat,
+    sun: t.fields.sun,
+  };
+  return labels[code] ?? code;
+}
 
 export function Field({
   label,
@@ -61,20 +114,19 @@ export function Field({
  * parent or guardian's consent, so they are told that before continuing.
  */
 export function MinorNotice({ parts }: { parts: DateParts }) {
+  const t = useT();
   const iso = joinDate(parts);
-  if (!iso || validateDateOfBirth(iso) || !isMinor(iso)) return null;
+  if (!iso || validateDateOfBirth(iso, t) || !isMinor(iso)) return null;
   return (
     <div
       role="note"
       className="flex flex-col gap-1 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3"
     >
       <p className="text-xs font-bold text-warning">
-        You&apos;re under {ADULT_AGE}: ask a parent or guardian first
+        {format(t.fields.minorTitle, { age: ADULT_AGE })}
       </p>
       <p className="text-xs leading-relaxed text-text-subtle">
-        Indonesian law (UU PDP No. 27/2022) needs a parent or guardian&apos;s
-        consent before we process a child&apos;s personal data. By continuing,
-        you confirm they have agreed to you using TemanGame.
+        {t.fields.minorBody}
       </p>
     </div>
   );
@@ -90,10 +142,13 @@ export function TimeSelect({
   onChange: (value: string) => void;
   label: string;
 }) {
-  const isOffGrid = value !== "" && !timeOptions.some((o) => o.value === value);
+  const t = useT();
+  const locale = useLocale();
+  const times = timeOptions(locale);
+  const isOffGrid = value !== "" && !times.some((o) => o.value === value);
   const options = isOffGrid
-    ? [{ value, label: formatTime(value) }, ...timeOptions]
-    : timeOptions;
+    ? [{ value, label: formatTime(locale, value) }, ...times]
+    : times;
 
   return (
     <FormDropdown
@@ -101,7 +156,7 @@ export function TimeSelect({
       value={value}
       onChange={onChange}
       options={options}
-      placeholder="Not set"
+      placeholder={t.fields.notSet}
     />
   );
 }
@@ -121,6 +176,7 @@ export function DateOfBirthField({
   onChange: (parts: DateParts) => void;
   invalid?: boolean;
 }) {
+  const t = useT();
   const thisYear = new Date().getFullYear();
   const years = Array.from(
     { length: MAXIMUM_AGE + 1 },
@@ -150,7 +206,7 @@ export function DateOfBirthField({
     value: String(index + 1),
     label: String(index + 1),
   }));
-  const monthOptions = monthNames.map((name, index) => ({
+  const monthOptions = monthLabels(t).map((name, index) => ({
     value: String(index + 1),
     label: name,
   }));
@@ -162,24 +218,24 @@ export function DateOfBirthField({
   return (
     <div className="grid grid-cols-[1fr_1.6fr_1.1fr] gap-2">
       <FormDropdown
-        label="Day"
-        placeholder="Day"
+        label={t.fields.day}
+        placeholder={t.fields.day}
         value={parts.day}
         onChange={(day) => update({ day })}
         options={dayOptions}
         invalid={invalid}
       />
       <FormDropdown
-        label="Month"
-        placeholder="Month"
+        label={t.fields.month}
+        placeholder={t.fields.month}
         value={parts.month}
         onChange={(month) => update({ month })}
         options={monthOptions}
         invalid={invalid}
       />
       <FormDropdown
-        label="Year"
-        placeholder="Year"
+        label={t.fields.year}
+        placeholder={t.fields.year}
         value={parts.year}
         onChange={(year) => update({ year })}
         options={yearOptions}
@@ -196,13 +252,17 @@ export function GenderField({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const t = useT();
   return (
     <FormDropdown
-      label="Gender"
-      placeholder="Not set"
+      label={t.fields.gender}
+      placeholder={t.fields.notSet}
       value={value}
       onChange={onChange}
-      options={genderOptions.map((option) => ({ value: option, label: option }))}
+      options={genderOptions.map((option) => ({
+        value: option.value,
+        label: t.fields[option.labelKey],
+      }))}
     />
   );
 }
@@ -223,6 +283,7 @@ export function LanguagesField({
   /** Put a small "+ Add" pill after the chips instead of a full-width field. */
   addAsChip?: boolean;
 }) {
+  const t = useT();
   const isFull = languages.length >= max;
   const addLanguage = (language: string) => {
     if (!language || languages.includes(language) || isFull) return;
@@ -245,8 +306,12 @@ export function LanguagesField({
         {!isFull && (
           <FormDropdown
             variant="add"
-            label="Add a language"
-            placeholder={languages.length > 0 ? "Add" : "Add a language"}
+            label={t.fields.addLanguage}
+            placeholder={
+              languages.length > 0
+                ? t.fields.addLanguageShort
+                : t.fields.addLanguage
+            }
             allowEmpty={false}
             value=""
             onChange={addLanguage}
@@ -272,8 +337,12 @@ export function LanguagesField({
       )}
       <FormDropdown
         size={size}
-        label="Add a language"
-        placeholder={isFull ? `Up to ${max} languages` : "Add a language…"}
+        label={t.fields.addLanguage}
+        placeholder={
+          isFull
+            ? format(t.fields.languagesFull, { max })
+            : t.fields.addLanguageHint
+        }
         allowEmpty={false}
         disabled={isFull}
         value=""
@@ -291,13 +360,14 @@ function LanguageChip({
   language: string;
   onRemove: () => void;
 }) {
+  const t = useT();
   return (
     <span className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-2.5 pr-1.5 text-[11px] font-semibold text-text-subtle">
       {language}
       <button
         type="button"
         onClick={onRemove}
-        aria-label={`Remove ${language}`}
+        aria-label={format(t.fields.removeLanguage, { language })}
         className="flex size-4 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-white/10 hover:text-white"
       >
         ×
@@ -322,9 +392,10 @@ export function ScheduleFields({
   onChange: (patch: Partial<Schedule>) => void;
   error?: string;
 }) {
+  const t = useT();
   return (
     <>
-      <Field label="Days">
+      <Field label={t.fields.days}>
         <div className="flex flex-wrap gap-1.5">
           {playDayOptions.map((day) => {
             const isSelected = schedule.days.includes(day.code);
@@ -346,7 +417,7 @@ export function ScheduleFields({
                     : "border-border-strong text-text-muted hover:border-white/30"
                 }`}
               >
-                {day.label}
+                {weekdayLabel(t, day.code)}
               </button>
             );
           })}
@@ -354,25 +425,25 @@ export function ScheduleFields({
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="From">
+        <Field label={t.fields.from}>
           <TimeSelect
-            label="Play hours start"
+            label={t.fields.playStart}
             value={schedule.start}
             onChange={(start) => onChange({ start })}
           />
         </Field>
-        <Field label="Until">
+        <Field label={t.fields.until}>
           <TimeSelect
-            label="Play hours end"
+            label={t.fields.playEnd}
             value={schedule.end}
             onChange={(end) => onChange({ end })}
           />
         </Field>
       </div>
 
-      <Field label="Timezone">
+      <Field label={t.fields.timezone}>
         <FormDropdown
-          label="Timezone"
+          label={t.fields.timezone}
           value={schedule.timezone}
           onChange={(timezone) => onChange({ timezone })}
           options={timezoneOptions.map((option) => ({
@@ -392,13 +463,21 @@ export function ScheduleFields({
  * none (and 13+), and the database requires a start *and* an end time
  * together (`profiles_play_window_check`).
  */
-export function validateDossier({
-  dobParts,
-  schedule,
-}: {
-  dobParts: DateParts;
-  schedule: Pick<Schedule, "start" | "end">;
-}): { dateOfBirth?: string; schedule?: string } {
+export function validateDossier(
+  {
+    dobParts,
+    schedule,
+  }: {
+    dobParts: DateParts;
+    schedule: Pick<Schedule, "start" | "end">;
+  },
+  /**
+   * Passed in rather than read from a hook: this is a plain function, called
+   * from a submit handler, and the messages it returns go straight onto the
+   * screen.
+   */
+  t: Dictionary,
+): { dateOfBirth?: string; schedule?: string } {
   const errors: { dateOfBirth?: string; schedule?: string } = {};
 
   const filledParts = [dobParts.day, dobParts.month, dobParts.year].filter(
@@ -406,12 +485,12 @@ export function validateDossier({
   ).length;
   const dateError =
     filledParts > 0 && filledParts < 3
-      ? "Pick a day, month and year, or clear all three."
-      : validateDateOfBirth(joinDate(dobParts));
+      ? t.fields.dobPartial
+      : validateDateOfBirth(joinDate(dobParts), t);
   if (dateError) errors.dateOfBirth = dateError;
 
   if (Boolean(schedule.start) !== Boolean(schedule.end)) {
-    errors.schedule = "Set both a start and an end time.";
+    errors.schedule = t.fields.scheduleBothTimes;
   }
 
   return errors;

@@ -6,12 +6,18 @@ import { useNotifications } from "@/contexts/NotificationContext";
 import { createClient } from "@/lib/supabase/client";
 import { disablePush } from "@/lib/push";
 import { controlClass, labelClass } from "@/components/profile/DossierFields";
+import { useT } from "@/i18n/client";
+import { formatNodes } from "@/i18n/nodes";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
-const errorWords: Record<string, string> = {
-  staff_account: "Staff accounts are removed by another admin.",
-  suspended:
-    "You can't delete your account while it's suspended. You can once the suspension ends.",
-  not_signed_in: "Your session ended. Log in again, then try once more.",
+/**
+ * The codes `delete_my_account()` raises, mapped to the dictionary. Module
+ * scope, so the words themselves can't live here.
+ */
+const errorKeys: Record<string, keyof Dictionary["settings"]> = {
+  staff_account: "staffRemovedByAdmin",
+  suspended: "cannotDeleteSuspended",
+  not_signed_in: "sessionEnded",
 };
 
 /**
@@ -27,6 +33,7 @@ export default function DeleteAccountSection({
   username: string;
   email: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useNotifications();
   const [open, setOpen] = useState(false);
@@ -55,7 +62,7 @@ export default function DeleteAccountSection({
     });
     if (wrong || !auth.user) {
       setDeleting(false);
-      setError("That password isn't right.");
+      setError(t.settings.wrongPassword);
       return;
     }
 
@@ -73,8 +80,12 @@ export default function DeleteAccountSection({
     const { error: failure } = await supabase.rpc("delete_my_account");
     if (failure) {
       setDeleting(false);
-      const key = Object.keys(errorWords).find((code) => failure.message.includes(code));
-      setError(key ? errorWords[key] : "Your account couldn't be deleted. Try again in a moment.");
+      const code = Object.keys(errorKeys).find((entry) =>
+        failure.message.includes(entry),
+      );
+      setError(
+        code ? t.settings[errorKeys[code]] : t.settings.deleteFailed,
+      );
       return;
     }
 
@@ -82,8 +93,8 @@ export default function DeleteAccountSection({
     await supabase.auth.signOut({ scope: "local" }).catch(() => {});
     toast({
       tone: "info",
-      title: "Account deleted",
-      body: "Your profile and data have been removed. Thanks for playing.",
+      title: t.settings.accountDeleted,
+      body: t.settings.deletedBody,
     });
     router.replace("/");
     router.refresh();
@@ -93,11 +104,11 @@ export default function DeleteAccountSection({
     <div className="mt-2 rounded-xl border border-danger/40 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold text-danger">Delete account</h3>
+          <h3 className="text-sm font-semibold text-danger">
+            {t.settings.deleteAccount}
+          </h3>
           <p className="text-xs leading-relaxed text-text-muted">
-            Removes your account for good: your profile, games, lobbies you lead, friends,
-            messages, ratings you gave and received, and reports and sanctions on record. It
-            can&apos;t be undone.
+            {t.settings.deleteHint}
           </p>
         </div>
         {!open && (
@@ -106,7 +117,7 @@ export default function DeleteAccountSection({
             onClick={() => setOpen(true)}
             className="flex h-10 shrink-0 items-center justify-center rounded-lg border border-danger/60 px-4 text-xs font-bold text-danger transition-colors hover:bg-danger/10"
           >
-            Delete my account
+            {t.settings.deleteMyAccount}
           </button>
         )}
       </div>
@@ -115,7 +126,13 @@ export default function DeleteAccountSection({
         <form onSubmit={handleDelete} className="mt-4 flex flex-col gap-3 border-t border-danger/20 pt-4" noValidate>
           <label className="flex flex-col gap-1.5">
             <span className={labelClass}>
-              Type <span className="font-bold normal-case text-white">{username}</span> to confirm
+              {formatNodes(t.settings.typeToConfirm, {
+                username: (
+                  <span className="font-bold normal-case text-white">
+                    {username}
+                  </span>
+                ),
+              })}
             </span>
             <input
               value={typed}
@@ -130,7 +147,7 @@ export default function DeleteAccountSection({
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className={labelClass}>Your password</span>
+            <span className={labelClass}>{t.settings.yourPassword}</span>
             <input
               type="password"
               value={password}
@@ -151,7 +168,7 @@ export default function DeleteAccountSection({
               disabled={!matches || !password || deleting}
               className="flex h-10 items-center justify-center rounded-lg bg-danger px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {deleting ? "Deleting…" : "Delete my account forever"}
+              {deleting ? t.settings.deleting : t.settings.deleteForever}
             </button>
             <button
               type="button"
@@ -163,7 +180,7 @@ export default function DeleteAccountSection({
               }}
               className="flex h-10 items-center justify-center rounded-lg px-3 text-xs font-semibold text-text-muted hover:text-white"
             >
-              Cancel
+              {t.settings.cancel}
             </button>
           </div>
         </form>

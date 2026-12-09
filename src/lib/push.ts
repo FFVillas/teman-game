@@ -190,10 +190,14 @@ export async function refreshPush(supabase: SupabaseClient): Promise<void> {
 }
 
 /** The Settings toggle's state, and the actions behind it. */
+export type PushErrorKey = "turnOnFailed" | "turnOffFailed";
+
 export function usePush(supabase: () => SupabaseClient) {
   const [state, setState] = useState<PushState>("unsupported");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // A key, not a sentence: this hook can't know the reader's language, so
+  // `PushSettingsCard` looks the words up in `t.push`.
+  const [error, setError] = useState<PushErrorKey | null>(null);
 
   useEffect(() => {
     // Browser-only facts, read after mount so the server render matches.
@@ -207,7 +211,7 @@ export function usePush(supabase: () => SupabaseClient) {
     try {
       setState(await enablePush(supabase()));
     } catch {
-      setError("Couldn't turn on notifications. Try again in a moment.");
+      setError("turnOnFailed");
     } finally {
       setBusy(false);
     }
@@ -220,7 +224,7 @@ export function usePush(supabase: () => SupabaseClient) {
       await disablePush(supabase());
       setState(readState());
     } catch {
-      setError("Couldn't turn off notifications. Try again in a moment.");
+      setError("turnOffFailed");
     } finally {
       setBusy(false);
     }

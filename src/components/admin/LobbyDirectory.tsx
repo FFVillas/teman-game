@@ -16,6 +16,7 @@ import {
   StatusTabs,
   adminRowClass,
 } from "./AdminUi";
+import { useT } from "@/i18n/client";
 import { coverPosition } from "@/data/lfg-covers";
 
 type Tab = AdminLobbyStatus | "all";
@@ -28,6 +29,7 @@ const statusOrder: Record<AdminLobbyStatus, number> = {
 };
 
 export default function LobbyDirectory() {
+  const t = useT();
   const { lobbies, players, reports } = useAdminData();
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
@@ -120,7 +122,7 @@ export default function LobbyDirectory() {
                   )}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                  {formatAgo(lobby.createdAt)}
+                  {formatAgo(t, lobby.createdAt)}
                 </td>
                 <td className="px-4 py-3">
                   <AdminBadge tone={status.tone}>{status.label}</AdminBadge>

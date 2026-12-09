@@ -5,6 +5,7 @@ import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchProfileByUsername, fetchSanctionHistory, profileFromRow } from "@/lib/profiles";
 import { fetchGameCatalog, fetchPlayerGames } from "@/lib/games";
 import { fetchPlayerMatches } from "@/lib/matches";
+import { getDictionary, getLocale } from "@/i18n/server";
 
 /**
  * Resolves `/profile/<username>` for a Server Component: the real player, or
@@ -36,7 +37,12 @@ export const loadMatches = cache(
   async (profile: PlayerProfile): Promise<MatchRecord[]> => {
     if (!profile.userId) return [];
     const supabase = await createClient();
-    const [catalog, viewerId] = await Promise.all([fetchGameCatalog(supabase), getUserId()]);
-    return fetchPlayerMatches(supabase, catalog, profile.userId, viewerId);
+    const [catalog, viewerId, t, locale] = await Promise.all([
+      fetchGameCatalog(supabase),
+      getUserId(),
+      getDictionary(),
+      getLocale(),
+    ]);
+    return fetchPlayerMatches(supabase, catalog, profile.userId, viewerId, t, locale);
   },
 );

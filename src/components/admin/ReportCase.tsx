@@ -36,6 +36,7 @@ import { ReasonModal } from "./AdminModal";
 import SanctionModal from "./SanctionModal";
 import EvidenceFile from "./EvidenceFile";
 import LowRatingsCard from "./LowRatingsCard";
+import { useT } from "@/i18n/client";
 
 /**
  * One report, with everything needed to decide it on a single screen: what
@@ -43,6 +44,7 @@ import LowRatingsCard from "./LowRatingsCard";
  * and whether this reporter's reports usually hold up.
  */
 export default function ReportCase({ reportId }: { reportId: string }) {
+  const t = useT();
   const { user } = useAuth();
   const { toast } = useNotifications();
   const data = useAdminData();
@@ -105,7 +107,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
               <AdminBadge tone="danger">High severity</AdminBadge>
             )}
             <span className="text-[11px] text-text-muted">
-              {report.id} · filed {formatAgo(report.createdAt)} from{" "}
+              {report.id} · filed {formatAgo(t, report.createdAt)} from{" "}
               {reportSourceLabels[report.source].toLowerCase()}
               {report.assignedTo && unresolved && (
                 <> · claimed by {adminName(report.assignedTo)}</>
@@ -257,7 +259,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                             {other.reason}
                           </span>
                           <span className="truncate text-[11px] text-text-muted">
-                            by {otherReporter?.username} · {formatAgo(other.createdAt)}
+                            by {otherReporter?.username} · {formatAgo(t, other.createdAt)}
                           </span>
                         </Link>
                         <AdminBadge tone={otherStatus.tone}>{otherStatus.label}</AdminBadge>
@@ -319,7 +321,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                           {describeSanction(sanction)}
                         </span>
                         <span className="text-[11px] text-text-muted">
-                          {formatAgo(sanction.issuedAt)}
+                          {formatAgo(t, sanction.issuedAt)}
                         </span>
                       </li>
                     ))}

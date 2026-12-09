@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { useT } from "@/i18n/client";
 
 /**
  * Pop-up for a lobby decision that can't be taken back (end, close, leave
@@ -12,7 +13,7 @@ export default function ConfirmDialog({
   body,
   children,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel,
   busy,
   onConfirm,
   onClose,
@@ -22,11 +23,13 @@ export default function ConfirmDialog({
   /** Extra content under the body, e.g. a warning box. */
   children?: ReactNode;
   confirmLabel: string;
+  /** Defaults to the shared "Cancel". */
   cancelLabel?: string;
   busy: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !busy) onClose();
@@ -66,7 +69,7 @@ export default function ConfirmDialog({
             onClick={onClose}
             className="flex h-10 items-center justify-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-muted transition-colors hover:text-white disabled:opacity-50"
           >
-            {cancelLabel}
+            {cancelLabel ?? t.common.cancel}
           </button>
           <button
             type="button"
@@ -74,7 +77,7 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             className="flex h-10 items-center justify-center rounded-lg bg-danger px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {busy ? "Working…" : confirmLabel}
+            {busy ? t.lobby.working : confirmLabel}
           </button>
         </div>
       </div>

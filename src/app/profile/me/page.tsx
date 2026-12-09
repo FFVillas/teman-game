@@ -8,6 +8,7 @@ import { fetchProfileById, fetchSanctionHistory, profileFromRow } from "@/lib/pr
 import { withNext } from "@/lib/auth-redirect";
 import { fetchGameCatalog, fetchPlayerGames } from "@/lib/games";
 import { fetchPlayerMatches } from "@/lib/matches";
+import { getDictionary, getLocale } from "@/i18n/server";
 
 export const metadata: Metadata = {
   title: "My profile — TemanGame",
@@ -15,14 +16,19 @@ export const metadata: Metadata = {
 };
 
 export default async function MyProfilePage() {
-  const [supabase, userId] = await Promise.all([createClient(), getUserId()]);
+  const [supabase, userId, t, locale] = await Promise.all([
+    createClient(),
+    getUserId(),
+    getDictionary(),
+    getLocale(),
+  ]);
   if (!userId) redirect(withNext("/login", "/profile/me"));
 
   const catalog = await fetchGameCatalog(supabase);
   const [row, gameSetups, matches, sanctions] = await Promise.all([
     fetchProfileById(supabase, userId),
     fetchPlayerGames(supabase, userId),
-    fetchPlayerMatches(supabase, catalog, userId, userId),
+    fetchPlayerMatches(supabase, catalog, userId, userId, t, locale),
     fetchSanctionHistory(supabase, userId),
   ]);
   // Staff accounts live in `admins`, not `profiles`, so there's no row.

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useT } from "@/i18n/client";
 
 interface LobbyActionsMenuProps {
   /** Omit to hide "Edit details" (lobbies from the database can't be edited yet). */
@@ -23,9 +24,10 @@ export default function LobbyActionsMenu({
   editHref,
   onReopen,
   onEnd,
-  endLabel = "End lobby",
+  endLabel,
   onLeave,
 }: LobbyActionsMenuProps) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +51,7 @@ export default function LobbyActionsMenu({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Lobby settings"
+        aria-label={t.lobby.settings}
         // Sits on top of cover art, which can be bright or dark. A dark,
         // slightly see-through fill keeps the dots readable on either; the
         // border and shadow separate it from the picture's edge.
@@ -73,7 +75,7 @@ export default function LobbyActionsMenu({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lfg-edit.svg" alt="" className="size-3" />
-              Edit details
+              {t.lobby.editDetails}
             </Link>
           )}
 
@@ -89,7 +91,7 @@ export default function LobbyActionsMenu({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lfg-plus.svg" alt="" className="size-3" />
-              Reopen recruiting
+              {t.lobby.reopenRecruiting}
             </button>
           )}
 
@@ -105,7 +107,7 @@ export default function LobbyActionsMenu({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lfg-stop.svg" alt="" className="size-3" />
-              {endLabel}
+              {endLabel ?? t.lobby.endLobby}
             </button>
           )}
 
@@ -121,7 +123,7 @@ export default function LobbyActionsMenu({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lfg-stop.svg" alt="" className="size-3" />
-              Leave lobby
+              {t.lobby.leaveLobby}
             </button>
           )}
         </div>

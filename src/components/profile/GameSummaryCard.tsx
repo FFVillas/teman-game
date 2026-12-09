@@ -1,6 +1,7 @@
 import { NotSet, NotSetOrAdd } from "@/components/EmptyState";
 import { formatFor } from "@/data/game-accounts";
 import { roleIconFor } from "@/data/role-icons";
+import { useT } from "@/i18n/client";
 
 /** One game on a profile, as the card draws it. */
 export interface GameSummary {
@@ -22,9 +23,15 @@ export interface GameSummary {
 
 const label = "text-[9px] font-bold uppercase tracking-wider text-text-muted";
 
-/** "Player ID", "UID", "Character ID": what this game calls its account number. */
+/**
+ * "Player ID", "UID", "Character ID": what this game calls its account
+ * number. The game's own term, so it is not translated — see `IdentityField`.
+ */
 function accountIdLabel(slug: string): string {
-  return formatFor(slug).fields.find((field) => field.key === "id")?.label ?? "Account ID";
+  return (
+    formatFor(slug).fields.find((field) => field.key === "id")?.label ??
+    "Account ID"
+  );
 }
 
 /** "Gold Lane" becomes "GL", "Roam" becomes "Ro": a stand-in for roles with no icon. */
@@ -47,6 +54,7 @@ function RoleTile({
   role: string;
   favorite?: boolean;
 }) {
+  const t = useT();
   const icon = roleIconFor(slug, role);
   return (
     <span
@@ -61,7 +69,7 @@ function RoleTile({
       )}
       {favorite && (
         <span
-          aria-label="Favourite"
+          aria-label={t.profile.favourite}
           className="absolute -right-1.5 -top-1.5 flex size-3 items-center justify-center rounded-full bg-star text-[10px] leading-none text-bg-page"
         >
           ★
@@ -87,6 +95,7 @@ export default function GameSummaryCard({
   isOwner: boolean;
   editHref: string;
 }) {
+  const t = useT();
   const main = game.roles.filter((role) => game.favoriteRoles.includes(role));
   const others = game.roles.filter((role) => !game.favoriteRoles.includes(role));
   const account = game.accountId
@@ -117,7 +126,12 @@ export default function GameSummaryCard({
               {game.rank}
             </span>
           ) : (
-            <NotSetOrAdd isOwner={isOwner} href={editHref} action="Add rank" label="Rank not set" />
+            <NotSetOrAdd
+              isOwner={isOwner}
+              href={editHref}
+              action={t.profile.addRank}
+              label={t.profile.rankNotSet}
+            />
           )}
         </div>
       </div>
@@ -132,14 +146,14 @@ export default function GameSummaryCard({
             <NotSetOrAdd
               isOwner={isOwner}
               href={editHref}
-              action="Add your in-game name"
-              label="In-game name not set"
+              action={t.profile.addInGameName}
+              label={t.profile.inGameNameNotSet}
             />
           )}
           {where.length > 0 ? (
             <p className="text-xs text-text-muted">{where.join(" · ")}</p>
           ) : (
-            <NotSet label="Region not set" />
+            <NotSet label={t.profile.regionNotSet} />
           )}
         </div>
 
@@ -147,7 +161,7 @@ export default function GameSummaryCard({
           <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
             {main.length > 0 && (
               <div className="flex flex-col gap-2">
-                <span className={label}>Main role</span>
+                <span className={label}>{t.profile.mainRole}</span>
                 <div className="flex flex-wrap gap-1.5">
                   {main.map((role) => (
                     <RoleTile key={role} slug={game.slug} role={role} favorite />
@@ -157,7 +171,9 @@ export default function GameSummaryCard({
             )}
             {others.length > 0 && (
               <div className="flex flex-col gap-2">
-                <span className={label}>{main.length > 0 ? "Also plays" : "Roles"}</span>
+                <span className={label}>
+                  {main.length > 0 ? t.profile.alsoPlays : t.profile.roles}
+                </span>
                 <div className="flex flex-wrap gap-1.5">
                   {others.map((role) => (
                     <RoleTile key={role} slug={game.slug} role={role} />

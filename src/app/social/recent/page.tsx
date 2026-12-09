@@ -6,6 +6,8 @@ import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchGameCatalog } from "@/lib/games";
 import { fetchPlayerMatches } from "@/lib/matches";
 import { fetchFriends } from "@/lib/social";
+import { formatAgo } from "@/lib/relative-time";
+import { getDictionary, getLocale } from "@/i18n/server";
 
 export const metadata: Metadata = {
   title: "Recent Teammates — TemanGame",
@@ -21,12 +23,16 @@ const LIMIT = 30;
  * the people they're already friends with.
  */
 export default async function RecentTeammatesPage() {
-  const supabase = await createClient();
+  const [t, locale, supabase] = await Promise.all([
+    getDictionary(),
+    getLocale(),
+    createClient(),
+  ]);
   const [catalog, userId] = await Promise.all([fetchGameCatalog(supabase), getUserId()]);
   if (!userId) return <RecentTeammatesPanel teammates={[]} signedIn={false} />;
 
   const [matches, friends] = await Promise.all([
-    fetchPlayerMatches(supabase, catalog, userId, userId),
+    fetchPlayerMatches(supabase, catalog, userId, userId, t, locale),
     fetchFriends(supabase, userId),
   ]);
   const friendIds = new Set(friends.map((friend) => friend.id));
@@ -41,7 +47,7 @@ export default async function RecentTeammatesPage() {
         id: mate.id,
         name: mate.name,
         avatar: mate.avatar,
-        context: `${match.lobbyName} · ${match.endedAgo}`,
+        context: `${match.lobbyName} · ${formatAgo(t, match.endedAt)}`,
       });
     }
   }

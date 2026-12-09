@@ -4,6 +4,7 @@ import RatingBadge from "@/components/RatingBadge";
 import Link from "next/link";
 import type { LobbyApplication } from "@/data/lfg-lobby";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
+import { useT } from "@/i18n/client";
 
 /**
  * The match score is `S_total` from the recommendation engine. Showing the
@@ -12,6 +13,7 @@ import PlayerAvatar from "@/components/lfg/PlayerAvatar";
  * someone is, and disagree with it.
  */
 function MatchScore({ score }: { score: number }) {
+  const t = useT();
   const pct = Math.round(score * 100);
   const tone =
     pct >= 75
@@ -24,7 +26,7 @@ function MatchScore({ score }: { score: number }) {
     <div className="flex shrink-0 flex-col items-end gap-1">
       <span className={`text-sm font-bold ${tone}`}>{pct}%</span>
       <span className="text-[9px] uppercase tracking-wider text-text-muted">
-        Match
+        {t.lobby.match}
       </span>
     </div>
   );
@@ -47,13 +49,14 @@ export default function LobbyApplications({
   isFull,
   busy = false,
 }: LobbyApplicationsProps) {
+  const t = useT();
   const pending = applications.filter((a) => a.status === "pending");
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-bg-card-alt p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-          Join requests
+          {t.lobby.joinRequests}
         </h2>
         {pending.length > 0 && (
           <span className="rounded-md bg-brand/15 px-2 py-0.5 text-[11px] font-bold text-brand">
@@ -64,7 +67,7 @@ export default function LobbyApplications({
 
       {pending.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border-default p-6 text-center text-xs text-text-muted">
-          No pending requests. New applicants will show up here.
+          {t.lobby.noPendingRequests}
         </p>
       ) : (
         <ul className="flex flex-col gap-2">
@@ -133,7 +136,7 @@ export default function LobbyApplications({
                     )}
                     {app.reputation === null ? (
                       <span className="italic text-text-muted/70">
-                        No ratings yet
+                        {t.lobby.noRatingsYet}
                       </span>
                     ) : (
                       <RatingBadge value={app.reputation} raters={app.raterCount} />
@@ -157,10 +160,10 @@ export default function LobbyApplications({
                   type="button"
                   onClick={() => onAccept(app.id)}
                   disabled={isFull || busy}
-                  title={isFull ? "Lobby is full" : undefined}
+                  title={isFull ? t.lobby.lobbyIsFull : undefined}
                   className="flex h-8 flex-1 items-center justify-center rounded-lg bg-brand text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  Accept
+                  {t.lobby.accept}
                 </button>
                 <button
                   type="button"
@@ -168,7 +171,7 @@ export default function LobbyApplications({
                   disabled={busy}
                   className="flex disabled:cursor-not-allowed disabled:opacity-40 h-8 flex-1 items-center justify-center rounded-lg border border-border-strong text-xs font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger"
                 >
-                  Decline
+                  {t.lobby.decline}
                 </button>
               </div>
             </li>

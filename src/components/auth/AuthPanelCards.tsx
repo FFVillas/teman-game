@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/i18n/client";
 import type { AuthPanelContent } from "@/data/auth";
 
 type AuthPanelCardsProps = Pick<
@@ -10,6 +13,7 @@ export default function AuthPanelCards({
   activeCard,
   badge,
 }: AuthPanelCardsProps) {
+  const t = useT();
   const isSequence = badge === "number";
   const Tag = isSequence ? "ol" : "ul";
 
@@ -20,7 +24,7 @@ export default function AuthPanelCards({
 
         return (
           <li
-            key={card.title}
+            key={card.titleKey}
             aria-current={isActive ? "step" : undefined}
             className={`flex flex-1 flex-col gap-6 rounded-2xl p-4 backdrop-blur-sm transition-colors ${
               isActive
@@ -45,15 +49,15 @@ export default function AuthPanelCards({
 
             <div className="flex flex-col gap-0.5">
               <span className="text-[13px] font-bold leading-snug">
-                {card.title}
+                {t.auth.panel[card.titleKey]}
               </span>
-              {card.caption && (
+              {card.captionKey && (
                 <span
                   className={`text-[11px] leading-snug ${
                     isActive ? "text-[#061224]/60" : "text-white/50"
                   }`}
                 >
-                  {card.caption}
+                  {t.auth.panel[card.captionKey]}
                 </span>
               )}
             </div>

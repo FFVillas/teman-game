@@ -1,5 +1,20 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
 export interface FooterLink {
   label: string;
+  href: string;
+}
+
+/**
+ * A link whose wording is translated: the address stays here, the words live
+ * in the dictionary. `labelKey` is typed against `footer`, so renaming a key
+ * in the dictionary breaks this file rather than printing "undefined".
+ *
+ * Game names and social network names are **not** in here — they are proper
+ * nouns and read the same in every language, so they keep plain labels.
+ */
+export interface TranslatedLink {
+  labelKey: keyof Dictionary["footer"];
   href: string;
 }
 
@@ -21,11 +36,11 @@ export const footerGameLinks: FooterLink[] = [
   { label: "PUBG Mobile", href: "/lfg/pubg-mobile" },
 ];
 
-export const footerCompanyLinks: FooterLink[] = [
-  { label: "About Us", href: "#" },
-  { label: "Tournaments", href: "#" },
-  { label: "Community", href: "#" },
-  { label: "Support", href: "/support" },
+export const footerCompanyLinks: TranslatedLink[] = [
+  { labelKey: "aboutUs", href: "#" },
+  { labelKey: "tournaments", href: "#" },
+  { labelKey: "community", href: "#" },
+  { labelKey: "support", href: "/support" },
 ];
 
 export const socialLinks: SocialLink[] = [
@@ -34,19 +49,20 @@ export const socialLinks: SocialLink[] = [
   { label: "Twitch", href: "#", icon: "/icons/social-twitch.svg", iconWidth: 16, iconHeight: 16, bg: "bg-twitch" },
 ];
 
-export const legalLinks: FooterLink[] = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms of Service", href: "/terms" },
-  { label: "Cookie Policy", href: "#" },
+export const legalLinks: TranslatedLink[] = [
+  { labelKey: "privacyPolicy", href: "/privacy" },
+  { labelKey: "termsOfService", href: "/terms" },
+  { labelKey: "cookiePolicy", href: "#" },
 ];
 
 /**
- * Shown under the logo. The first paragraph is Riot's required wording for
- * products that use its properties (developer.riotgames.com/policies/general),
- * with our name in it; keep it verbatim. We are not a registered partner of any
- * publisher, so do not add "compliant" or "partner" claims here.
+ * The two disclaimers under the logo moved into the dictionary
+ * (`footer.riotDisclaimer`, `footer.independenceDisclaimer`), because they
+ * have to be readable in whichever language the player picked.
+ *
+ * The first is Riot's required wording for products that use its properties
+ * (developer.riotgames.com/policies/general). **Translate its meaning
+ * exactly** — it is a legal notice, not marketing copy — and never add
+ * "compliant" or "partner" claims to either one: we are not a registered
+ * partner of any publisher.
  */
-export const footerDisclaimer: string[] = [
-  "TemanGame isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.",
-  "TemanGame is an independent student project and is also not affiliated with Valve, Moonton, Krafton or Garena. Their game names and artwork belong to their respective owners.",
-];

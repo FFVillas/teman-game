@@ -7,8 +7,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { useFriendshipChanges } from "@/lib/use-friendship-changes";
 import { fetchIncomingRequests, type IncomingRequestRow } from "@/lib/social";
+import { useT } from "@/i18n/client";
 
 export default function PendingRequestsPanel() {
+  const t = useT();
   const { user, isReady } = useAuth();
   const [requests, setRequests] = useState<IncomingRequestRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,7 +47,7 @@ export default function PendingRequestsPanel() {
       <div className="flex items-center gap-2 border-b border-border-default px-6 py-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
         <img src="/icons/social-inbox.svg" alt="" className="h-auto w-4 opacity-70" />
-        <span className="text-sm font-bold text-white">Pending Requests</span>
+        <span className="text-sm font-bold text-white">{t.social.pendingRequests}</span>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-6">
@@ -53,8 +55,8 @@ export default function PendingRequestsPanel() {
           <EmptyState
             fill
             icon="/icons/social-inbox.svg"
-            title="No pending requests"
-            description="Friend requests you receive will show up here."
+            title={t.social.noPendingRequests}
+            description={t.social.noPendingHint}
           />
         ) : (
           requests.map((request) => (

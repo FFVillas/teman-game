@@ -4,6 +4,7 @@ import { useAdminData } from "@/contexts/AdminDataContext";
 import { lowRatingReasons } from "@/data/review-options";
 import { formatAgo } from "@/lib/admin";
 import { AdminCard } from "./AdminUi";
+import { useT } from "@/i18n/client";
 
 /**
  * The reasons other players gave with 1–2 star ratings of this player
@@ -12,10 +13,13 @@ import { AdminCard } from "./AdminUi";
  * Raters are never named, so ratings stay anonymous to staff as well.
  */
 export default function LowRatingsCard({ playerId, name }: { playerId: string; name: string }) {
+  const t = useT();
   const { lowRatings, lobbies } = useAdminData();
   const rows = lowRatings.filter((row) => row.playerId === playerId);
-  const label = (value: string) =>
-    lowRatingReasons.find((reason) => reason.value === value)?.label ?? value;
+  const label = (value: string) => {
+    const match = lowRatingReasons.find((reason) => reason.value === value);
+    return match ? t.lobby[match.labelKey] : value;
+  };
 
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
@@ -48,7 +52,7 @@ export default function LowRatingsCard({ playerId, name }: { playerId: string; n
                     · {lobbies.find((lobby) => lobby.id === row.lobbyId)?.name ?? "a past lobby"}
                   </span>
                 </span>
-                <span className="shrink-0 text-[11px] text-text-muted">{formatAgo(row.at)}</span>
+                <span className="shrink-0 text-[11px] text-text-muted">{formatAgo(t, row.at)}</span>
               </li>
             ))}
           </ul>

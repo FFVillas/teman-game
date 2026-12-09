@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n/client";
 
 export interface SortOption {
   value: string;
@@ -24,6 +25,7 @@ export default function SortDropdown({
   value?: string;
   onChange?: (value: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [ownValue, setOwnValue] = useState(options[0].value);
   const selected =
@@ -42,7 +44,7 @@ export default function SortDropdown({
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="text-[#94a3b8]">Sort by:</span>
+      <span className="text-[#94a3b8]">{t.lfg.sortBy}</span>
       <div className="relative" ref={rootRef}>
         <button
           type="button"

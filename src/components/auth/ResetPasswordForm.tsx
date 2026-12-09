@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import AuthField from "./AuthField";
 import { createClient } from "@/lib/supabase/client";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -16,6 +18,7 @@ const MIN_PASSWORD_LENGTH = 8;
  * picks a new password.
  */
 export default function ResetPasswordForm() {
+  const t = useT();
   const router = useRouter();
   const { toast } = useNotifications();
   const [state, setState] = useState<"checking" | "ready" | "invalid">("checking");
@@ -57,33 +60,39 @@ export default function ResetPasswordForm() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (password.length < MIN_PASSWORD_LENGTH) {
-      return setError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return setError(
+        format(t.auth.passwordTooShort, { min: MIN_PASSWORD_LENGTH }),
+      );
     }
-    if (password !== confirm) return setError("The two don't match.");
+    if (password !== confirm) return setError(t.auth.reset.mismatch);
     setError(null);
     setSaving(true);
     const { error: failure } = await createClient().auth.updateUser({ password });
     setSaving(false);
     if (failure) return setError(failure.message);
-    toast({ tone: "success", title: "Password changed", body: "You're logged in with it now." });
+    toast({
+      tone: "success",
+      title: t.auth.reset.changed,
+      body: t.auth.reset.loggedInNow,
+    });
     router.replace("/");
   }
 
   if (state === "checking") {
-    return <p className="text-sm text-text-muted">Checking your link…</p>;
+    return <p className="text-sm text-text-muted">{t.auth.reset.checking}</p>;
   }
 
   if (state === "invalid") {
     return (
       <div className="flex flex-col gap-4">
         <p className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
-          This link has expired or was already used. Ask for a new one.
+          {t.auth.reset.expired}
         </p>
         <Link
           href="/forgot-password"
           className="flex h-11 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white hover:opacity-90"
         >
-          Send a new link
+          {t.auth.reset.sendNewLink}
         </Link>
       </div>
     );
@@ -92,14 +101,14 @@ export default function ResetPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
       <AuthField
-        label="New password"
+        label={t.auth.reset.newPassword}
         type="password"
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
       />
       <AuthField
-        label="Repeat it"
+        label={t.auth.reset.repeat}
         type="password"
         value={confirm}
         onChange={setConfirm}
@@ -111,7 +120,7 @@ export default function ResetPasswordForm() {
         disabled={saving}
         className="mt-1 flex h-11 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {saving ? "Saving…" : "Save new password"}
+        {saving ? t.auth.reset.submitting : t.auth.reset.submit}
       </button>
     </form>
   );

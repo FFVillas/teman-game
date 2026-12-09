@@ -10,6 +10,7 @@ import type { GameInfo } from "@/lib/games";
 import { isNewPlayer } from "@/lib/reputation";
 import { playstyleScore, reputationScore, tagScore, totalScore } from "@/lib/recommendation";
 import { fetchTagCatalog, fetchTagStrengths } from "@/lib/tags";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * Lobbies, applications and the functions that change them
@@ -18,52 +19,77 @@ import { fetchTagCatalog, fetchTagStrengths } from "@/lib/tags";
  * "one live lobby" rules are enforced.
  */
 
-/** Wording for the stable error codes the database functions raise. */
-const lobbyErrors: Record<string, string> = {
-  not_signed_in: "Log in to continue.",
-  account_suspended: "Your account is suspended.",
-  game_or_mode_invalid: "That game mode isn't available.",
-  name_invalid: "Give your lobby a name of 3 to 40 characters.",
-  capacity_invalid: "That group size isn't allowed for this mode.",
-  rank_range_invalid: "The lowest rank can't be above the highest.",
-  schedule_invalid: "Pick a start time that hasn't passed yet.",
-  already_in_live_lobby: "You're already in a live lobby. Leave or close it first.",
-  lobby_not_found: "That lobby no longer exists.",
-  lobby_closed: "This lobby has closed.",
-  lobby_started: "This lobby has already started.",
-  member_busy: "Someone in this lobby is already in another live lobby.",
-  not_started: "This lobby hasn't started yet.",
-  voice_link_invalid: "Use a Discord invite link, like https://discord.gg/yourcode.",
-  own_lobby: "This is your own lobby.",
-  lobby_full: "This lobby is full.",
-  role_invalid: "That role isn't valid for this game.",
-  already_applied: "You've already applied to this lobby.",
-  application_declined: "The leader declined your earlier application.",
-  rank_not_eligible: "Your rank doesn't fit this lobby right now.",
-  not_leader: "Only the lobby leader can do that.",
-  // Invite codes come before `not_pending`: the lookup is by substring, and
-  // `invite_not_pending` contains it.
-  invite_not_found: "That invitation no longer exists.",
-  invite_not_pending: "That invitation was already answered or taken back.",
-  player_not_found: "That player doesn't exist.",
-  already_member: "They're already in this lobby.",
-  invitee_applied: "They already asked to join. Accept their application instead.",
-  no_invite_slots:
-    "You've sent as many invitations as this lobby can use right now (two per open slot).",
-  already_invited: "You've already invited this player.",
-  invite_declined: "They declined your invitation to this lobby.",
-  invite_rate_limited: "You've sent a lot of invitations. Try again later.",
-  not_pending: "That application was already decided.",
-  applicant_busy: "That player is already in another live lobby.",
-  not_in_lobby: "You're not in that lobby.",
-};
+/**
+ * The stable error codes the lobby functions in the database raise, longest
+ * first so a code that contains another (`invite_not_pending` contains
+ * `not_pending`) is matched before it.
+ *
+ * **No wording here.** These functions are called from screens in whichever
+ * language the player picked, so they return the code and the component looks
+ * the sentence up in `t.lobbyErrors`. A string built in the data layer can
+ * only ever be one language.
+ */
+const LOBBY_ERROR_CODES = [
+  "not_signed_in",
+  "account_suspended",
+  "game_or_mode_invalid",
+  "name_invalid",
+  "capacity_invalid",
+  "rank_range_invalid",
+  "schedule_invalid",
+  "already_in_live_lobby",
+  "lobby_not_found",
+  "lobby_closed",
+  "lobby_started",
+  "member_busy",
+  "not_started",
+  "voice_link_invalid",
+  "own_lobby",
+  "lobby_full",
+  "role_invalid",
+  "already_applied",
+  "application_declined",
+  "rank_not_eligible",
+  "not_leader",
+  "invite_not_found",
+  "invite_not_pending",
+  "player_not_found",
+  "already_member",
+  "invitee_applied",
+  "no_invite_slots",
+  "already_invited",
+  "invite_declined",
+  "invite_rate_limited",
+  "not_pending",
+  "applicant_busy",
+  "not_in_lobby",
+] as const;
 
-export function lobbyErrorMessage(
+/**
+ * Three codes the database never raises: the same refusal worded for whoever
+ * is reading it. "Your rank doesn't fit" is wrong when the leader is turning
+ * down someone else's application.
+ */
+type ViewpointCode =
+  | "leader_rank_not_eligible"
+  | "leader_applicant_busy"
+  | "invitee_rank_not_eligible";
+
+export type LobbyErrorCode =
+  | (typeof LOBBY_ERROR_CODES)[number]
+  | ViewpointCode
+  | "unknown";
+
+export function lobbyErrorCode(
   error: { message?: string } | null | undefined,
-): string {
+): LobbyErrorCode {
   const text = error?.message ?? "";
-  const code = Object.keys(lobbyErrors).find((key) => text.includes(key));
-  return code ? lobbyErrors[code] : "Something went wrong. Try again.";
+  return LOBBY_ERROR_CODES.find((code) => text.includes(code)) ?? "unknown";
+}
+
+/** The sentence for a code, in the reader's language. */
+export function lobbyErrorText(t: Dictionary, code: LobbyErrorCode): string {
+  return t.lobbyErrors[code];
 }
 
 export interface CreateLobbyInput {
@@ -95,7 +121,7 @@ export interface CreateLobbyInput {
 export async function createLobby(
   supabase: SupabaseClient,
   input: CreateLobbyInput,
-): Promise<{ id: string } | { error: string }> {
+): Promise<{ id: string } | { error: LobbyErrorCode }> {
   const { data, error } = await supabase.rpc("create_lobby", {
     p_game_id: input.game.id,
     p_mode_id: input.modeId,
@@ -114,7 +140,7 @@ export async function createLobby(
     p_role_ids: input.roleIds,
     p_discord_url: input.discordUrl.trim() || null,
   });
-  if (error || !data) return { error: lobbyErrorMessage(error) };
+  if (error || !data) return { error: lobbyErrorCode(error) };
 
   const id = data as string;
   // A second call rather than more parameters on create_lobby: that function
@@ -138,13 +164,13 @@ export async function setLobbyPreferences(
   lobbyId: string,
   playstyle: number | null,
   wantedTagIds: number[],
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("set_lobby_preferences", {
     p_lobby: lobbyId,
     p_playstyle: playstyle,
     p_tag_ids: wantedTagIds.length > 0 ? wantedTagIds : null,
   });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 /** Real lobbies have uuid ids; the mock ones in src/data are "lobby-1" and so on. */
@@ -152,16 +178,14 @@ export function isLobbyId(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }
 
-/** Same codes, worded for the leader deciding on someone else's application. */
-function leaderErrorMessage(error: { message?: string } | null | undefined): string {
+/** Same codes, seen from the leader deciding on someone else's application. */
+function leaderErrorCode(
+  error: { message?: string } | null | undefined,
+): LobbyErrorCode {
   const text = error?.message ?? "";
-  if (text.includes("rank_not_eligible")) {
-    return "This player no longer fits the lobby now that others have joined.";
-  }
-  if (text.includes("applicant_busy")) {
-    return "This player is already in another live lobby.";
-  }
-  return lobbyErrorMessage(error);
+  if (text.includes("rank_not_eligible")) return "leader_rank_not_eligible";
+  if (text.includes("applicant_busy")) return "leader_applicant_busy";
+  return lobbyErrorCode(error);
 }
 
 /** Returns an error message, or null when the application was sent. */
@@ -170,38 +194,21 @@ export async function applyToLobby(
   lobbyId: string,
   roleId: number | null,
   message: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("apply_to_lobby", {
     p_lobby_id: lobbyId,
     p_role_id: roleId,
     p_message: message.trim() || null,
   });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
-const jakartaDay = (date: Date) =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(date);
-
-/** "Today 20:00", "Tomorrow 20:00" or "Fri 20:00", in UTC+7 like the form. */
-export function startLabel(iso: string): string {
-  const start = new Date(iso);
-  const now = new Date();
-  const time = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Jakarta",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(start);
-  if (jakartaDay(start) === jakartaDay(now)) return `Today ${time}`;
-  if (jakartaDay(start) === jakartaDay(new Date(now.getTime() + 86_400_000))) {
-    return `Tomorrow ${time}`;
-  }
-  const day = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Jakarta",
-    weekday: "short",
-  }).format(start);
-  return `${day} ${time}`;
-}
+/*
+ * `startLabel` and its `jakartaDay` helper used to live here, writing
+ * "Today 8:00 PM" into the row. They moved to `lib/lobby-status.ts`, which
+ * takes the reader's locale: this file hands over the ISO instant, and
+ * whoever draws it decides the words and the clock format.
+ */
 
 type LobbyStatus = "open" | "in_progress" | "scheduled" | "completed" | "cancelled";
 
@@ -380,15 +387,15 @@ function toTeam(row: LobbyRow, game: GameInfo, viewerId?: string | null): LfgTea
 function statusOf(row: Pick<LobbyRow, "status" | "starts_at">): LfgTeam["status"] {
   switch (row.status) {
     case "completed":
-      return { label: "Ended", isLive: false };
+      return { kind: "ended", isLive: false };
     case "cancelled":
-      return { label: "Closed", isLive: false };
+      return { kind: "closed", isLive: false };
     case "in_progress":
-      return { label: "In progress", isLive: true };
+      return { kind: "inProgress", isLive: true };
     default:
       return row.status === "open" || !row.starts_at
-        ? { label: "Active Now", isLive: true }
-        : { label: startLabel(row.starts_at), isLive: false };
+        ? { kind: "activeNow", isLive: true }
+        : { kind: "startsAt", startsAt: row.starts_at, isLive: false };
   }
 }
 
@@ -436,12 +443,12 @@ export async function respondToApplication(
   supabase: SupabaseClient,
   applicationId: string,
   accept: boolean,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("respond_to_application", {
     p_application_id: applicationId,
     p_accept: accept,
   });
-  return error ? leaderErrorMessage(error) : null;
+  return error ? leaderErrorCode(error) : null;
 }
 
 /** The leader asks a player to join. Returns an error message, or null when sent. */
@@ -491,15 +498,15 @@ export async function inviteToLobby(
   supabase: SupabaseClient,
   lobbyId: string,
   userId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("invite_to_lobby", {
     p_lobby_id: lobbyId,
     p_user_id: userId,
   });
   if (error?.message?.includes("rank_not_eligible")) {
-    return "This player's rank doesn't fit the lobby right now.";
+    return "invitee_rank_not_eligible";
   }
-  return error ? leaderErrorMessage(error) : null;
+  return error ? leaderErrorCode(error) : null;
 }
 
 /** The invited player accepts (and joins the roster) or declines. */
@@ -507,48 +514,48 @@ export async function respondToInvite(
   supabase: SupabaseClient,
   inviteId: string,
   accept: boolean,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("respond_to_invite", {
     p_invite_id: inviteId,
     p_accept: accept,
   });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 /** The leader takes an invitation back before it was answered. */
 export async function cancelInvite(
   supabase: SupabaseClient,
   inviteId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("cancel_invite", { p_invite_id: inviteId });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 /** An applicant withdraws, or a joined player leaves. */
 export async function leaveLobby(
   supabase: SupabaseClient,
   lobbyId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("leave_lobby", { p_lobby_id: lobbyId });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 /** The leader begins playing: no new members, and the lobby leaves the list. */
 export async function startLobby(
   supabase: SupabaseClient,
   lobbyId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("start_lobby", { p_lobby_id: lobbyId });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 /** A started lobby goes back to recruiting (someone left and needs replacing). */
 export async function reopenLobby(
   supabase: SupabaseClient,
   lobbyId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("reopen_lobby", { p_lobby_id: lobbyId });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 /** What the edit form sends. Same fields as creating, minus game and mode. */
@@ -574,7 +581,7 @@ export interface UpdateLobbyInput {
 export async function updateLobby(
   supabase: SupabaseClient,
   input: UpdateLobbyInput,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("update_lobby", {
     p_lobby_id: input.lobbyId,
     p_name: input.name,
@@ -591,7 +598,7 @@ export async function updateLobby(
     p_role_ids: input.roleIds,
     p_discord_url: input.discordUrl.trim() || null,
   });
-  if (error) return lobbyErrorMessage(error);
+  if (error) return lobbyErrorCode(error);
 
   return setLobbyPreferences(
     supabase,
@@ -606,20 +613,20 @@ export async function removeMember(
   supabase: SupabaseClient,
   lobbyId: string,
   userId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("remove_member", {
     p_lobby_id: lobbyId,
     p_user_id: userId,
   });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 export async function closeLobby(
   supabase: SupabaseClient,
   lobbyId: string,
-): Promise<string | null> {
+): Promise<LobbyErrorCode | null> {
   const { error } = await supabase.rpc("close_lobby", { p_lobby_id: lobbyId });
-  return error ? lobbyErrorMessage(error) : null;
+  return error ? lobbyErrorCode(error) : null;
 }
 
 export interface LobbyPerson {
@@ -896,7 +903,8 @@ export interface MyLobby {
   isLeader: boolean;
   /** Applications waiting for an answer; only counted for a lobby they lead. */
   pendingRequests: number;
-  scheduledFor?: string;
+  /** ISO start time, for a scheduled lobby; formatted where it is shown. */
+  scheduledStart?: string | null;
 }
 
 export interface MyLobbies {
@@ -999,8 +1007,7 @@ function toMyLobby(row: MyLobbyRow, userId: string): MyLobby {
     pendingRequests: isLeader
       ? row.applications.filter((application) => application.status === "pending").length
       : 0,
-    scheduledFor:
-      row.status === "scheduled" && row.starts_at ? startLabel(row.starts_at) : undefined,
+    scheduledStart: row.status === "scheduled" ? row.starts_at : null,
   };
 }
 

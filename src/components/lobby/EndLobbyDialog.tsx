@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import ConfirmDialog from "./ConfirmDialog";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import { formatNodes } from "@/i18n/nodes";
 
 /**
  * Pop-up before the leader closes or ends a lobby. Ending is final for
@@ -26,6 +29,7 @@ export default function EndLobbyDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   // Ticks so the "x minutes left" line stays right while the dialog is open.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -41,14 +45,20 @@ export default function EndLobbyDialog({
 
   return (
     <ConfirmDialog
-      title={started ? "End this lobby?" : "Close this lobby?"}
+      title={started ? t.lobby.endForEveryone : t.lobby.closeForEveryone}
       body={
         started
-          ? "It ends for everyone: the chat closes and the lobby moves to everyone's match history."
-          : "It closes for everyone and no longer accepts applications. Pending requests and invites are dropped."
+          ? t.lobby.endLobbyBody
+          : t.lobby.closeLobbyBody
       }
-      confirmLabel={tooShort ? "End anyway" : started ? "End lobby" : "Close lobby"}
-      cancelLabel={tooShort ? "Keep playing" : "Cancel"}
+      confirmLabel={
+        tooShort
+          ? t.lobby.endAnyway
+          : started
+            ? t.lobby.endLobby
+            : t.lobby.closeLobby
+      }
+      cancelLabel={tooShort ? t.lobby.keepPlaying : undefined}
       busy={busy}
       onConfirm={onConfirm}
       onClose={onClose}
@@ -59,11 +69,16 @@ export default function EndLobbyDialog({
           className="flex flex-col gap-1 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3"
         >
           <p className="text-xs font-bold text-warning">
-            Ratings won&apos;t open until {minLobbyMinutes} minutes
+            {format(t.lobby.ratingsOpenAfter, { minutes: minLobbyMinutes })}
           </p>
           <p className="text-xs leading-relaxed text-text-subtle">
-            Wait <span className="font-bold text-white">{minutesLeft} more min</span> so
-            everyone can rate each other.
+            {formatNodes(t.lobby.waitLonger, {
+              minutes: (
+                <span className="font-bold text-white">
+                  {format(t.lobby.moreMinutes, { count: minutesLeft })}
+                </span>
+              ),
+            })}
           </p>
         </div>
       )}

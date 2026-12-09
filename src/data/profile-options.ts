@@ -1,8 +1,23 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
 // Fixed vocabularies for the profile edit form. Languages and days are
 // stored as plain codes/names in the database; the vocabulary lives here so
 // adding a language doesn't need a migration.
 
 export const MAX_LANGUAGES = 8;
+
+/**
+ * A 1–5 playstyle as the dictionary key for its word, so the sentence is
+ * composed where the reader's language is known. `playstyleLabels` in
+ * `lib/recommendation.ts` is the English-only version and is not for display.
+ */
+export const playstyleLabelKeys: (keyof Dictionary["profile"])[] = [
+  "veryCasual",
+  "casual",
+  "balanced",
+  "competitive",
+  "veryCompetitive",
+];
 
 /**
  * Personality tags a player can claim, shared by onboarding and the edit form
@@ -111,17 +126,8 @@ export const timezoneOptions = [
 /** Indonesia's most common zone (WIB) — the audience this is built for. */
 export const DEFAULT_TIMEZONE = "UTC+07:00";
 
-export const monthNames = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+/**
+ * The month list is `fields.month1`…`month12` in the dictionary, assembled by
+ * `monthLabels()` in `profile/DossierFields.tsx`. It used to be a hardcoded
+ * English array here, which could only ever render one language.
+ */

@@ -1,3 +1,4 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { LfgRank } from "./lfg-ranks";
 import type { LfgRole } from "./lfg-roles";
 
@@ -92,16 +93,31 @@ export const reviewTags = [
  * most often (AFK 89.7%, flaming 70.7%, trolling 62.1%, verbal abuse 58.6%);
  * the rest cover violations an admin still has to be able to action.
  */
-export const reportReasons = [
-  "AFK / left the game",
-  "Flaming / verbal provocation",
-  "Trolling / intentional sabotage",
-  "Verbal abuse or harassment",
-  "Hate speech or discrimination",
-  "Cheating / third-party software",
-  "Inappropriate profile content",
-  "Other",
+/**
+ * `value` is what `reports.reason` stores and never changes with the
+ * reader's language — rows already hold these strings, and a moderator in
+ * one language has to read a report filed in another. Only `labelKey` is
+ * translated; `reportReasonLabel` below resolves it for display.
+ */
+export const reportReasons: {
+  value: string;
+  labelKey: keyof Dictionary["lobby"];
+}[] = [
+  { value: "AFK / left the game", labelKey: "reportAfk" },
+  { value: "Flaming / verbal provocation", labelKey: "reportFlaming" },
+  { value: "Trolling / intentional sabotage", labelKey: "reportTrolling" },
+  { value: "Verbal abuse or harassment", labelKey: "reportVerbalAbuse" },
+  { value: "Hate speech or discrimination", labelKey: "reportHateSpeech" },
+  { value: "Cheating / third-party software", labelKey: "reportCheating" },
+  { value: "Inappropriate profile content", labelKey: "reportProfileContent" },
+  { value: "Other", labelKey: "reportOther" },
 ];
+
+/** The words for a stored reason; one we don't know shows as written. */
+export function reportReasonLabel(t: Dictionary, value: string): string {
+  const match = reportReasons.find((reason) => reason.value === value);
+  return match ? t.lobby[match.labelKey] : value;
+}
 
 /**
  * Minimum a report form needs to identify who's being reported. Kept looser

@@ -1,5 +1,8 @@
+"use client";
+
 import type { GameRank } from "@/lib/games";
 import { rankRangeEnds, describeTierRange, type TierRange } from "@/lib/ranks";
+import { useT } from "@/i18n/client";
 import { rankIconFor } from "@/data/rank-icons";
 
 /**
@@ -63,6 +66,7 @@ export default function RankRangeBadge({
   gameSlug: string;
   size?: "md" | "sm";
 }) {
+  const t = useT();
   const ladder = ranks ?? [];
   const { from, to } = rankRangeEnds(ladder, range);
   const text = size === "md" ? "text-[11px]" : "text-[9px]";
@@ -71,7 +75,7 @@ export default function RankRangeBadge({
   if (!from && !to) {
     return (
       <span className={`${text} font-semibold text-text-muted`}>
-        {describeTierRange(range)}
+        {describeTierRange(t, range)}
       </span>
     );
   }
@@ -86,12 +90,12 @@ export default function RankRangeBadge({
         </>
       )}
       {from && !to && (
-        <span className={`${text} text-text-muted`}>and up</span>
+        <span className={`${text} text-text-muted`}>{t.lfg.andUp}</span>
       )}
       {!from && to && (
         <>
           <Point rank={to} ranks={ladder} gameSlug={gameSlug} text={text} icon={icon} />
-          <span className={`${text} text-text-muted`}>and below</span>
+          <span className={`${text} text-text-muted`}>{t.lfg.andBelow}</span>
         </>
       )}
     </span>

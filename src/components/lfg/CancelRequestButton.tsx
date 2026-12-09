@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { leaveLobby } from "@/lib/lobbies";
+import { leaveLobby, lobbyErrorText } from "@/lib/lobbies";
 import { useNotifications } from "@/contexts/NotificationContext";
 import ConfirmDialog from "@/components/lobby/ConfirmDialog";
+import { useT } from "@/i18n/client";
+import { formatNodes } from "@/i18n/nodes";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * Takes back a join request straight from the LFG card. Asks in a pop-up
@@ -18,6 +21,7 @@ export default function CancelRequestButton({
   lobbyId: string;
   lobbyName?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useNotifications();
   const [open, setOpen] = useState(false);
@@ -29,7 +33,11 @@ export default function CancelRequestButton({
     setBusy(false);
     setOpen(false);
     if (failure) {
-      toast({ tone: "danger", title: "Couldn't cancel the request", body: failure });
+      toast({
+        tone: "danger",
+        title: t.lfg.cancelRequestFailed,
+        body: lobbyErrorText(t, failure),
+      });
       return;
     }
     router.refresh();
@@ -40,10 +48,10 @@ export default function CancelRequestButton({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        title="Take back your request to join"
+        title={t.lfg.cancelRequestTitle}
         className="flex h-6 items-center justify-center rounded-md border border-white/15 px-2 text-xs font-bold text-text-muted transition-colors hover:border-danger hover:text-danger"
       >
-        Cancel
+        {t.lfg.cancelRequest}
       </button>
       {open && (
         <WithdrawDialog
@@ -69,20 +77,31 @@ export function WithdrawDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const t = useT();
   return (
     <ConfirmDialog
-      title="Cancel your request?"
-      body={
-        <>
-          The leader of {lobbyName ? <b className="text-white">{lobbyName}</b> : "this lobby"} won&apos;t
-          see it any more. You can ask to join again later while the lobby is recruiting.
-        </>
-      }
-      confirmLabel="Cancel request"
-      cancelLabel="Keep it"
+      title={t.lfg.withdrawTitle}
+      body={bodyFor(t, lobbyName)}
+      confirmLabel={t.lfg.cancelRequestAction}
+      cancelLabel={t.lfg.keepIt}
       busy={busy}
       onConfirm={onConfirm}
       onClose={onClose}
     />
   );
+}
+
+/**
+ * The lobby's name is bolded inside the sentence, so it can't be one string
+ * by the time it reaches the DOM — `formatNodes` drops the element into the
+ * placeholder instead of the sentence being joined with `+`.
+ */
+function bodyFor(t: Dictionary, lobbyName?: string) {
+  return formatNodes(t.lfg.withdrawBody, {
+    lobby: lobbyName ? (
+      <b className="text-white">{lobbyName}</b>
+    ) : (
+      t.lfg.thisLobby
+    ),
+  });
 }
