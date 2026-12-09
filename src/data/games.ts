@@ -12,7 +12,7 @@ export interface Game {
 
 /**
  * The six titles in the thesis scope, chosen for high coordination and
- * role-dependency (MOBA and tactical FPS). See docs/thesis-spec.md. Each one
+ * role-dependency (MOBA and tactical FPS). Each one
  * has its own LFG page at `/lfg/<slug>`.
  */
 export const games: Game[] = [

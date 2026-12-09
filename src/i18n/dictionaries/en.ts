@@ -374,8 +374,6 @@ export const en = {
     heroDescription:
       "Browse open lobbies looking for players. Filter by rank, role, region and mode; the ones that fit how you play come first.",
     sortBy: "Sort by:",
-    latestNews: "Latest News",
-    viewAllNews: "View All News",
 
     /** A lobby's state, composed from `LfgTeam.status.kind`. */
     statusEnded: "Ended",
@@ -736,6 +734,33 @@ export const en = {
       "That start time has already passed. Pick a later time or another day.",
   },
 
+  incoming: {
+    applicationDeclined: "You can still look for another lobby.",
+    friendRequest: "Wants to be your friend.",
+    ratingDue: "Rate your teammates to build their reputation.",
+    reviewReceived: "Open your profile to see it.",
+    removedFromLobby: "The leader removed you from the lobby.",
+    openToSeeMore: "Open it to see more.",
+  },
+  chatErrors: {
+    rateLimited: "You're sending messages too fast. Wait a moment.",
+    closed: "You can't chat in this lobby any more.",
+    offline: "Check your connection and try again.",
+    signedOut: "Log in to chat.",
+  },
+  saveErrors: {
+    avatarType: "Use a JPG, PNG or WebP image.",
+    avatarTooLarge: "That image is too large. Pick one under 10 MB.",
+    avatarUnreadable: "Couldn't read that image. Try a different file.",
+    avatarTooSmall: "That image is too small. It should be at least {size} by {size} pixels.",
+    avatarUnsupported: "Your browser can't process images here.",
+    tagsFailed: "Couldn't save your tags. Try again.",
+    tagsTooFew: "Pick at least {min} personality tags, or none at all.",
+    tagsTooMany: "Pick at most {max} personality tags.",
+    showAgeFailed: "Couldn't save whether your age is shown. Try again.",
+    dobFailed: "Couldn't save your date of birth. Try again.",
+    dobInvalid: "Enter a valid date of birth.",
+  },
   ratingErrors: {
     already_rated: "You've already rated this player for this lobby.",
     cannot_review:
@@ -1097,6 +1122,8 @@ export const en = {
     messagePlayer: "Message {name}",
     lobbyChats: "Lobby chats",
     directMessages: "Direct messages",
+    someone: "Someone",
+    senderLine: "{name}: {body}",
   },
 
   settings: {
@@ -1209,6 +1236,108 @@ export const en = {
       "On iPhone and iPad, notifications work in the installed app. Add TemanGame to your home screen (see App above), open it from there, and turn them on here.",
     turnOnFailed: "Couldn't turn on notifications. Try again in a moment.",
     turnOffFailed: "Couldn't turn off notifications. Try again in a moment.",
+  },
+
+  landing: {
+    heroTitle: "Find teammates worth playing with",
+    heroDescription:
+      "Pick your game, join a lobby that matches how you play, and see who you're teaming up with before the match starts.",
+    pickYourGame: "Pick your game",
+    howItWorks: "How it works",
+    step1Title: "Find a lobby",
+    step1Description:
+      "Browse open lobbies for your game, filtered by rank, role, region and mode.",
+    step2Title: "Apply for your role",
+    step2Description:
+      "Tell the leader what you'll play and why you fit. They accept, and you're in the lobby.",
+    step3Title: "Play, then rate each other",
+    step3Description:
+      "After the session everyone rates their teammates — which is what makes the next lobby better than the last.",
+    whyTitle: "Better than hitting queue and hoping",
+    whyDescription: "Random matchmaking gives you whoever is available. Here you choose.",
+    value1Title: "Filter by what matters",
+    value1Description:
+      "Filter by rank, role and region; lobbies that play the way you do come first.",
+    value2Title: "Know who you're joining",
+    value2Description:
+      "Every player carries a rating and behaviour history from past lobbies. Check it before you commit, not after.",
+    value3Title: "Sort the plan out first",
+    value3Description:
+      "Agree on roles and goals in lobby chat, and hop into voice together before anyone queues up.",
+    ctaTitle: "Ready to find your squad?",
+    ctaDescription: "Make an account, set your games and roles, and join your first lobby.",
+    ctaSignedInTitle: "Ready for your next match?",
+    ctaSignedInDescription: "Jump into an open lobby, or start your own and pick who joins.",
+    ctaCreateAccount: "Create an account",
+    ctaBrowseLobbies: "Browse lobbies",
+    comingSoonBadge: "COMING SOON",
+    moreSoon: "More soon",
+    moreSoonHint: "Other titles on the way",
+  },
+
+  support: {
+    title: "Support",
+    lastUpdated: "Last updated October 7, 2026",
+    intro:
+      "Answers to the questions we hear most. Can't find what you're looking for? Reach out to us directly below.",
+    accountSection: "Account & Profile",
+    gamesQ: "How do I set up my games and ranks?",
+    gamesA:
+      "During onboarding, or anytime after from {path}. You can add several games, and pick a rank and role for each one.",
+    gamesPath: "Profile → Edit profile → Games",
+    pictureQ: "How do I change my profile picture?",
+    pictureA:
+      "From {path}, upload a new photo and crop it to a square. The old one is removed automatically.",
+    picturePath: "Profile → Edit profile",
+    dobQ: "Can other players see my date of birth?",
+    dobA: "No. Your date of birth is private, only you can see it. Other players only see the age it works out to.",
+    lobbiesSection: "Lobbies & Teammates",
+    recommendQ: "How does TemanGame recommend teammates?",
+    recommendA:
+      "First it keeps the lobbies whose rank range accepts you (and the role you picked, if any). Then it puts first the ones that fit you best: a playstyle close to yours, members with a good reputation, and the personality tags the lobby asked for.",
+    oneLobbyQ: "Can I be in more than one lobby at once?",
+    oneLobbyA:
+      "You can only be in one live lobby at a time, but you can hold several scheduled ones for later.",
+    lobbyEndsQ: "What happens when a lobby ends?",
+    lobbyEndsA:
+      "If it ran at least 15 minutes, you can rate your teammates from the lobby page. It's optional, and you can still do it later from your match history.",
+    friendsSection: "Friends",
+    addFriendQ: "How do I add a friend?",
+    addFriendA:
+      "Find them under {discover} and send a request. They'll get a notification and can accept it from {pending}.",
+    discoverPath: "Social → Discover Players",
+    pendingPath: "Social → Pending Requests",
+    blockQ: "How do I block someone?",
+    blockA:
+      "Use the block button next to their name in your Friends or Discover list. They won't be told they've been blocked.",
+    safetySection: "Safety & Reports",
+    reportQ: "How do I report a player?",
+    reportA: "Open their profile and use the Report button. You can also report a teammate right after a lobby ends.",
+    anonymousQ: "Will the player know I reported them?",
+    anonymousA:
+      "No. They'll see which rule they're accused of breaking if action is taken, but never who reported them.",
+    appealQ: "I think my account was sanctioned unfairly. What do I do?",
+    appealA: "Reach out to us through the contact details below with your username and we'll take a look.",
+    contactSection: "Contact Us",
+    contactIntro: "Still need help? Reach us directly, we're happy to sort it out.",
+    email: "Email",
+    discordHint: "Join our community server",
+  },
+
+  restricted: {
+    suspendedTitle: "Your account is suspended",
+    suspendedSubtitle: "A moderator reviewed reports about your account.",
+    suspendedBadge: "Suspended",
+    ruleBroken: "Rule broken",
+    started: "Started",
+    ends: "Ends",
+    effectNoAccess: "You can't log in, join or create lobbies, or send messages.",
+    effectKept: "Your profile, reviews and match history stay as they are.",
+    next: "You can log in again as soon as the suspension ends.",
+    otherAccount: "Log in with another account",
+    missingTitle: "Nothing to show",
+    missingSubtitle: "This page only appears after a restricted account tries to log in.",
+    goToLogIn: "Go to log in",
   },
 
   footer: {

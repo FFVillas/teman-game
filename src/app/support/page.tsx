@@ -3,6 +3,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackLink from "@/components/BackLink";
 import { LegalSection as Section } from "@/components/legal/LegalDoc";
+import { getDictionary } from "@/i18n/server";
+import { formatNodes } from "@/i18n/nodes";
 
 export const metadata: Metadata = {
   title: "Support — TemanGame",
@@ -20,110 +22,67 @@ function Faq({ q, children }: { q: string; children: React.ReactNode }) {
   );
 }
 
-export default function SupportPage() {
+/** A path through the app's menus, shown in bold inside an answer. */
+function Path({ children }: { children: React.ReactNode }) {
+  return <span className="font-semibold text-white">{children}</span>;
+}
+
+export default async function SupportPage() {
+  const t = await getDictionary();
+  const s = t.support;
   return (
     <>
       <Navbar />
       <main className="flex flex-1 flex-col">
         <div className="mx-auto flex w-full max-w-[760px] flex-col px-6 py-12">
-          <BackLink label="Back" href="/" />
+          <BackLink label={t.common.back} href="/" />
 
           <div className="flex flex-col gap-2">
             <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Support
+              {s.title}
             </h1>
-            <p className="text-xs text-text-muted">
-              Last updated October 7, 2026
-            </p>
+            <p className="text-xs text-text-muted">{s.lastUpdated}</p>
           </div>
 
           <p className="mt-6 text-sm leading-relaxed text-text-subtle sm:text-[15px]">
-            Answers to the questions we hear most. Can&apos;t find what
-            you&apos;re looking for? Reach out to us directly below.
+            {s.intro}
           </p>
 
           <div className="mt-12 flex flex-col gap-10">
-            <Section title="Account & Profile">
-              <Faq q="How do I set up my games and ranks?">
-                During onboarding, or anytime after from{" "}
-                <span className="font-semibold text-white">
-                  Profile → Edit → Games
-                </span>
-                . You can add several games, and pick a rank and role for
-                each one.
+            <Section title={s.accountSection}>
+              <Faq q={s.gamesQ}>
+                {formatNodes(s.gamesA, { path: <Path>{s.gamesPath}</Path> })}
               </Faq>
-              <Faq q="How do I change my profile picture?">
-                From{" "}
-                <span className="font-semibold text-white">
-                  Profile → Edit
-                </span>
-                , upload a new photo and crop it to a square. The old one is
-                removed automatically.
+              <Faq q={s.pictureQ}>
+                {formatNodes(s.pictureA, { path: <Path>{s.picturePath}</Path> })}
               </Faq>
-              <Faq q="Can other players see my date of birth?">
-                No. Your date of birth is private, only you can see it.
-                Other players only see the age it works out to.
-              </Faq>
+              <Faq q={s.dobQ}>{s.dobA}</Faq>
             </Section>
 
-            <Section title="Lobbies & Teammates">
-              <Faq q="How does TemanGame recommend teammates?">
-                First it keeps the lobbies whose rank range accepts you (and
-                the role you picked, if any). Then it puts first the ones
-                that fit you best: a playstyle close to yours, members with a
-                good reputation, and the personality tags the lobby asked for.
-              </Faq>
-              <Faq q="Can I be in more than one lobby at once?">
-                You can only be in one live lobby at a time, but you can hold
-                several scheduled ones for later.
-              </Faq>
-              <Faq q="What happens when a lobby ends?">
-                If it ran at least 15 minutes, you can rate your teammates
-                from the lobby page. It&apos;s optional, and you can still do
-                it later from your match history.
-              </Faq>
+            <Section title={s.lobbiesSection}>
+              <Faq q={s.recommendQ}>{s.recommendA}</Faq>
+              <Faq q={s.oneLobbyQ}>{s.oneLobbyA}</Faq>
+              <Faq q={s.lobbyEndsQ}>{s.lobbyEndsA}</Faq>
             </Section>
 
-            <Section title="Friends">
-              <Faq q="How do I add a friend?">
-                Find them under{" "}
-                <span className="font-semibold text-white">
-                  Social → Discover Players
-                </span>{" "}
-                and send a request. They&apos;ll get a notification and can
-                accept it from{" "}
-                <span className="font-semibold text-white">
-                  Social → Pending Requests
-                </span>
-                .
+            <Section title={s.friendsSection}>
+              <Faq q={s.addFriendQ}>
+                {formatNodes(s.addFriendA, {
+                  discover: <Path>{s.discoverPath}</Path>,
+                  pending: <Path>{s.pendingPath}</Path>,
+                })}
               </Faq>
-              <Faq q="How do I block someone?">
-                Use the block button next to their name in your Friends or
-                Discover list. They won&apos;t be told they&apos;ve been
-                blocked.
-              </Faq>
+              <Faq q={s.blockQ}>{s.blockA}</Faq>
             </Section>
 
-            <Section title="Safety & Reports">
-              <Faq q="How do I report a player?">
-                Open their profile and use the Report button. You can also
-                report a teammate right after a lobby ends.
-              </Faq>
-              <Faq q="Will the player know I reported them?">
-                No. They&apos;ll see which rule they&apos;re accused of
-                breaking if action is taken, but never who reported them.
-              </Faq>
-              <Faq q="I think my account was sanctioned unfairly. What do I do?">
-                Reach out to us through the contact details below with your
-                username and we&apos;ll take a look.
-              </Faq>
+            <Section title={s.safetySection}>
+              <Faq q={s.reportQ}>{s.reportA}</Faq>
+              <Faq q={s.anonymousQ}>{s.anonymousA}</Faq>
+              <Faq q={s.appealQ}>{s.appealA}</Faq>
             </Section>
 
-            <Section title="Contact Us">
-              <p>
-                Still need help? Reach us directly, we&apos;re happy to
-                sort it out.
-              </p>
+            <Section title={s.contactSection}>
+              <p>{s.contactIntro}</p>
               <div className="flex flex-col gap-3 sm:flex-row">
                 <a
                   href="mailto:TemanGame3@gmail.com"
@@ -148,7 +107,7 @@ export default function SupportPage() {
                     </svg>
                   </span>
                   <span className="flex flex-col">
-                    <span className="text-xs font-bold text-white">Email</span>
+                    <span className="text-xs font-bold text-white">{s.email}</span>
                     <span className="text-[13px] text-text-muted">
                       TemanGame3@gmail.com
                     </span>
@@ -168,7 +127,7 @@ export default function SupportPage() {
                   <span className="flex flex-col">
                     <span className="text-xs font-bold text-white">Discord</span>
                     <span className="text-[13px] text-text-muted">
-                      Join our community server
+                      {s.discordHint}
                     </span>
                   </span>
                 </a>

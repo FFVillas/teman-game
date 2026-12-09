@@ -57,6 +57,7 @@ import {
 } from "./DossierFields";
 import GamesEditor, { type GameDraft } from "./GamesEditor";
 import { saveUserTags } from "@/lib/tags";
+import { AvatarError, saveErrorText } from "@/lib/save-errors";
 import { useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
 
@@ -140,11 +141,6 @@ export default function EditProfileForm({
     }))
   );
   const savedGameSlugs = gameSetups.map((setup) => setup.gameSlug);
-  const [handles, setHandles] = useState(() =>
-    Object.fromEntries(
-      profile.connections.map((account) => [account.provider, account.handle])
-    )
-  );
   // The picture is processed (cropped + shrunk) as soon as it's picked, so the
   // preview shows exactly what will be stored, but it is only uploaded on
   // Save — "Discard" really does discard it.
@@ -212,7 +208,9 @@ export default function EditProfileForm({
       setErrors((prev) => ({
         ...prev,
         avatar:
-          error instanceof Error ? error.message : t.profile.avatarUnusable,
+          error instanceof AvatarError
+            ? saveErrorText(t, error.code)
+            : t.profile.avatarUnusable,
       }));
     }
   }
@@ -286,7 +284,7 @@ export default function EditProfileForm({
 
       if (dobError) {
         setSaving(false);
-        setErrors({ dateOfBirth: dobError });
+        setErrors({ dateOfBirth: saveErrorText(t, dobError) });
         return;
       }
     }
@@ -295,7 +293,7 @@ export default function EditProfileForm({
       const showAgeError = await saveShowAge(supabase, userId, showAge);
       if (showAgeError) {
         setSaving(false);
-        setErrors({ dateOfBirth: showAgeError });
+        setErrors({ dateOfBirth: saveErrorText(t, showAgeError) });
         return;
       }
     }
@@ -409,7 +407,7 @@ export default function EditProfileForm({
     const tagError = await saveUserTags(supabase, userId, tags);
     if (tagError) {
       setSaving(false);
-      setErrors({ tags: tagError });
+      setErrors({ tags: saveErrorText(t, tagError) });
       return;
     }
 
@@ -627,44 +625,6 @@ export default function EditProfileForm({
             {errors.games && (
               <p className="text-[11px] text-danger">{errors.games}</p>
             )}
-          </Card>
-
-          <Card title={t.profile.connectedAccounts}>
-            <div className="flex flex-col gap-3">
-              {profile.connections.length === 0 && (
-                <p className="rounded-lg border border-dashed border-border-default p-4 text-center text-xs text-text-muted">
-                  {t.profile.noLinkedYet}
-                </p>
-              )}
-              {profile.connections.map((account) => (
-                <div key={account.provider} className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
-                  <img
-                    src={account.icon}
-                    alt=""
-                    className="size-5 shrink-0 object-contain"
-                  />
-                  <label
-                    htmlFor={`handle-${account.provider}`}
-                    className="w-16 shrink-0 text-[11px] font-bold uppercase tracking-wide text-text-muted"
-                  >
-                    {account.label}
-                  </label>
-                  <input
-                    id={`handle-${account.provider}`}
-                    autoComplete="off"
-                    value={handles[account.provider] ?? ""}
-                    onChange={(event) =>
-                      setHandles((prev) => ({
-                        ...prev,
-                        [account.provider]: event.target.value,
-                      }))
-                    }
-                    className={controlClass}
-                  />
-                </div>
-              ))}
-            </div>
           </Card>
         </div>
 

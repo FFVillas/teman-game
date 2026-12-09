@@ -8,6 +8,7 @@ import {
   fetchLobbyMessage,
   fetchLobbyMessages,
   sendLobbyMessage,
+  type LobbyChatErrorCode,
 } from "@/lib/lobby-chat";
 
 /**
@@ -63,10 +64,10 @@ export function useLobbyChat({
     },
   });
 
-  /** Returns an error message to show, or null when it was sent. */
+  /** Returns why it wasn't sent (`t.chatErrors`), or null when it was. */
   const send = useCallback(
-    async (body: string): Promise<string | null> => {
-      if (!meId) return "Log in to chat.";
+    async (body: string): Promise<LobbyChatErrorCode | null> => {
+      if (!meId) return "signedOut";
       const result = await sendLobbyMessage(createClient(), lobbyId, meId, body);
       if ("error" in result) return result.error;
       append(result.message);

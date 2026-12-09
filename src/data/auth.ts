@@ -14,7 +14,7 @@ export interface OAuthProvider {
 /**
  * Discord leads deliberately: 63.8% of survey respondents already
  * coordinate voice comms there, and lobbies are specced to carry a
- * Discord link. See docs/thesis-spec.md.
+ * Discord link.
  */
 export const oauthProviders: OAuthProvider[] = [
   {
@@ -64,7 +64,7 @@ export interface AuthPanelContent {
 /**
  * Signup shows the real onboarding sequence — the rank/role step maps to
  * `user_game_mapping` in the ERD, which the matchmaking score needs
- * before it can rank anything. See docs/thesis-spec.md.
+ * before it can rank anything.
  */
 export const signupPanel: AuthPanelContent = {
   headingKey: "signupHeading",

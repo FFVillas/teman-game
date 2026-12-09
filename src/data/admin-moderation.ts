@@ -4,7 +4,7 @@ import { reportReasons, type LobbyMessage, type LobbyStatus } from "./lfg-lobby"
 
 /**
  * Everything the admin console reads and writes. Shapes mirror the tables
- * the console needs — see docs/admin-console.md:
+ * the console needs:
  *
  *   user        → AdminPlayer   (account status is *derived* from sanctions)
  *   lobby       → AdminLobby

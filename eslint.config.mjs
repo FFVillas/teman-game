@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Features kept on this laptop only (git-ignored).
+    "local-only/**",
   ]),
 ]);
 

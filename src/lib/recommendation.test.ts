@@ -115,3 +115,34 @@ describe("S_total (Persamaan 3.1 and 3.15)", () => {
     expect(result.total).toBeCloseTo((0.4 * 1 + 0.28 * 0.5) / 0.68);
   });
 });
+
+describe("worked example (Lampiran 3, Tabel 4.9)", () => {
+  // Andi (Pa = 4) looks at Budi's lobby (Pb = 3; members Budi and Citra; wants
+  // Chill and Flex Player). R* comes from the database: Budi 3.417 (what
+  // recompute_reputation stores for Tabel L3.1, see
+  // testing/blackbox/worked-example.sql), Citra unrated so 3.
+  const strengths = new Map<string, number>([
+    ["Chill", 1],
+    ["Flex Player", 6 / 9],
+    ["Positive Mental Attitude", 4 / 9],
+    ["Shot Caller", 1 / 9],
+  ]);
+  const P = playstyleScore(4, 3);
+  const Rlobi = lobbyReputation([reputationScore(3.417), reputationScore(3)]);
+  const T = tagScore(
+    ["Chill", "Positive Mental Attitude", "Shot Caller"],
+    ["Chill", "Flex Player"],
+    (tag) => strengths.get(tag) ?? 0,
+  );
+
+  it("gives P 0.75, Rlobi 0.55 and T 0.83", () => {
+    expect(P).toBe(0.75);
+    expect(Rlobi).toBeCloseTo(0.552, 3);
+    expect(T).toBeCloseTo(0.833, 3);
+  });
+
+  it("gives S_total 0.72, and 0.67 when the lobby wants no tags", () => {
+    expect(totalScore(P, Rlobi, T)).toBeCloseTo(0.721, 3);
+    expect(totalScore(P, Rlobi, null)).toBeCloseTo(0.669, 3);
+  });
+});

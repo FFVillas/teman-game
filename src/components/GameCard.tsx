@@ -1,32 +1,34 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Game } from "@/data/games";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 export default function GameCard({
   game,
   priority = false,
+  t,
 }: {
   game: Game;
   priority?: boolean;
+  /** Only the "coming soon" tile has words of its own; game names don't translate. */
+  t: Dictionary;
 }) {
   if (game.comingSoon) {
     return (
       <div className="flex w-full flex-col items-start">
         <div className="flex aspect-[2/3] w-full items-center justify-center overflow-clip rounded-2xl border border-dashed border-border-strong bg-bg-card-alt">
-          <p className="text-center text-lg font-bold leading-tight text-white/15">
-            COMING
-            <br />
-            SOON
+          <p className="max-w-[6rem] text-center text-lg font-bold leading-tight text-white/15">
+            {t.landing.comingSoonBadge}
           </p>
         </div>
         <div className="flex w-full flex-col items-start gap-1 py-1">
           <div className="w-full pt-1">
             <h3 className="truncate text-base font-bold leading-[27px] text-text-muted">
-              {game.name}
+              {t.landing.moreSoon}
             </h3>
           </div>
           <p className="whitespace-nowrap text-xs tracking-[0.05px] text-text-muted">
-            {game.meta}
+            {t.landing.moreSoonHint}
           </p>
         </div>
       </div>

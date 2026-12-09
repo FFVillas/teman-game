@@ -6,14 +6,12 @@ import LfgHero from "@/components/lfg/LfgHero";
 import LfgSearchBar from "@/components/lfg/LfgSearchBar";
 import LfgToolbar from "@/components/lfg/LfgToolbar";
 import LfgTeamGrid from "@/components/lfg/LfgTeamGrid";
-import LfgNews from "@/components/lfg/LfgNews";
 import ActiveLobbyBanner from "@/components/lfg/ActiveLobbyBanner";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchGameCatalog } from "@/lib/games";
 import { fetchMyLobbies } from "@/lib/lobbies";
 import { isFiltered, parseLobbyFilters } from "@/lib/lobby-filters";
 import { recommendLobbies } from "@/lib/lobby-ranking";
-import { fetchNews } from "@/lib/news";
 
 export const metadata: Metadata = {
   title: "Find Your Next Valorant Team — TemanGame",
@@ -21,9 +19,8 @@ export const metadata: Metadata = {
     "Browse open lobbies looking for players. Filter by rank, role, region and mode; the ones that fit how you play come first.",
 };
 
-// Valorant keeps its own route because it is the one game with the mock lobby
-// and chat pages (real lobbies open here too; the list, the banner above it and
-// the news are all real). The other five games share
+// Valorant keeps its own static route (it is the same page as the other five
+// games' now that the news row is gone; see local-only/news). The others share
 // `app/lfg/[game]/page.tsx`; a static folder wins over the dynamic one.
 export default async function LfgValorantPage({
   searchParams,
@@ -34,10 +31,9 @@ export default async function LfgValorantPage({
   const supabase = await createClient();
   const [catalog, userId] = await Promise.all([fetchGameCatalog(supabase), getUserId()]);
   const game = catalog.find((g) => g.slug === "valorant");
-  const [list, mine, news] = await Promise.all([
+  const [list, mine] = await Promise.all([
     game ? recommendLobbies(supabase, game, userId, filters) : null,
     userId ? fetchMyLobbies(supabase, userId) : null,
-    fetchNews(supabase, game?.id),
   ]);
   const teams = list?.lobbies ?? [];
   const myRank = list?.viewer?.rankName ?? "";
@@ -81,8 +77,6 @@ export default async function LfgValorantPage({
             game={game}
             myRank={myRank}
           />
-
-          <LfgNews articles={news} />
         </div>
       </main>
       <Footer />

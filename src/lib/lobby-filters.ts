@@ -6,17 +6,16 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
  * and the server can rank it. Shared by the page and the search bar.
  */
 
-export const LOBBY_SORTS = ["latest", "recommended", "players", "open-slots"] as const;
+export const LOBBY_SORTS = ["recommended", "latest", "players", "open-slots"] as const;
 export type LobbySort = (typeof LOBBY_SORTS)[number];
 
 /**
- * The LFG page opens on "Latest": a player picks "Recommended" to see the
- * engine's order. The user study shows lobbies in random order and compares
- * the picks with the algorithm's top 5 (Recall@5), so the list a participant
- * lands on must not already be that order. `/api/lobbies/recommended` passes
- * its own default ("recommended"), since that is what it exists to return.
+ * The LFG page opens on "Recommended", the engine's order for this player.
+ * During the user study (Recall@6, Nov–Dec 2026) it opened on "Latest" so a
+ * participant's picks weren't steered by that order; to run the study again,
+ * set this to "latest".
  */
-export const DEFAULT_LOBBY_SORT: LobbySort = "latest";
+export const DEFAULT_LOBBY_SORT: LobbySort = "recommended";
 
 /** "Fits my rank" in the rank filter, and its default. */
 export const FITS_MY_RANK = "me";

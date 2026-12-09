@@ -135,7 +135,7 @@ export default function LobbyMembers({
                   </span>
                 )}
                 {member.reputation === null ? (
-                  <span className="italic text-text-muted/70">No ratings yet</span>
+                  <span className="italic text-text-muted/70">{t.lobby.noRatingsYet}</span>
                 ) : (
                   <RatingBadge value={member.reputation} raters={member.raterCount} />
                 )}

@@ -17,7 +17,7 @@ import { format } from "@/i18n/format";
  * already leaving.
  *
  * Each provider still has to be switched on in the Supabase dashboard with
- * its own client ID and secret (docs/oauth-setup.md). One that isn't comes
+ * its own client ID and secret. One that isn't comes
  * back as "provider is not enabled", which `message()` below turns into
  * something a player can read.
  *

@@ -4,8 +4,7 @@ import { gameBySlug } from "@/data/games";
  * Cover art a lobby can use, per game: `public/lfg/covers/<slug>/<n>.webp`.
  * A lobby stores only the key (`valorant/3`), never a path or URL. Games with
  * no covers yet fall back to their landing-page card art, so a lobby always
- * has a picture. Add a count here when more covers land (see
- * docs/image-credits.md for where they came from).
+ * has a picture. Add a count here when more covers land.
  */
 const coverCounts: Record<string, number> = {
   valorant: 4,

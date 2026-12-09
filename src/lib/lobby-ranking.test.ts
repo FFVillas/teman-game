@@ -32,14 +32,14 @@ const tagNames = new Map<number, PersonalityTag>([
 ]);
 
 describe("parseLobbyFilters", () => {
-  it("defaults to the latest order and 'Fits my rank'", () => {
+  it("defaults to the recommended order and 'Fits my rank'", () => {
     expect(noFilters).toEqual({
       query: "",
       region: "",
       mode: "",
       rank: FITS_MY_RANK,
       role: "",
-      sort: "latest",
+      sort: "recommended",
     });
   });
 
@@ -50,13 +50,13 @@ describe("parseLobbyFilters", () => {
 
   it("ignores an unknown sort and takes the first of repeated params", () => {
     const filters = parseLobbyFilters({ sort: "cheapest", region: ["AP", "EU"] });
-    expect(filters.sort).toBe("latest");
+    expect(filters.sort).toBe("recommended");
     expect(filters.region).toBe("AP");
   });
 
   it("round-trips through the URL, leaving defaults out", () => {
     expect(filtersToQuery(noFilters)).toBe("");
-    const filters = { ...noFilters, role: "Duelist", rank: ANY_RANK, sort: "recommended" as const };
+    const filters = { ...noFilters, role: "Duelist", rank: ANY_RANK, sort: "latest" as const };
     expect(parseLobbyFilters(Object.fromEntries(new URLSearchParams(filtersToQuery(filters))))).toEqual(
       filters,
     );
