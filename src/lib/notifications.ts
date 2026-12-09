@@ -1,3 +1,4 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AppNotification, NotificationKind } from "@/data/notifications";
 import type { Toast, ToastAction, ToastTone } from "@/contexts/NotificationContext";
@@ -56,12 +57,12 @@ export interface NotificationInsert {
 }
 
 /** What the pop-up says when a notification has no body of its own, so every pop-up has a subtitle. */
-const defaultBody: Partial<Record<NotificationKind, string>> = {
-  application_declined: "You can still look for another lobby.",
-  friend_request: "Wants to be your friend.",
-  rating_due: "Rate your teammates to build their reputation.",
-  review_received: "Open your profile to see it.",
-  removed_from_lobby: "The leader removed you from the lobby.",
+const defaultBody: Partial<Record<NotificationKind, keyof Dictionary["incoming"]>> = {
+  application_declined: "applicationDeclined",
+  friend_request: "friendRequest",
+  rating_due: "ratingDue",
+  review_received: "reviewReceived",
+  removed_from_lobby: "removedFromLobby",
 };
 
 /** Colour of the pop-up for each kind: good news green, bad news red, the rest blue. */
@@ -83,7 +84,7 @@ const ACTION_TOAST_MS = 12_000;
  * requests and friend requests get Accept / Decline; everything else is a
  * plain pop-up that links to where the notification points.
  */
-export function incomingToast(row: NotificationInsert): Omit<Toast, "id"> {
+export function incomingToast(row: NotificationInsert, t: Dictionary): Omit<Toast, "id"> {
   // Buttons only when there is something to answer: an invite or request
   // needs its row id, a friend request needs to know who sent it.
   const answerable =
@@ -92,7 +93,7 @@ export function incomingToast(row: NotificationInsert): Omit<Toast, "id"> {
   return {
     tone: incomingTone[row.kind] ?? "info",
     title: row.title,
-    body: row.body ?? defaultBody[row.kind] ?? "Open it to see more.",
+    body: row.body ?? t.incoming[defaultBody[row.kind] ?? "openToSeeMore"],
     href: row.href ?? undefined,
     duration: answerable ? ACTION_TOAST_MS : undefined,
     action: answerable

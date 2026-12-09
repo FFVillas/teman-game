@@ -21,18 +21,4 @@ export interface RestrictionNotice {
  */
 export const RESTRICTION_NOTICE_KEY = "temangame:restriction-notice";
 
-export const restrictionCopy = {
-  suspension: {
-    title: "Your account is suspended",
-    subtitle: "A moderator reviewed reports about your account.",
-    effects: [
-      "You can't log in, join or create lobbies, or send messages.",
-      "Your profile, reviews and match history stay as they are.",
-    ],
-    next: "You can log in again as soon as the suspension ends.",
-  },
-  missing: {
-    title: "Nothing to show",
-    subtitle: "This page only appears after a restricted account tries to log in.",
-  },
-};
+// The words on that page are `t.restricted` (both languages).

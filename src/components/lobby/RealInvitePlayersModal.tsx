@@ -371,7 +371,7 @@ export default function RealInvitePlayersModal({
                           <span>{candidate.roleNames.join(", ")}</span>
                         )}
                         {candidate.reputation === null ? (
-                          <span className="italic text-text-muted/70">No ratings yet</span>
+                          <span className="italic text-text-muted/70">{t.lobby.noRatingsYet}</span>
                         ) : (
                           <RatingBadge value={candidate.reputation} raters={candidate.raterCount} />
                         )}

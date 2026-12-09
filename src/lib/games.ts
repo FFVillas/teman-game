@@ -5,7 +5,6 @@ import { regionLabel } from "@/data/game-regions";
  * The games catalog (games, their rank ladders and roles) and what each
  * player has set up per game. Backed by `game`, `rank_tier`, `game_role`,
  * `user_game_mapping` and `user_game_roles` (20261003000200_games.sql).
- * Researched values and open questions: docs/game-reference.md.
  */
 
 export interface GameRank {

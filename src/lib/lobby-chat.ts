@@ -1,3 +1,4 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LobbyMessage } from "@/data/lfg-lobby";
 import { coverSrc } from "@/data/lfg-covers";
@@ -78,12 +79,15 @@ export async function fetchLobbyMessage(
   return data ? toMessage(data as unknown as MessageRow) : null;
 }
 
+/** Why a line wasn't sent; the words are `t.chatErrors`. */
+export type LobbyChatErrorCode = keyof Dictionary["chatErrors"];
+
 export async function sendLobbyMessage(
   supabase: SupabaseClient,
   lobbyId: string,
   meId: string,
   body: string,
-): Promise<{ message: LobbyMessage } | { error: string }> {
+): Promise<{ message: LobbyMessage } | { error: LobbyChatErrorCode }> {
   const { data, error } = await supabase
     .from("lobby_messages")
     .insert({ lobby_id: lobbyId, sender_id: meId, body: body.trim() })
@@ -92,14 +96,23 @@ export async function sendLobbyMessage(
 
   if (error || !data) {
     if (error?.message.includes("chat_rate_limited")) {
-      return { error: "You're sending messages too fast. Wait a moment." };
+      return { error: "rateLimited" };
     }
     if (error?.code === "42501") {
-      return { error: "You can't chat in this lobby any more." };
+      return { error: "closed" };
     }
-    return { error: "Check your connection and try again." };
+    return { error: "offline" };
   }
   return { message: toMessage(data as unknown as MessageRow) };
+}
+
+export interface LobbyChatLast {
+  kind: "message" | "system";
+  body: string;
+  /** The reader sent it. */
+  mine: boolean;
+  /** Null when the sender's profile can't be read any more. */
+  senderName: string | null;
 }
 
 /** A lobby chat for the Messages list: who it is, and its latest line. */
@@ -109,8 +122,12 @@ export interface MyLobbyChat {
   game: string;
   cover: string;
   memberCount: number;
-  /** "chat1: hello", "You: hello" or the system line; empty before the first message. */
-  preview: string;
+  /**
+   * The latest line, or null before the first message. Words, not a ready
+   * sentence: the Messages list adds "You: " / the sender in the reader's
+   * language.
+   */
+  last: LobbyChatLast | null;
 }
 
 /**
@@ -165,18 +182,20 @@ export async function fetchMyLobbyChats(
       const game = Array.isArray(lobby.game) ? lobby.game[0] : lobby.game;
       const slug = game?.slug ?? "";
       const last = latest.get(lobby.id);
-      const preview = !last
-        ? "No messages yet"
-        : last.kind === "system"
-          ? last.body
-          : `${last.sender_id === userId ? "You" : (last.sender?.username ?? "Someone")}: ${last.body}`;
       return {
         lobbyId: lobby.id,
         name: lobby.name,
         game: slug,
         cover: coverSrc(slug, lobby.cover),
         memberCount: counts.get(lobby.id) ?? 1,
-        preview,
+        last: last
+          ? {
+              kind: last.kind,
+              body: last.body,
+              mine: last.sender_id === userId,
+              senderName: last.sender?.username ?? null,
+            }
+          : null,
         // For ordering only: the latest activity first.
         at: last?.created_at ?? lobby.created_at,
       };

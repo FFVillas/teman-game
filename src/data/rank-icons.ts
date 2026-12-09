@@ -8,8 +8,6 @@
  *
  * Games missing here have no art yet, and `RankRangeBadge` falls back to a
  * plain marker for them — PUBG Mobile is still in that state.
- *
- * Source and rights notes: docs/image-credits.md.
  */
 const keyedBy: Record<string, "name" | "tier"> = {
   valorant: "name",

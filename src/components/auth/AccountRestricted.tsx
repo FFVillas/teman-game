@@ -7,7 +7,6 @@ import UserAvatar from "@/components/UserAvatar";
 import { loginPanel } from "@/data/auth";
 import {
   RESTRICTION_NOTICE_KEY,
-  restrictionCopy,
   type RestrictionNotice,
 } from "@/data/account-restriction";
 import { formatAgo, formatDateTime } from "@/lib/admin";
@@ -53,29 +52,27 @@ export default function AccountRestricted() {
     return (
       <AuthShell
         panel={loginPanel}
-        title={restrictionCopy.missing.title}
-        subtitle={restrictionCopy.missing.subtitle}
+        title={t.restricted.missingTitle}
+        subtitle={t.restricted.missingSubtitle}
         panelVariant="solo"
       >
         <Link href="/login" className={secondaryButton}>
-          Go to log in
+          {t.restricted.goToLogIn}
         </Link>
       </AuthShell>
     );
   }
 
-  const copy = restrictionCopy[notice.type];
-
   const details = [
-    { label: "Rule broken", value: notice.reason },
+    { label: t.restricted.ruleBroken, value: notice.reason },
     {
-      label: "Started",
+      label: t.restricted.started,
       value: formatDateTime(notice.issuedAt),
     },
     ...(notice.expiresAt
       ? [
           {
-            label: "Ends",
+            label: t.restricted.ends,
             value: `${formatDateTime(notice.expiresAt)} (${formatAgo(t, notice.expiresAt)})`,
           },
         ]
@@ -85,8 +82,8 @@ export default function AccountRestricted() {
   return (
     <AuthShell
       panel={loginPanel}
-      title={copy.title}
-      subtitle={copy.subtitle}
+      title={t.restricted.suspendedTitle}
+      subtitle={t.restricted.suspendedSubtitle}
       panelVariant="solo"
     >
       <div className="flex items-center gap-3 rounded-xl border border-border-default bg-bg-page px-3 py-2.5">
@@ -101,7 +98,7 @@ export default function AccountRestricted() {
         <span
           className="rounded-full border border-warning/30 bg-warning/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning"
         >
-          Suspended
+          {t.restricted.suspendedBadge}
         </span>
       </div>
 
@@ -115,14 +112,13 @@ export default function AccountRestricted() {
       </dl>
 
       <ul className="flex flex-col gap-1.5 border-t border-border-subtle pt-4 text-xs leading-relaxed text-text-muted">
-        {copy.effects.map((effect) => (
-          <li key={effect}>{effect}</li>
-        ))}
-        <li className="text-text-subtle">{copy.next}</li>
+        <li>{t.restricted.effectNoAccess}</li>
+        <li>{t.restricted.effectKept}</li>
+        <li className="text-text-subtle">{t.restricted.next}</li>
       </ul>
 
       <Link href="/login" className={secondaryButton}>
-        Log in with another account
+        {t.restricted.otherAccount}
       </Link>
     </AuthShell>
   );

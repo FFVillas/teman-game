@@ -17,8 +17,7 @@ import { disablePush } from "@/lib/push";
  * `user_role_mapping` — an admin is a user account that also holds the
  * "admin" role. This app doesn't build that. Admin identity lives in its
  * own `admins` table (supabase/migrations/20260919000100_admin_roles.sql),
- * entirely independent of `profiles` — see docs/thesis-spec.md's
- * "Divergences from the proposal" section for the reasoning. Whether an
+ * entirely independent of `profiles`. Whether an
  * account is a "player" or "admin" here is determined by which table has
  * a row for it, not by a role column.
  */

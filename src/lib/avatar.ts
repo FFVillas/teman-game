@@ -1,5 +1,7 @@
 /** Everything about profile pictures that isn't UI. */
 
+import { AvatarError } from "@/lib/save-errors";
+
 export const AVATAR_BUCKET = "avatars";
 export const AVATAR_SIZE = 256;
 
@@ -28,14 +30,14 @@ export function newAvatarPath(userId: string): string {
  * square crop, 256×256, JPEG. Done in the browser so a 6 MB phone photo never
  * leaves the device — what is uploaded is roughly 20–40 KB.
  *
- * Throws an Error with a message fit to show the person.
+ * Throws an `AvatarError` whose code says why (words: `t.saveErrors`).
  */
 export async function processAvatar(file: File): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("Use a JPG, PNG or WebP image.");
+    throw new AvatarError("avatarType");
   }
   if (file.size > MAX_INPUT_BYTES) {
-    throw new Error("That image is too large. Pick one under 10 MB.");
+    throw new AvatarError("avatarTooLarge");
   }
 
   let bitmap: ImageBitmap;
@@ -44,16 +46,14 @@ export async function processAvatar(file: File): Promise<Blob> {
     // shot isn't uploaded sideways.
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    throw new Error("Couldn't read that image. Try a different file.");
+    throw new AvatarError("avatarUnreadable");
   }
 
   const side = Math.min(bitmap.width, bitmap.height);
   // Anything smaller would be stretched up to 256 px and come out blurry.
   if (side < AVATAR_SIZE) {
     bitmap.close();
-    throw new Error(
-      `That image is too small. It should be at least ${AVATAR_SIZE} by ${AVATAR_SIZE} pixels.`,
-    );
+    throw new AvatarError("avatarTooSmall");
   }
 
   const canvas = document.createElement("canvas");
@@ -62,7 +62,7 @@ export async function processAvatar(file: File): Promise<Blob> {
   const context = canvas.getContext("2d");
   if (!context) {
     bitmap.close();
-    throw new Error("Your browser can't process images here.");
+    throw new AvatarError("avatarUnsupported");
   }
 
   // JPEG has no transparency; without a backdrop a transparent PNG would

@@ -5,7 +5,7 @@ import type { LfgRole } from "./lfg-roles";
 /**
  * The lobby a user is currently inside, plus everything the detail screen
  * needs. Shapes mirror the `lobby`, `applications`, `lobby_messages` and
- * `user_game_mapping` entities in the thesis ERD — see docs/thesis-spec.md.
+ * `user_game_mapping` entities in the thesis ERD.
  *
  * Note the proposal calls this a "lobby"; the discovery list calls the same
  * thing a "team" (LfgTeam). Same entity, two names.
