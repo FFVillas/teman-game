@@ -88,6 +88,9 @@ supabase/dev-seed/       demo players and lobbies to look at the app with (seed.
                          demo_xxx / @demo.temangame.test and removed by cleanup.sql;
                          study-reset.sql removes one UAT pair between sessions (see "Scripts")
                          demo-toxic.sql adds only demo_toxic to a database seeded before it existed
+                         reopen-demo-lobbies.sql reopens the 72 test lobbies after they expire and keeps them open for N days
+                         presentation-ready.sql: after all testing, removes k6/tc/tc_api data and UAT leftovers on the
+                         test lobbies, reopens them for 30 days and sets min_lobby_minutes back to 15
 src/lib/                 small shared helpers (auth redirect)
 src/app/admin/           admin console (overview, reports, players, lobbies, audit-log) — see docs/admin-console.md
 src/components/admin/    admin UI (AdminGate, AdminShell, AdminUi primitives, modals, one view per page)
@@ -773,10 +776,9 @@ confidence marks and open questions before changing any of them.
   under the lobby header and in the Join popup ("Who they're looking for";
   `LfgTeam.wantedTags`, Pb falling back to the leader's playstyle). Not on the
   card: it has a fixed height on desktop and its "Looking for" row is roles. The same list is JSON at
-  `/api/lobbies/recommended?game=<slug>` for k6 and Recall@5 (the API defaults to
-  Recommended; **the page opens on Latest**, `DEFAULT_LOBBY_SORT`, so a player
-  picks Recommended themselves and a study participant isn't shown the
-  algorithm's order). The create form
+  `/api/lobbies/recommended?game=<slug>` for k6 and Recall@5 (both open on
+  Recommended, `DEFAULT_LOBBY_SORT`; during the user study the page opened on
+  Latest so a participant wasn't shown the algorithm's order). The create form
   shows "Seeking Roles" only for games that have roles. Only the lobby *leader*
   sets a min–max range (form: "Rank Requirement", default "Any rank").
 - **A lobby card shows one rank fact: the leader's accepted range**, drawn in
@@ -1053,9 +1055,10 @@ in `src/test/`. Test cases follow the proposal's boundary values (rating 0, 1,
 5, 6; playstyle 1–5; `|B| = 0`) so BAB 4 can report them directly.
 `supabase/dev-seed/seed.sql` holds the test lobbies for the user study's Recall@5
 (a participant picks 3 of 10 lobbies shown in random order; hits are picks in the
-algorithm's top 5): 14 open ones per game from 14 archetypes (playstyle, wanted
-tags incl. none, rank range, roles, slots filled, leader reputation; table in its
-header; every rank fits at least 10), 165 players, and it sets `min_lobby_minutes` to 1. Plus `demo_toxic` (poor reputation, all six games, in no lobby), the
+algorithm's top 5): 12 open ones per game from 12 archetypes, all "Any rank"
+and in modes without a party rule (rank isn't what the study measures, and every
+participant can join all 12), varied on playstyle, wanted tags incl. none, roles,
+slots filled and leader reputation (table in its header); 147 players, and it sets `min_lobby_minutes` to 1. Plus `demo_toxic` (poor reputation, all six games, in no lobby), the
 account every UAT pair reports. Nothing suspends a player automatically.
 `supabase/dev-seed/study-reset.sql` runs before each session (puts the test
 lobbies back to open) and after it with the pair's usernames (removes them and
@@ -1069,12 +1072,27 @@ the UI/UX items and Recall@5 together. Every boundary value in it is taken
 from a real constraint, with the migration named, so don't change a limit in
 the database without changing that table too.
 
+The **load test** (non-functional: response time, load, error rate) is k6 in
+`testing/k6/` (`README.md` there): `setup.sql` makes `k6_…` accounts and `K6 …`
+lobbies on the main project, `login.mjs` saves their tokens (git-ignored), one
+script per endpoint raises the request rate in levels (breakpoint test),
+`analyze.mjs` gives p95, error rate and capacity per level, and `cleanup.sql`
+removes it all. `/api/lobbies/recommended` accepts `Authorization: Bearer
+<access token>` as well as the cookie session, for k6 and for reading a
+participant's top 5.
+
 The black-box cases on the **API path** run automatically:
 `testing/api/setup.sql` (SQL Editor) → `node testing/api/run-api-tests.mjs` →
 `testing/api/cleanup.sql`. The script signs in with the accounts in
 `testing/api-accounts.local.json` (git-ignored) and matches each refusal on the
 database's own error code, so **renaming an error code or constraint breaks
 its case**; change the script with it. All its data is `TC-API …` / `tc_api_…`.
+
+`testing/blackbox/worked-example.sql` runs the proposal's worked example
+(Lampiran 3: Andi, Budi, Citra) through the real reputation and tag functions
+and reports the numbers for Tabel 4.6 and 4.9 as an error message, which also
+rolls every row back. The TypeScript half is the "worked example" test in
+`src/lib/recommendation.test.ts`.
 
 ## Design source
 

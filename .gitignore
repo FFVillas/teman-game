@@ -58,3 +58,7 @@ next-env.d.ts
 
 # test account list with passwords (never committed)
 /testing/*.local.*
+
+# k6 load test: login tokens and raw results stay local
+/testing/k6/.tokens.json
+/testing/k6/results/
