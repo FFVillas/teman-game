@@ -8,10 +8,13 @@ import type { LfgTeam } from "@/data/lfg-teams";
 import { modeStyles } from "@/data/mode-badges";
 import RankRangeBadge from "./RankRangeBadge";
 import PlayerAvatar from "./PlayerAvatar";
+import RatingBadge from "@/components/RatingBadge";
+import { profileHrefFor } from "@/data/profile-lookup";
+import LobbyLookingFor from "./LobbyLookingFor";
 import { roleIconFor } from "@/data/role-icons";
 import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
-import { applyToLobby } from "@/lib/lobbies";
+import { applyToLobby, fetchMyCurrentLobby } from "@/lib/lobbies";
 import { withNext } from "@/lib/auth-redirect";
 import type { GameInfo } from "@/lib/games";
 import { describeBounds, ordinalFits, teamJoinBounds, tiersOf } from "@/lib/ranks";
@@ -20,6 +23,7 @@ import { format } from "@/i18n/format";
 import { formatNodes } from "@/i18n/nodes";
 import { lobbyErrorText } from "@/lib/lobbies";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { coverPosition } from "@/data/lfg-covers";
 
 const viewerStateCopy: Record<
   NonNullable<LfgTeam["viewerState"]>,
@@ -94,10 +98,7 @@ export default function RequestToJoinModal({
 
   const t = useT();
   const mode = modeStyles[team.mode];
-  const leaderAvatar = team.members[0]?.avatar;
   const emptySlots = Math.max(team.slotsTotal - team.members.length, 0);
-  // Every lobby is real now, so the leader's username is their profile link.
-  const leaderSlug = team.leaderName;
 
   // The card only shows the range the leader typed. Whether *you* can join
   // right now is checked here, where it matters: the game's party rule applied
@@ -110,9 +111,27 @@ export default function RequestToJoinModal({
   // Unranked or signed-out viewers always pass: the game decides at queue time.
   const rankFits = ordinalFits(viewerOrdinal, joinBounds);
 
+  // One live lobby at a time: someone already leading or playing in another
+  // live lobby can't ask to join this one (apply_to_lobby refuses it too, with
+  // already_in_live_lobby). Scheduled lobbies are for later, so they stay open.
+  const [busyIn, setBusyIn] = useState<{ id: string; name: string; game: string } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!user || team.viewerState || !team.status.isLive) return;
+    let cancelled = false;
+    fetchMyCurrentLobby(createClient(), user.id).then((lobby) => {
+      if (!cancelled && lobby && lobby.id !== team.id) setBusyIn(lobby);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, team.id, team.viewerState, team.status.isLive]);
+  const canApply = rankFits && !busyIn;
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!rankFits || sending) return;
+    if (!canApply || sending) return;
 
     // Mock lobbies (the ones in src/data) have nothing to apply to.
     if (team.leaderId) {
@@ -170,6 +189,9 @@ export default function RequestToJoinModal({
                     {t.lfg.requestIntro}
                   </p>
                 )}
+                {/* How the lobby plays and the tags it wants, read before
+                    writing to the leader. */}
+                <LobbyLookingFor team={team} className="pt-1.5" />
               </div>
 
               {team.viewerState ? (
@@ -190,7 +212,7 @@ export default function RequestToJoinModal({
                   <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
                     {t.lfg.selectRole}
                   </h2>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <div className="flex flex-wrap gap-1.5">
                     {roles.map((role) => {
                       const isSelected = role.name === selectedRole;
                       const roleIcon = roleIconFor(team.game, role.name);
@@ -200,7 +222,7 @@ export default function RequestToJoinModal({
                           type="button"
                           onClick={() => setSelectedRole(role.name)}
                           aria-pressed={isSelected}
-                          className={`flex flex-col items-center justify-center gap-1 rounded-xl border-2 p-2.5 transition-colors ${
+                          className={`flex items-center justify-center gap-1.5 rounded-lg border-2 px-3 py-1.5 transition-colors ${
                             isSelected
                               ? "border-brand bg-brand/10 text-white"
                               : "border-white/10 bg-bg-page text-text-muted opacity-60 hover:opacity-100"
@@ -208,9 +230,9 @@ export default function RequestToJoinModal({
                         >
                           {roleIcon && (
                             // eslint-disable-next-line @next/next/no-img-element -- static icon, no benefit from next/image optimization
-                            <img src={roleIcon} alt="" className="size-4" />
+                            <img src={roleIcon} alt="" className="size-3.5 shrink-0" />
                           )}
-                          <span className="text-[11px] font-bold">
+                          <span className="whitespace-nowrap text-[11px] font-bold">
                             {role.name}
                           </span>
                         </button>
@@ -260,6 +282,22 @@ export default function RequestToJoinModal({
                   </p>
                 )}
 
+                {busyIn && (
+                  <p
+                    role="alert"
+                    className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs leading-relaxed text-danger"
+                  >
+                    You&apos;re already in{" "}
+                    <Link
+                      href={`/lfg/${busyIn.game}/lobby/${busyIn.id}`}
+                      className="font-semibold underline"
+                    >
+                      {busyIn.name}
+                    </Link>
+                    . Leave or end it before asking to join another lobby.
+                  </p>
+                )}
+
                 {sendError && (
                   <p
                     role="alert"
@@ -279,7 +317,7 @@ export default function RequestToJoinModal({
 
                 <button
                   type="submit"
-                  disabled={!rankFits || sending}
+                  disabled={!canApply || sending}
                   className="flex h-11 items-center justify-center gap-2 rounded-xl bg-brand text-[13px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
@@ -302,7 +340,8 @@ export default function RequestToJoinModal({
                     alt={team.name}
                     fill
                     sizes="260px"
-                    className="object-cover object-top opacity-60"
+                    className="object-cover opacity-60"
+                    style={{ objectPosition: coverPosition(team.cover) }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-bg-card-alt to-transparent" />
                   <span
@@ -330,90 +369,107 @@ export default function RequestToJoinModal({
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <h4 className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                      {t.lfg.lobbyLeader}
-                    </h4>
-                    <div className="flex items-center gap-2">
-                      {leaderSlug ? (
-                        <Link href={`/profile/${leaderSlug}`}>
-                          <PlayerAvatar
-                            src={leaderAvatar}
-                            name={team.leaderName}
-                            className="size-9 border border-brand transition-opacity hover:opacity-80"
-                          />
-                        </Link>
-                      ) : (
-                        <PlayerAvatar
-                          src={leaderAvatar}
-                          name={team.leaderName}
-                          className="size-9 border border-brand"
-                        />
-                      )}
-                      <div className="flex flex-col">
-                        {leaderSlug ? (
-                          <Link
-                            href={`/profile/${leaderSlug}`}
-                            className="text-sm font-bold text-white hover:text-brand hover:underline"
-                          >
-                            {team.leaderName}
-                          </Link>
-                        ) : (
-                          <span className="text-sm font-bold text-white">
-                            {team.leaderName}
-                          </span>
-                        )}
-                        <div className="flex items-center gap-1">
-                          {team.rank.icon && (
-                            // eslint-disable-next-line @next/next/no-img-element -- static badge icon, no benefit from next/image optimization
-                            <img
-                              src={team.rank.icon}
-                              alt=""
-                              className="size-3.5"
-                            />
-                          )}
-                          <span
-                            className={`text-[11px] font-bold ${team.rank.colorClass}`}
-                          >
-                            {team.rank.name}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between">
                       <h4 className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                        {t.lfg.currentMembers}
+                        {t.lfg.members}
                       </h4>
                       <span className="text-xs font-bold text-white">
                         {team.slotsFilled}/{team.slotsTotal}
                       </span>
                     </div>
-                    <div className="flex items-center">
-                      {team.members.map((member, index) => (
-                        <PlayerAvatar
-                          key={member.id}
-                          src={member.avatar}
-                          name={member.name}
-                          style={{ zIndex: team.members.length - index }}
-                          className="-ml-2 size-8 border-2 border-bg-card-alt text-xs first:ml-0"
-                        />
-                      ))}
-                      {Array.from({ length: emptySlots }).map((_, index) => (
-                        <div
-                          key={index}
-                          className="-ml-2 flex size-8 items-center justify-center rounded-full border-2 border-bg-card-alt bg-[#272c33]"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
-                          <img
-                            src="/icons/lfg-avatar-more.svg"
-                            alt=""
-                            className="size-2.5"
+                    {/* One row per member, the leader first with the crown (it
+                        used to have its own "Lobby Leader" block as well, which
+                        showed them twice). Picture and name open the profile;
+                        the rating is the same badge the lobby roster uses. */}
+                    <ul className="flex flex-col gap-1">
+                      {team.members.map((member, index) => {
+                        const name = member.name ?? t.lfg.aPlayer;
+                        const href = member.name ? profileHrefFor(member.name) : null;
+                        const isLeader = index === 0;
+                        const avatar = (
+                          <PlayerAvatar
+                            src={member.avatar}
+                            name={name}
+                            className={`size-8 shrink-0 text-xs ${isLeader ? "border border-brand" : ""}`}
                           />
-                        </div>
-                      ))}
-                    </div>
+                        );
+                        return (
+                          <li
+                            key={member.id}
+                            className="flex items-center gap-2 rounded-lg px-1 py-1"
+                          >
+                            {href ? (
+                              <Link
+                                href={href}
+                                aria-label={format(t.lfg.profileOf, { name })}
+                                className="shrink-0 rounded-full transition-opacity hover:opacity-80"
+                              >
+                                {avatar}
+                              </Link>
+                            ) : (
+                              avatar
+                            )}
+                            <div className="flex min-w-0 flex-1 flex-col">
+                              <span className="flex min-w-0 items-center gap-1">
+                                {href ? (
+                                  <Link
+                                    href={href}
+                                    className="truncate text-xs font-bold text-white hover:text-brand hover:underline"
+                                  >
+                                    {name}
+                                  </Link>
+                                ) : (
+                                  <span className="truncate text-xs font-bold text-white">
+                                    {name}
+                                  </span>
+                                )}
+                                {isLeader && (
+                                  // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
+                                  <img
+                                    src="/icons/lfg-crown.svg"
+                                    alt={t.lfg.leader}
+                                    title={t.lfg.leader}
+                                    className="size-3.5 shrink-0"
+                                  />
+                                )}
+                              </span>
+                              <span className="flex flex-wrap items-center gap-x-1.5 text-[11px] text-text-muted">
+                                {isLeader && team.rank.name && (
+                                  <span className="flex items-center gap-1">
+                                    {team.rank.icon && (
+                                      // eslint-disable-next-line @next/next/no-img-element -- static badge icon, no benefit from next/image optimization
+                                      <img src={team.rank.icon} alt="" className="size-3" />
+                                    )}
+                                    <span className={`font-bold ${team.rank.colorClass}`}>
+                                      {team.rank.name}
+                                    </span>
+                                    <span aria-hidden>·</span>
+                                  </span>
+                                )}
+                                {member.rating == null ? (
+                                  <span className="italic text-text-muted/70">
+                                    {t.lobby.noRatingsYet}
+                                  </span>
+                                ) : (
+                                  <RatingBadge value={member.rating} raters={member.raters} />
+                                )}
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                      {emptySlots > 0 && (
+                        <li className="flex items-center gap-2 px-1 py-1 text-[11px] text-text-muted">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed border-white/20">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
+                            <img src="/icons/lfg-avatar-more.svg" alt="" className="size-2.5" />
+                          </span>
+                          {emptySlots === 1
+                            ? t.lfg.openSlotOne
+                            : format(t.lfg.openSlots, { count: emptySlots })}
+                        </li>
+                      )}
+                    </ul>
                   </div>
 
                   <div className="flex flex-col gap-1.5 border-t border-white/5 pt-3">

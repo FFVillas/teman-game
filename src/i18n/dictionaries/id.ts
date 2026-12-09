@@ -158,7 +158,10 @@ export const id: Dictionary = {
     dobPrivate: "Pemain lain hanya melihat usia Anda, bukan tanggalnya.",
     dobPartial: "Pilih tanggal, bulan, dan tahun, atau kosongkan ketiganya.",
     dobInvalid: "Masukkan tanggal yang valid.",
-    dobTooYoung: "Usia Anda minimal harus {min} tahun.",
+    dobRequired: "Masukkan tanggal lahir Anda.",
+    minorTitle: "Anda di bawah {age} tahun: tanyakan dulu ke orang tua atau wali",
+    minorBody:
+      "Hukum Indonesia (UU PDP No. 27/2022) mewajibkan persetujuan orang tua atau wali sebelum kami mengolah data pribadi anak. Dengan melanjutkan, Anda menyatakan mereka sudah setuju Anda memakai TemanGame.",
     day: "Tanggal",
     month: "Bulan",
     year: "Tahun",
@@ -209,7 +212,8 @@ export const id: Dictionary = {
     stepPlaystyle: "Playstyle",
     stepConnect: "Akun",
     stepCounter: "Langkah {current} dari {total}",
-    skip: "Lewati dulu",
+    skip: "Lewati dan selesaikan",
+    logOut: "Keluar",
     continue: "Lanjut",
     finish: "Selesaikan penyiapan",
     saving: "Menyimpan…",
@@ -232,7 +236,7 @@ export const id: Dictionary = {
 
     aboutTitle: "Tentang Anda",
     aboutDescription:
-      "Rekan setim memakai ini untuk menilai kecocokan sebelum mengundang Anda. Semuanya opsional dan bisa diubah kapan saja.",
+      "Rekan setim memakai ini untuk menilai kecocokan sebelum mengundang Anda. Hanya tanggal lahir yang wajib; sisanya opsional.",
     scheduleTitle: "Biasanya Anda main kapan?",
     scheduleHint:
       "Lobi hanya berumur singkat, jadi jam yang beririsan lebih menentukan daripada apa pun di sini.",
@@ -262,6 +266,7 @@ export const id: Dictionary = {
   lobbyErrors: {
     unknown: "Terjadi kesalahan. Coba lagi.",
     not_signed_in: "Masuk dulu untuk melanjutkan.",
+    account_suspended: "Akun Anda sedang ditangguhkan.",
     game_or_mode_invalid: "Mode gim itu tidak tersedia.",
     name_invalid: "Beri lobi Anda nama sepanjang 3 sampai 40 karakter.",
     capacity_invalid: "Ukuran grup itu tidak diizinkan untuk mode ini.",
@@ -369,6 +374,12 @@ export const id: Dictionary = {
     cancelRequestSure: "Yakin?",
     cancelRequestTitle: "Tarik kembali permintaan bergabung Anda",
     cancelRequestFailed: "Permintaan gagal dibatalkan",
+    withdrawTitle: "Batalkan permintaan Anda?",
+    withdrawBody:
+      "Pemimpin {lobby} tidak akan melihatnya lagi. Anda bisa meminta bergabung lagi nanti selama lobi masih merekrut.",
+    thisLobby: "lobi ini",
+    cancelRequestAction: "Batalkan permintaan",
+    keepIt: "Biarkan saja",
 
     yourLobby: "Lobi Anda",
     oneLiveLobby: "Anda hanya bisa berada di satu lobi aktif dalam satu waktu",
@@ -403,7 +414,13 @@ export const id: Dictionary = {
     applyToJoin: "Ajukan Diri",
     sending: "Mengirim…",
     lobbyLeader: "Pemimpin Lobi",
-    currentMembers: "Anggota Saat Ini",
+    plays: "Gaya main",
+    members: "Anggota",
+    aPlayer: "Pemain",
+    profileOf: "Profil {name}",
+    leader: "Pemimpin",
+    openSlotOne: "1 slot kosong",
+    openSlots: "{count} slot kosong",
     lobbyRequirements: "Syarat Lobi",
     answerNotice:
       "Anda akan mendapat notifikasi begitu pemimpin menerima atau menolak permintaan Anda.",
@@ -502,7 +519,7 @@ export const id: Dictionary = {
     endedRateMany:
       "Lobi ini sudah selesai. Beri penilaian untuk {count} pemain yang bermain bersama Anda.",
     endedRatingsClosed:
-      "Lobi ini sudah selesai. Penilaian ditutup: lobi berjalan kurang dari 15 menit.",
+      "Lobi ini sudah selesai. Penilaian ditutup: lobi berjalan kurang dari {minutes} menit.",
     endedPlain: "Lobi ini sudah selesai.",
     rateTeammates: "Nilai rekan setim",
     backToLobbies: "Kembali ke daftar lobi",
@@ -525,7 +542,23 @@ export const id: Dictionary = {
     thisPlayer: "pemain ini",
     endForEveryone: "Akhiri lobi ini untuk semua orang?",
     closeForEveryone: "Tutup lobi ini untuk semua orang?",
+    endLobbyBody:
+      "Lobi berakhir untuk semua orang: obrolannya ditutup dan lobi masuk ke riwayat pertandingan semua anggota.",
+    closeLobbyBody:
+      "Lobi ditutup untuk semua orang dan tidak menerima lamaran lagi. Permintaan dan undangan yang tertunda dibatalkan.",
+    endAnyway: "Akhiri saja",
+    keepPlaying: "Lanjut bermain",
+    ratingsOpenAfter: "Penilaian baru terbuka setelah {minutes} menit",
+    waitLonger: "Tunggu {minutes} lagi supaya semua orang bisa saling menilai.",
+    moreMinutes: "{count} menit",
     leaveConfirm: "Keluar dari lobi ini?",
+    leaveStartedBody:
+      "Lobi sudah dimulai, jadi Anda tidak bisa bergabung lagi kecuali pemimpinnya membuka perekrutan. Anda masih bisa menilai rekan setim setelah lobi berakhir.",
+    leaveFormingBody:
+      "Anda akan kehilangan tempat di roster. Anda bisa meminta bergabung lagi selama lobi masih merekrut.",
+    stay: "Tetap di sini",
+    removeBody:
+      "Dia keluar dari roster dan diberi tahu bahwa dia dikeluarkan. Dia bisa meminta bergabung lagi.",
     withdrawConfirm: "Tarik lamaran Anda?",
     working: "Memproses…",
     yes: "Ya",
@@ -537,9 +570,12 @@ export const id: Dictionary = {
     sortMatch: "Rekomendasi",
     sortReputation: "Penilaian tertinggi",
     sortRank: "Rank terdekat",
-    invitationsLeftOne: "Sisa 1 undangan untuk slot kosong Anda.",
-    invitationsLeft: "Sisa {count} undangan untuk slot kosong Anda.",
-    everySlotInvited: "Semua slot kosong sudah ada undangannya.",
+    invitationsLeftOne:
+      "Anda masih bisa mengirim 1 undangan lagi. Yang menerima lebih dulu mendapat slotnya.",
+    invitationsLeft:
+      "Anda masih bisa mengirim {count} undangan lagi. Yang menerima lebih dulu mendapat slotnya.",
+    everySlotInvited:
+      "Anda sudah mengirim undangan sebanyak yang bisa dipakai lobi ini saat ini.",
     searchPlayers: "Cari pemain",
     bestFitFirst: "Pemain yang akan diterima lobi ini, yang paling cocok untuk {name} lebih dulu.",
     anyRating: "Penilaian berapa pun",
@@ -569,7 +605,8 @@ export const id: Dictionary = {
     reasonRequired:
       "Wajib diisi untuk 1 atau 2 bintang. Ini tidak mengubah skor; moderator yang membacanya.",
     addTags: "Tambah tag",
-    reportInstead: "Laporkan pemain ini saja",
+    reportPlayerOf: "Laporkan {name}",
+    reportThisPlayer: "Laporkan pemain ini",
     skip: "Lewati",
     finish: "Selesai",
     next: "Berikutnya",
@@ -678,7 +715,7 @@ export const id: Dictionary = {
   ratingErrors: {
     already_rated: "Anda sudah menilai pemain ini untuk lobi ini.",
     cannot_review:
-      "Penilaian hanya terbuka untuk lobi yang berjalan minimal 15 menit, antara pemain yang benar-benar ikut di dalamnya.",
+      "Penilaian hanya terbuka untuk lobi yang berjalan cukup lama, antara pemain yang benar-benar ikut di dalamnya.",
     needs_reason: "Pilih alasan untuk penilaian 1 atau 2 bintang.",
     not_signed_in: "Masuk dulu untuk menilai pemain.",
     unknown: "Penilaian gagal disimpan. Coba lagi.",
@@ -698,7 +735,9 @@ export const id: Dictionary = {
     rating: "penilaian",
     ratings: "penilaian",
     player: "pemain",
+    ratedBy: "Dinilai oleh {count} {playerWord}",
     players: "pemain",
+    playstyleOf: "Gaya bermain {value} dari 5: {label}",
     ratingsOnly: "{reviews} {ratingWord}",
     ratingsFromPlayers: "{reviews} {ratingWord} dari {raters} {playerWord}",
     newPlayerTitle: "Dinilai oleh kurang dari {count} pemain berbeda",
@@ -771,6 +810,12 @@ export const id: Dictionary = {
     rateTeammates: "Nilai rekan setim",
     backToMatchHistory: "Kembali ke riwayat pertandingan",
     backToProfile: "Kembali ke profil",
+    matchHistoryTitle: "Riwayat pertandingan",
+    completedLobbiesOf: "{count} {lobbyWord} selesai · {username}",
+    lobbyWord: "lobi",
+    lobbiesWord: "lobi",
+    ratingStillOpenOne: "1 penilaian belum diisi",
+    ratingsStillOpen: "{count} penilaian belum diisi",
     backToLobbies: "Kembali ke daftar lobi",
     reportSubmitted: "Laporan terkirim",
     reportSent: "Laporan terkirim",
@@ -815,7 +860,8 @@ export const id: Dictionary = {
     avatarUploadFailed: "Foto Anda gagal diunggah. Coba lagi.",
     avatarUnusable: "Gambar itu tidak bisa dipakai.",
     dateOfBirth: "Tanggal lahir",
-    ageOnlyShown: "Hanya usia Anda yang ditampilkan ke pemain lain.",
+    ageOnlyShown:
+      "Tanggalnya tidak pernah ditampilkan, hanya usia yang dihitung darinya.",
     playHours: "Jam bermain",
     personalityTags: "Tag kepribadian",
     addAGame: "Tambah gim",
@@ -832,7 +878,7 @@ export const id: Dictionary = {
       "Ketuk sekali untuk menambahkan role, dua kali untuk menjadikannya favorit (★), tiga kali untuk menghapusnya.",
     gameRank: "Rank {game}",
     ratingsClosedShort:
-      "Penilaian untuk lobi ini ditutup: lobi berjalan kurang dari 15 menit.",
+      "Penilaian untuk lobi ini ditutup: lobi berjalan kurang dari {minutes} menit.",
     onlyOwnerCanRate:
       "Hanya {username} yang bisa menilai rekan setim dari pertandingannya sendiri.",
     tapForFavourite: "Ketuk lagi untuk menjadikannya favorit",

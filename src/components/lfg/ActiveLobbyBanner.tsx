@@ -8,6 +8,7 @@ import { format } from "@/i18n/format";
 import { formatStartTime } from "@/lib/lobby-status";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { Locale } from "@/i18n/config";
+import { coverPosition } from "@/data/lfg-covers";
 
 function lobbyHref(lobby: MyLobby) {
   return `/lfg/${lobby.game}/lobby/${lobby.id}`;
@@ -116,7 +117,8 @@ function CurrentLobby({ lobby, t }: { lobby: MyLobby; t: Dictionary }) {
             alt=""
             fill
             sizes="150px"
-            className="object-cover object-top"
+            className="object-cover"
+            style={{ objectPosition: coverPosition(lobby.cover) }}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-transparent from-40% to-bg-card-alt to-90%" />
           <span

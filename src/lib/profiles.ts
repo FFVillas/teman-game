@@ -4,7 +4,6 @@ import {
   type PersonalityTag,
   type PlayerProfile,
 } from "@/data/player-profiles";
-import { MINIMUM_AGE } from "@/lib/age";
 import { trimSeconds } from "@/lib/availability";
 import { avatarUrl } from "@/lib/avatar";
 import type { PlayerGameSetup } from "@/lib/games";
@@ -103,6 +102,40 @@ export async function fetchOwnDateOfBirth(
 }
 
 /**
+ * Whether the signed-in user shows their age to others (`profile_private
+ * .show_age`, 20261123000100_hide_age.sql). True when unknown, which is also
+ * the default, so a database without that migration reads as before.
+ */
+export async function fetchOwnShowAge(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await supabase
+    .from("profile_private")
+    .select("show_age")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !data) return true;
+  return data.show_age !== false;
+}
+
+/**
+ * Turns showing the age on or off. The row always exists by now: the date of
+ * birth is required in onboarding and saved before this runs.
+ */
+export async function saveShowAge(
+  supabase: SupabaseClient,
+  userId: string,
+  showAge: boolean,
+): Promise<string | null> {
+  const { error } = await supabase
+    .from("profile_private")
+    .update({ show_age: showAge })
+    .eq("user_id", userId);
+  return error ? "Couldn't save whether your age is shown. Try again." : null;
+}
+
+/**
  * Writes the signed-in user's date of birth ("YYYY-MM-DD", or null to clear
  * it). Returns an error message to show, or null on success.
  *
@@ -150,10 +183,10 @@ export async function saveDateOfBirth(
   return tooYoung(insertError) ?? failed;
 }
 
-/** The minimum-age database trigger raises check_violation with a readable message. */
+/** The date-of-birth trigger raises check_violation for an impossible date. */
 function tooYoung(error: { code?: string; message?: string }): string | null {
-  return error.code === "23514" || error.message?.includes("years old")
-    ? `You must be at least ${MINIMUM_AGE} years old.`
+  return error.code === "23514" || error.message?.includes("date of birth")
+    ? "Enter a valid date of birth."
     : null;
 }
 

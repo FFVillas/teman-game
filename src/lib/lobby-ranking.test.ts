@@ -32,26 +32,31 @@ const tagNames = new Map<number, PersonalityTag>([
 ]);
 
 describe("parseLobbyFilters", () => {
-  it("defaults to recommended order and 'Fits my rank'", () => {
+  it("defaults to the latest order and 'Fits my rank'", () => {
     expect(noFilters).toEqual({
       query: "",
       region: "",
       mode: "",
       rank: FITS_MY_RANK,
       role: "",
-      sort: "recommended",
+      sort: "latest",
     });
+  });
+
+  it("takes another default sort when the caller passes one (the JSON API)", () => {
+    expect(parseLobbyFilters({}, "recommended").sort).toBe("recommended");
+    expect(parseLobbyFilters({ sort: "players" }, "recommended").sort).toBe("players");
   });
 
   it("ignores an unknown sort and takes the first of repeated params", () => {
     const filters = parseLobbyFilters({ sort: "cheapest", region: ["AP", "EU"] });
-    expect(filters.sort).toBe("recommended");
+    expect(filters.sort).toBe("latest");
     expect(filters.region).toBe("AP");
   });
 
   it("round-trips through the URL, leaving defaults out", () => {
     expect(filtersToQuery(noFilters)).toBe("");
-    const filters = { ...noFilters, role: "Duelist", rank: ANY_RANK, sort: "latest" as const };
+    const filters = { ...noFilters, role: "Duelist", rank: ANY_RANK, sort: "recommended" as const };
     expect(parseLobbyFilters(Object.fromEntries(new URLSearchParams(filtersToQuery(filters))))).toEqual(
       filters,
     );

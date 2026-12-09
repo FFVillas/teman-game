@@ -13,6 +13,8 @@ export interface LfgMember {
   rating?: number | null;
   /** Rated by fewer than five different players. Real lobbies only. */
   isNew?: boolean;
+  /** How many different players rated them, the "(12)" after the stars. */
+  raters?: number;
 }
 
 export interface LfgTeam {
@@ -74,6 +76,8 @@ export interface LfgTeam {
   tags?: string[];
   startsAt?: string | null;
   endsAt?: string | null;
+  /** When the leader pressed Start (the minimum-length rating rule counts from here). */
+  startedAt?: string | null;
   /** Pb in Persamaan 3.2. Real lobbies only; null until the leader sets it. */
   playstyle?: number | null;
   /** The leader's own playstyle: Pb's stand-in while the lobby has none. */
@@ -84,4 +88,6 @@ export interface LfgTeam {
   leaderSuspended?: boolean;
   /** Set B in Persamaan 3.14 — tag ids, at most three. Real lobbies only. */
   wantedTagIds?: number[];
+  /** The same tags by name, for showing who the lobby is looking for. */
+  wantedTags?: string[];
 }

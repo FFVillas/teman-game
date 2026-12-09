@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Logo from "@/components/Logo";
 import { sanitizeNextPath } from "@/lib/auth-redirect";
 import { useNotifications } from "@/contexts/NotificationContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import {
   DEFAULT_TIMEZONE,
@@ -53,6 +54,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useNotifications();
+  const { logout } = useAuth();
   const destination = sanitizeNextPath(searchParams.get("next"));
 
   // Game slugs, in the order they were picked. Details are keyed by slug too.
@@ -72,13 +74,15 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
   const [connected, setConnected] = useState<Set<ConnectedProvider>>(new Set());
   const [stepIndex, setStepIndex] = useState(0);
 
-  // "rank" only makes sense once at least one game is picked — skipped
-  // entirely (not shown as an empty step) when selectedGames is empty.
+  // The three compulsory answers come first — date of birth ("about"),
+  // then playstyle and tags — so everything after them can be skipped
+  // without leaving the account half set up. "rank" only makes sense once at
+  // least one game is picked, so it isn't shown as an empty step otherwise.
   const steps: StepId[] = useMemo(
     () =>
       selectedGames.length > 0
-        ? ["games", "rank", "about", "playstyle", "connect"]
-        : ["games", "about", "playstyle", "connect"],
+        ? ["about", "playstyle", "games", "rank", "connect"]
+        : ["about", "playstyle", "games", "connect"],
     [selectedGames.length],
   );
   const step = steps[stepIndex];
@@ -125,12 +129,23 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     });
   }
 
-  /** Leaving without saving anything, so a skipped setup records no answers. */
+  /**
+   * "Skip for now" only appears after the compulsory steps, so skipping means
+   * "save what's required and finish". The step on screen records nothing:
+   * skipping games drops the picked games, skipping rank keeps the games but
+   * not their details, skipping accounts drops nothing that is saved anyway.
+   */
   function skip() {
-    router.push(destination);
+    if (step === "games") finish({ games: [], details: {} });
+    else if (step === "rank") finish({ details: {} });
+    else finish();
   }
 
-  async function finish() {
+  async function finish(
+    override: { games?: string[]; details?: Record<string, GameProfile> } = {},
+  ) {
+    const games = override.games ?? selectedGames;
+    const allDetails = override.details ?? gameDetails;
     setSaving(true);
     setSaveError(null);
 
@@ -194,22 +209,22 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     // that step is not saved yet.
     // Check every game's account fields first, so a typo in the last game
     // doesn't leave the earlier ones half saved.
-    for (const slug of selectedGames) {
-      const problem = gameProfileProblem(t, slug, gameDetails[slug] ?? emptyGameProfile);
+    for (const slug of games) {
+      const problem = gameProfileProblem(t, slug, allDetails[slug] ?? emptyGameProfile);
       if (problem) {
         setSaving(false);
         setSaveError(
           `${catalog.find((g) => g.slug === slug)?.name ?? slug}: ${problem}`,
         );
-        setStepIndex(steps.indexOf("rank"));
+        setStepIndex(Math.max(0, steps.indexOf("rank")));
         return;
       }
     }
 
-    for (const slug of selectedGames) {
+    for (const slug of games) {
       const game = catalog.find((g) => g.slug === slug);
       if (!game) continue;
-      const details = gameDetails[slug] ?? emptyGameProfile;
+      const details = allDetails[slug] ?? emptyGameProfile;
 
       const failure = await saveGameSetup(supabase, userId, {
         gameId: game.id,
@@ -250,6 +265,11 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
         { dobParts: about.dobParts, schedule: about.schedule },
         t,
       );
+      // Required here (not on the edit form, where it's already set): whether
+      // a player needs a guardian's consent (UU PDP) depends on the date.
+      if (!found.dateOfBirth && !joinDate(about.dobParts)) {
+        found.dateOfBirth = t.fields.dobRequired;
+      }
       if (found.dateOfBirth || found.schedule) {
         setAboutErrors(found);
         // Skipping ahead from a later step shouldn't silently drop the fix.
@@ -271,8 +291,9 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
 
   /**
    * The playstyle step feeds the recommendation formula — Pa in Persamaan 3.2
-   * and the tags in Persamaan 3.14 — so it is the one step that cannot be
-   * skipped or left half-filled. Everything else on this flow stays optional.
+   * and the tags in Persamaan 3.14 — so it cannot be skipped or left
+   * half-filled. "About you" can't be skipped either (date of birth), but its
+   * check runs on Continue, where it can say what's wrong.
    */
   const playstyleStepProblem =
     playstyle === null
@@ -285,12 +306,14 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
   return (
     <div className="relative flex min-h-screen flex-col items-center px-4 py-8 sm:px-6 sm:py-12">
       <div className="absolute left-4 top-4 sm:left-6 sm:top-6">
-        <Logo />
+        {/* Not a link: leaving from here lost every answer, and a
+            client-side hop home slipped past proxy.ts's setup gate. */}
+        <Logo asLink={false} />
       </div>
 
-      {/* Hidden on the playstyle step: skipping there would leave the
-          formula without Pa and without tags. */}
-      {step !== "playstyle" && (
+      {/* Only on the optional steps after them. "About you" holds the date
+          of birth, "Playstyle" holds Pa and the tags the formula needs. */}
+      {step !== "playstyle" && step !== "about" && (
         <button
           type="button"
           onClick={skip}
@@ -298,6 +321,23 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
           className="absolute right-4 top-4 text-xs font-semibold text-text-muted transition-colors hover:text-white sm:right-6 sm:top-6"
         >
           {t.onboarding.skip}
+        </button>
+      )}
+
+      {/* On the compulsory steps there is no skip, so this is the way out
+          (wrong account, or finishing later). Answers so far aren't saved,
+          and the next sign-in comes back here. */}
+      {(step === "playstyle" || step === "about") && (
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            router.push("/");
+          }}
+          disabled={saving}
+          className="absolute right-4 top-4 text-xs font-semibold text-text-muted transition-colors hover:text-white sm:right-6 sm:top-6"
+        >
+          {t.onboarding.logOut}
         </button>
       )}
 

@@ -1,16 +1,10 @@
 "use client";
 
+import RatingBadge from "@/components/RatingBadge";
 import Link from "next/link";
 import type { LobbyMember } from "@/data/lfg-lobby";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
 import { useT } from "@/i18n/client";
-
-/** Someone invited who hasn't answered: the mock candidates and real invitees both fit. */
-export interface PendingInvite {
-  id: string;
-  name: string;
-  avatar: string;
-}
 
 interface LobbyMembersProps {
   members: LobbyMember[];
@@ -19,9 +13,6 @@ interface LobbyMembersProps {
   /** Leaders can remove members; members just see the roster. */
   canManage: boolean;
   onRemove?: (memberId: string) => void;
-  /** Invites that are out but not answered. They sit in open slots. */
-  pendingInvites?: PendingInvite[];
-  onCancelInvite?: (candidateId: string) => void;
   /** Present only when the viewer may invite (leader, lobby not over). */
   onInvite?: () => void;
 }
@@ -32,14 +23,11 @@ export default function LobbyMembers({
   currentUserId,
   canManage,
   onRemove,
-  pendingInvites = [],
-  onCancelInvite,
   onInvite,
 }: LobbyMembersProps) {
-  const openSlots = Math.max(slotsTotal - members.length, 0);
-  const shownInvites = pendingInvites.slice(0, openSlots);
   const t = useT();
-  const emptySlots = openSlots - shownInvites.length;
+  // Invites don't hold slots, so every place nobody has taken is open.
+  const emptySlots = Math.max(slotsTotal - members.length, 0);
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-bg-card-alt p-5">
@@ -118,9 +106,13 @@ export default function LobbyMembers({
                   </span>
                 )}
                 {member.isLeader && (
-                  <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand">
-                    {t.lobby.leader}
-                  </span>
+                  // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
+                  <img
+                    src="/icons/lfg-crown.svg"
+                    alt={t.lobby.leader}
+                    title={t.lobby.leader}
+                    className="size-4 shrink-0"
+                  />
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-text-muted">
@@ -145,9 +137,7 @@ export default function LobbyMembers({
                 {member.reputation === null ? (
                   <span className="italic text-text-muted/70">No ratings yet</span>
                 ) : (
-                  <span className="flex items-center gap-1 text-star">
-                    ★ {member.reputation.toFixed(1)}
-                  </span>
+                  <RatingBadge value={member.reputation} raters={member.raterCount} />
                 )}
               </div>
             </div>
@@ -173,36 +163,6 @@ export default function LobbyMembers({
           </li>
           );
         })}
-
-        {shownInvites.map((invite) => (
-          <li
-            key={invite.id}
-            className="flex items-center gap-3 rounded-xl border border-dashed border-brand/40 bg-brand/[0.04] p-3"
-          >
-            <PlayerAvatar
-              src={invite.avatar}
-              name={invite.name}
-              className="size-10 shrink-0 text-sm opacity-60"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate text-sm font-bold text-white/80">
-                {invite.name}
-              </span>
-              <span className="text-[11px] text-brand">
-                {t.lobby.invitedWaiting}
-              </span>
-            </div>
-            {onCancelInvite && (
-              <button
-                type="button"
-                onClick={() => onCancelInvite(invite.id)}
-                className="shrink-0 rounded-md border border-border-strong px-2.5 py-1 text-[11px] font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger"
-              >
-                {t.common.cancel}
-              </button>
-            )}
-          </li>
-        ))}
 
         {Array.from({ length: emptySlots }).map((_, index) =>
           onInvite ? (

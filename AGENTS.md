@@ -81,8 +81,13 @@ src/contexts/AuthContext.tsx  Supabase session — see "Auth" below
 src/lib/supabase/        browser + server Supabase clients; src/proxy.ts refreshes sessions
 supabase/migrations/     schema, applied manually in the Supabase SQL editor
 supabase/dev-seed/       demo players and lobbies to look at the app with (seed.sql, cleanup.sql);
+                         blackbox-lobbies.sql (+ -cleanup) adds the lobbies the black-box cases
+                         compare (tc_xxx / @tc.temangame.test), kept apart from seed.sql
+                         because UAT participants (Recall@5) see seed.sql's lobbies;
                          NOT migrations, run by hand, safe to re-run, all fake data is
-                         demo_xxx / @demo.temangame.test and removed by cleanup.sql
+                         demo_xxx / @demo.temangame.test and removed by cleanup.sql;
+                         study-reset.sql removes one UAT pair between sessions (see "Scripts")
+                         demo-toxic.sql adds only demo_toxic to a database seeded before it existed
 src/lib/                 small shared helpers (auth redirect)
 src/app/admin/           admin console (overview, reports, players, lobbies, audit-log) — see docs/admin-console.md
 src/components/admin/    admin UI (AdminGate, AdminShell, AdminUi primitives, modals, one view per page)
@@ -136,7 +141,15 @@ accept. Swap `CURRENT_PLAYER_ID` for the session's user id when auth is real.
   Persamaan 3.1–3.5) under "Sort by: Recommended". The score and its breakdown
   are **deliberately not shown** to players — only the order. Hard filters run
   first: already in the lobby, applied or invited, or a rank the lobby wouldn't
-  accept. Pending invites fill open slots on the roster. Two versions: the real
+  accept. **Invites don't hold slots** (`20261123000200_invites_no_slot.sql`):
+  up to two pending per open slot (`INVITES_PER_OPEN_SLOT`); the first to
+  accept gets the slot and the rest lapse once the lobby is full. They are not
+  listed on the roster. A player with an invitation out is locked on
+  "Invited" wherever an invite button for them appears: in the picker (listed,
+  not hidden: `invitedIds`) and on the friends list (`fetchMyPendingInvitees`,
+  read once per page). The picker scores exactly like the join-request list: the lobby's
+  Pb and wanted tags, the candidate's R* (3 when unrated) and tag strengths;
+  it lists only the tags the candidate picked, as their profile does. Two versions: the real
   lobby's is `RealInvitePlayersModal` over real profiles (`lib/invite-candidates.ts`;
   no online/mic filters, nothing records them; the leader's playstyle stands in
   for the lobby's, tags are left open); the mock lobby's is `InvitePlayersModal`
@@ -149,8 +162,23 @@ accept. Swap `CURRENT_PLAYER_ID` for the session's user id when auth is real.
   (`lobby-1` and so on) still use the sessionStorage store in
   `src/lib/lobby-session.ts`. **Lobby chats are temporary for players**: once the
   lobby ends the chat is closed and drops off `/messages`.
-- **After a lobby ends**, the notice counts down 8s and returns to the LFG
-  page, with "Stay here" to cancel. Skipping the rating does the same.
+- **After a lobby ends** the rating pop-up opens by itself for everyone who
+  can still rate (once per lobby per tab, `rating-prompted:<id>` in
+  sessionStorage); "Rate teammates" on the banner reopens it. In the pop-up,
+  Report and Add friend are icons beside the name (`RatingFriendButton`, shown
+  only while there is no friendship either way).
+- **Every confirmation is a pop-up** (`ConfirmDialog`), never a bar under the
+  header: end/close, leave, remove a member, and cancelling a join request
+  (`WithdrawDialog`, shared by the lobby page and the LFG card's "Cancel").
+  The leader's open slots open the invite picker even when every invitation
+  is used up; the picker then says so.
+- **Times are a 24-hour clock everywhere** ("20:00"): the create form's
+  selects, lobby start labels, the profile's play hours, match history.
+- **The roster marks the leader with the crown** (`/icons/lfg-crown.svg`), not
+  a text chip; so does a match's roster. Match history lists the history's
+  owner too (their face leads each row's avatar stack, and they are the first
+  row of the roster); its rows keep a "Leader" chip, which there means "you
+  led this one".
 
 ## Auth (real Supabase Auth)
 
@@ -213,6 +241,13 @@ Game key art is portrait; most frames it lands in are not (lobby banners are
 ~3:1, list thumbs are square). With plain `object-cover` the centre crop cuts
 straight through the middle of the artwork, so use **`object-cover object-top`**
 on cover/key-art images — the top of game art carries the characters and logo.
+
+**Lobby covers have a focal point** instead: `coverPosition(src)` in
+`src/data/lfg-covers.ts` gives each cover's `object-position`, used everywhere
+a cover is drawn (card, banner, lobby header, chat, match history, admin), so
+the subject stays in frame in the tall desktop strip and the wide phone band
+alike. Add an entry when adding a cover. The card's fade into the text is
+desktop-only.
 
 Round avatars are the exception: they stay centred (`object-cover` alone),
 because they're already face-centred crops and anchoring them to the top
@@ -329,9 +364,16 @@ articles, landing page), the Terms and Privacy prose, the text the
 notification and lobby system-chat triggers *store* (see below), and every
 route's `metadata`.
 
+**The playstyle word is the dictionary's, not `lib/recommendation.ts`'s.**
+`playstyleLabels` there is English-only and must not reach a screen;
+`playstyleLabelKeys` in `data/profile-options.ts` maps a 1–5 playstyle to its
+dictionary key, and the profile, the lobby card and the invite picker all read
+`t.profile[key]` through it.
+
 **Some shared components had to become Client Components to read the
 dictionary.**
-`EmptyState`, `AuthShell`/`AuthPanelCards` and `MatchHistoryList` are rendered
+`EmptyState`, `AuthShell`/`AuthPanelCards`, `MatchHistoryList`, `RatingBadge`,
+`ConfirmDialog` and `LobbyLookingFor` are rendered
 from Client Components as well as server ones, and a Server Component child of
 a Client Component drags `i18n/server` — and with it `next/headers` — into the
 browser bundle. **`tsc` and `eslint` both pass on that mistake; only
@@ -389,7 +431,9 @@ Three screens change shape rather than just reflow, and each hid something
 before:
 
 - **Navbar.** The six game links are `hidden lg:flex` — they don't fit beside
-  the account controls. Below `lg` they live behind `MobileNavMenu`, a
+  the account controls. The live-lobby chip sits in the bar from `sm` up; on a
+  phone it is a floating pill at the bottom right instead (hidden on that
+  lobby's own pages and in Messages, where it would cover the composer). Below `lg` they live behind `MobileNavMenu`, a
   hamburger that opens a full-width panel under the bar. Without it a phone
   had no route into any game but the landing page's grid.
 - **Social** (`/social/*`) is a sidebar beside a panel from `sm` up. Below
@@ -465,6 +509,9 @@ Two limits worth knowing:
   only**; never widen it to lobby kinds, a player could forge one. There is no
   `message` kind (DMs have their own unread count) and no `report_update`.
   Only the old mock flows still file a notification to the acting user.
+  **Deleted rows** (a withdrawn join request) reach the bell through
+  `useRealtimeDeletes`: Supabase can't filter delete events, so it listens to
+  the whole table and drops the id if it is one the player has.
 
   A row shows the game's logo before the title (read from the `/lfg/<slug>`
   link, `gameOfNotification`), unread as a small dot after the time, and names
@@ -653,8 +700,14 @@ rated.
   (`lib/suspension.ts`, reading `my_active_suspension()`) signs them out and
   shows `/account-restricted` (rule + dates only, never the internal note or
   reporter). A session already open when the suspension starts is sent there
-  by `proxy.ts` on the next page load (`profiles.is_suspended`). Known gap: an
-  open tab can still call the API until its token expires (up to an hour).
+  by `proxy.ts` on a full page load (`profiles.is_suspended`) and by
+  `SuspensionWatcher` (root layout) on every page change, on returning to the
+  tab and once a minute, because link navigation is never a full load. **Writes
+  are refused by the database** whatever the app does: PostgREST runs
+  `refuse_suspended()` before each request (`20261124000100_refuse_suspended.sql`,
+  `account_suspended`, HTTP 403; `lib/supabase/client.ts` leaves the page on
+  it). Reads pass. supabase-js calls functions with POST, so **a new read-only
+  function that a suspended player must reach goes on that migration's list**.
 - `lib/admin-store.ts` and the seed in `data/admin-moderation.ts` are left only
   for the mock lobby's invite picker, and go with step 8.
 
@@ -686,20 +739,30 @@ purpose; values are plain names so older saved ones still show.
 
 A lobby's schedule is a **day plus a start and end time**, on the UTC+7 clock:
 the next seven days as chips above the time selects, like the profile's day
-chips. An end before the start means the next day (11 PM to 1 AM). A start that
+chips. An end before the start means the next day (23:00 to 01:00). A start that
 has already passed is refused in the form. The lobby badge shows the **mode's own
 name** ("Competitive", "Premier"), coloured by its kind (ranked, casual,
 tournament).
 
 ## Onboarding
 
-Steps: games → rank & role (skipped when no game is picked) → **about you**
-→ playstyle → accounts. `AboutYouStep` collects date of birth, gender,
+Steps: **about you → playstyle** (the compulsory ones, first) → games → rank
+& role (skipped when no game is picked) → accounts. `AboutYouStep` collects date of birth, gender,
 languages and play hours; it shares its inputs and validation with the edit
 form through `components/profile/DossierFields.tsx`, so the two can't drift.
 
-**The playstyle step is compulsory; every other step is optional and
-skippable.** That step holds the two things the recommendation formula reads
+**Three things are compulsory: date of birth ("About you") and the playstyle
+step; every other step is optional.** Under 18 is **not refused**
+(`20261128000100_minor_notice.sql`): the date shows `MinorNotice`, saying UU PDP
+needs a parent or guardian's consent and that continuing confirms it. The
+database refuses only impossible dates. "Skip and finish"
+appears only on the optional steps after them: it saves what is required and
+finishes, recording nothing for the step on screen (skipping games drops the
+picked games, skipping rank keeps the games without details). The edit form
+refuses to clear the date of birth. On onboarding the logo is not a link
+(`<Logo asLink={false} />`): a click home lost every answer and, as a
+client-side navigation, slipped past `proxy.ts` (which only checks full page
+loads). The compulsory steps show "Log out" in the corner instead. That step holds the two things the recommendation formula reads
 from the player — the 1–5 playstyle (`Pa`, Persamaan 3.2) and 3–5 personality
 tags (Persamaan 3.14) — so "Skip for now" is hidden there and Continue stays
 disabled until both are set. Nothing is pre-selected: playstyle starts `null`,
@@ -707,7 +770,7 @@ because the old `useState(3)` wrote "Seimbang" for players who never chose it,
 straight into the heaviest-weighted term of the score.
 
 `src/proxy.ts` is the other half: a signed-in player whose profile is missing
-either one is sent back to `/onboarding`, so closing the tab halfway doesn't
+playstyle, tags or a date of birth (`profile_private`) is sent back to `/onboarding`, so closing the tab halfway doesn't
 get an account with no `Pa` into the scoring. Staff accounts and the auth,
 settings, admin and legal routes are exempt, and the check only runs on page
 navigations.
@@ -729,7 +792,9 @@ tags, reputation, gender, languages (list), a structured play schedule
 `src/lib/availability.ts`; option lists in `src/data/profile-options.ts`),
 plus a **private** date of
 birth (`profile_private`, owner-only; others see only the derived age via
-`profile_age()`). **Personality tags are rows in `tag` + `user_tag`**
+`profile_age()`, and not even that when the player unticks "Show my age on my
+profile" in Edit profile: `profile_private.show_age`,
+`20261123000100_hide_age.sql`; the owner still sees it). **Personality tags are rows in `tag` + `user_tag`**
 (`20261116000000_personality_tags.sql`), read and written through
 `src/lib/tags.ts`; `profiles.personality_tags` is dead and no longer read
 anywhere, pending a migration that drops it. A deferred constraint trigger
@@ -818,8 +883,15 @@ confidence marks and open questions before changing any of them.
   (`?q=&region=&mode=&rank=&role=&sort=`, `lib/lobby-filters.ts`). **Rank**:
   "Fits my rank" (default), "All ranks", or a tier, each meaning "lobbies that
   accept it". **Role is optional on purpose**: lobbies that name no role always
-  stay. Players see the order, never the scores. The same list is JSON at
-  `/api/lobbies/recommended?game=<slug>` for k6 and Precision@5. The create form
+  stay. Players see the order, never the scores. What the lobby *asked for* is
+  shown, though: `LobbyLookingFor` puts "Plays <Pb label> · Looking for <tags>"
+  under the lobby header and in the Join popup ("Who they're looking for";
+  `LfgTeam.wantedTags`, Pb falling back to the leader's playstyle). Not on the
+  card: it has a fixed height on desktop and its "Looking for" row is roles. The same list is JSON at
+  `/api/lobbies/recommended?game=<slug>` for k6 and Recall@5 (the API defaults to
+  Recommended; **the page opens on Latest**, `DEFAULT_LOBBY_SORT`, so a player
+  picks Recommended themselves and a study participant isn't shown the
+  algorithm's order). The create form
   shows "Seeking Roles" only for games that have roles. Only the lobby *leader*
   sets a min–max range (form: "Rank Requirement", default "Any rank").
 - **A lobby card shows one rank fact: the leader's accepted range**, drawn in
@@ -847,8 +919,8 @@ confidence marks and open questions before changing any of them.
   admin seed are gone; the `src/data/` files keep only their types and option
   lists. An unknown lobby id or username is a 404. Profile links are the
   username (`profileHrefFor`).
-- **A pending request can be cancelled from the LFG card** ("Cancel", then
-  "Sure?"; `CancelRequestButton`) as well as from the lobby page ("Cancel
+- **A pending request can be cancelled from the LFG card** ("Cancel", which
+  asks in a pop-up; `CancelRequestButton`) as well as from the lobby page ("Cancel
   request"). **The leader's join-request list is ranked** by S_total with the
   applicant's own R (proposal's reciprocal side), never showing the score.
 - **Lobbies are real** (`20261006000000_lobbies.sql` plus `20261007000000_lobby_start.sql` and `20261008000000_lobby_lifecycle.sql` and `20261009000000_lobby_edit.sql`: `game_modes`, `lobbies`,
@@ -873,13 +945,19 @@ confidence marks and open questions before changing any of them.
   `update_lobby`, with group size, range, roles and schedule locked once started)
   and can remove a member (they may apply again). The chat on the lobby page is
   live. **Invites are real** (`lobby_invites`; `invite_to_lobby`,
-  `respond_to_invite`, `cancel_invite`): a pending invite holds an open slot,
-  accepting joins as an accepted application and re-checks capacity, rank and the
+  `respond_to_invite`, `cancel_invite`): a pending invite does not hold a slot
+  (two per open slot may be out), accepting joins as an accepted application and re-checks capacity, rank and the
   one-live-lobby rule, a declined invite can't be repeated, and invites lapse when
   the lobby starts or ends. The invited player answers on the lobby page or the
   bell. Starting a live lobby or being accepted into one withdraws the player's
   other pending requests to live lobbies (`20261118000300_withdraw_other_requests.sql`),
-  since those could only fail on Accept. The lobby page re-reads itself when the lobby, its applications, invites
+  since those could only fail on Accept. **A player already leading or playing
+  in a live lobby can't apply to another live one** (`apply_to_lobby`,
+  `20261123000000_one_lobby_apply.sql`, `already_in_live_lobby`; the join
+  dialog says so up front with a link to their lobby). Scheduled lobbies stay
+  open to them. **Ending or closing a lobby asks in a pop-up**
+  (`EndLobbyDialog`), which warns when it has run under the minimum that no one
+  will be able to rate (`LfgTeam.startedAt`, same rule as `submit_review`). The lobby page re-reads itself when the lobby, its applications, invites
   or system chat lines change (`LiveRefresh`, below). Once a lobby has ended,
   the people who played rate each other from its page. The navbar lobby button
   and the "Your lobby" banner read the player's real lobbies
@@ -906,9 +984,13 @@ that gets picked back up. Reviews and reports are separate tables.
 (from `useRating`, `lib/use-rating.ts`) and the queue saves each teammate as
 it goes, staying on them if the database refuses; without them it only
 collects (the mock lobbies). The database owns every rule (`submit_review`):
-the lobby ended after at least 15 minutes, both people played, one rating per
+the lobby ran at least **`app_setting.min_lobby_minutes`** (15 in production, 5
+during the user study; `20261128000000_min_lobby_minutes.sql`, read by the app
+through `fetchMinLobbyMinutes`, so never write the number in code), both
+people played, one rating per
 teammate, and 1–2 stars need a reason (`data/review-options.ts`). The tags
-offered are the five personality tags, strongest first for that teammate,
+offered are the ten personality tags (`tag`; names mirrored in
+`personalityTagOptions`, so add one in both), strongest first for that teammate,
 none pre-picked. Ratings are anonymous: `reviews` has no read policy, so
 "have I rated them" comes from `player_matches()`
 (`20261118000000_match_history.sql`), which answers only for the caller's own
@@ -1084,14 +1166,21 @@ npm test        # Vitest: the formula and the list's filters and sort
 Tests sit next to the code they cover (`src/lib/*.test.ts`); shared fixtures are
 in `src/test/`. Test cases follow the proposal's boundary values (rating 0, 1,
 5, 6; playstyle 1–5; `|B| = 0`) so BAB 4 can report them directly.
-`supabase/dev-seed/seed.sql` holds the test lobbies for Precision@5: five open
-ones per game, varied on playstyle, wanted tags, rank range and reputation.
+`supabase/dev-seed/seed.sql` holds the test lobbies for the user study's Recall@5
+(a participant picks 3 of 10 lobbies shown in random order; hits are picks in the
+algorithm's top 5): 14 open ones per game from 14 archetypes (playstyle, wanted
+tags incl. none, rank range, roles, slots filled, leader reputation; table in its
+header; every rank fits at least 10), 165 players, and it sets `min_lobby_minutes` to 1. Plus `demo_toxic` (poor reputation, all six games, in no lobby), the
+account every UAT pair reports. Nothing suspends a player automatically.
+`supabase/dev-seed/study-reset.sql` runs before each session (puts the test
+lobbies back to open) and after it with the pair's usernames (removes them and
+their reports). The run order is in `testing/uat/README.md`.
 
 **The evaluation the proposal promises is planned in
 [`docs/test-plan.md`](docs/test-plan.md)** — black-box (boundary values,
 decision tables, state transitions) and the non-functional run first and
 internally, then one session per pair of UAT participants produces UAT, SUS,
-the UI/UX items and Precision@5 together. Every boundary value in it is taken
+the UI/UX items and Recall@5 together. Every boundary value in it is taken
 from a real constraint, with the migration named, so don't change a limit in
 the database without changing that table too.
 [`docs/uat-script.md`](docs/uat-script.md) is the session itself: moderator
@@ -1103,6 +1192,13 @@ early and fills the wait with the other tasks. And **the pair is kept apart
 and may only talk through the in-app chat**: they sit on two sides of one
 flow, not on one task together, so helping each other would void the task
 completion rate, and out-loud talk would leave the chat feature untested.
+
+The black-box cases on the **API path** run automatically:
+`testing/api/setup.sql` (SQL Editor) → `node testing/api/run-api-tests.mjs` →
+`testing/api/cleanup.sql`. The script signs in with the accounts in
+`testing/api-accounts.local.json` (git-ignored) and matches each refusal on the
+database's own error code, so **renaming an error code or constraint breaks
+its case**; change the script with it. All its data is `TC-API …` / `tc_api_…`.
 
 ## Design source
 

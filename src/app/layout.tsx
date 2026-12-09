@@ -8,6 +8,7 @@ import PwaSetup from "@/components/PwaSetup";
 import PushPrompt from "@/components/PushPrompt";
 import { LocaleProvider } from "@/i18n/client";
 import { getDictionary, getLocale } from "@/i18n/server";
+import SuspensionWatcher from "@/components/SuspensionWatcher";
 import "./globals.css";
 
 const inter = Inter({
@@ -81,6 +82,7 @@ export default async function RootLayout({
               <NavOriginTracker />
               <PwaSetup />
               <PushPrompt />
+              <SuspensionWatcher />
               {children}
               <ToastHost />
             </NotificationProvider>

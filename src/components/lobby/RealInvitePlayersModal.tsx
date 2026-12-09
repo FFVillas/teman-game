@@ -1,5 +1,6 @@
 "use client";
 
+import RatingBadge from "@/components/RatingBadge";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
@@ -13,7 +14,7 @@ import {
 } from "@/lib/invite-candidates";
 import type { GameInfo } from "@/lib/games";
 import { inviteToLobby } from "@/lib/lobbies";
-import { playstyleLabels } from "@/lib/recommendation";
+import { playstyleLabelKeys } from "@/data/profile-options";
 import {
   OPEN_BOUNDS,
   boundsFromTierRange,
@@ -26,6 +27,7 @@ import { useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
 import { lobbyErrorText } from "@/lib/lobbies";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import type { PersonalityTag } from "@/data/player-profiles";
 
 type SortKey = "match" | "reputation" | "rank";
 
@@ -41,9 +43,14 @@ const sortOptions: {
 interface RealInvitePlayersModalProps {
   team: LfgTeam;
   game: GameInfo;
-  /** Everyone already involved: the roster, applicants, and people already invited. */
+  /** Everyone already involved and not invitable: the roster and applicants. */
   excludeIds: string[];
-  /** Open slots with no invitation out yet. */
+  /**
+   * Players with an invitation out already. Still listed, with the button
+   * locked on "Invited", so the leader sees who they asked.
+   */
+  invitedIds?: string[];
+  /** Invitations still allowed: two per open slot, minus those already out. */
   invitesLeft: number;
   /** Called after an invitation went out, so the page can show it. */
   onInvited: (username: string) => void;
@@ -60,6 +67,7 @@ export default function RealInvitePlayersModal({
   team,
   game,
   excludeIds,
+  invitedIds = [],
   invitesLeft,
   onInvited,
   onClose,
@@ -71,7 +79,8 @@ export default function RealInvitePlayersModal({
   const [roles, setRoles] = useState<string[]>(team.lookingFor.map((role) => role.name));
   const [minReputation, setMinReputation] = useState(0);
   const [sort, setSort] = useState<SortKey>("match");
-  const [invited, setInvited] = useState<string[]>([]);
+  const [invited, setInvited] = useState<string[]>(invitedIds);
+  const [alreadyInvited] = useState(invitedIds.length);
   const [sending, setSending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [initialInvitesLeft] = useState(invitesLeft);
@@ -124,9 +133,15 @@ export default function RealInvitePlayersModal({
       team.memberOrdinals ?? [],
       team.rankRange ? boundsFromTierRange(tiers, team.rankRange) : OPEN_BOUNDS,
     );
+    // Same criteria as the join-request list: the lobby's own playstyle and
+    // wanted tags; the leader's playstyle only while the lobby has none.
     return rankCandidates(
       candidates,
-      { playstyle: leaderPlaystyle, wantedTags: [], rankOrdinal: leaderOrdinal },
+      {
+        playstyle: team.playstyle ?? team.leaderPlaystyle ?? leaderPlaystyle,
+        wantedTags: (team.wantedTags ?? []) as PersonalityTag[],
+        rankOrdinal: leaderOrdinal,
+      },
       bounds,
     );
   }, [candidates, game, team, tiers, leaderPlaystyle, leaderOrdinal]);
@@ -150,7 +165,7 @@ export default function RealInvitePlayersModal({
 
   // Counted from the number when the picker opened: the page refreshes behind
   // it after each invitation, and the prop would then drop a second time.
-  const slotsLeft = initialInvitesLeft - invited.length;
+  const slotsLeft = initialInvitesLeft - (invited.length - alreadyInvited);
 
   async function invite(candidate: InviteCandidate) {
     if (sending) return;
@@ -358,12 +373,13 @@ export default function RealInvitePlayersModal({
                         {candidate.reputation === null ? (
                           <span className="italic text-text-muted/70">No ratings yet</span>
                         ) : (
-                          <span className="text-star">
-                            ★ {candidate.reputation.toFixed(1)}
-                            <span className="text-text-muted"> ({candidate.reviewCount})</span>
+                          <RatingBadge value={candidate.reputation} raters={candidate.raterCount} />
+                        )}
+                        {candidate.playstyle && (
+                          <span>
+                            {t.profile[playstyleLabelKeys[candidate.playstyle - 1]]}
                           </span>
                         )}
-                        {candidate.playstyle && <span>{playstyleLabels[candidate.playstyle]}</span>}
                       </div>
                       {candidate.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-0.5">

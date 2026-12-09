@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import BackLink from "@/components/BackLink";
@@ -17,7 +17,6 @@ import type {
 import { roleIconFor } from "@/data/role-icons";
 import type { GameInfo } from "@/lib/games";
 import {
-  cancelInvite,
   closeLobby,
   leaveLobby,
   removeMember,
@@ -42,19 +41,25 @@ import { lobbyStatusLabel } from "@/lib/lobby-status";
 import { format } from "@/i18n/format";
 import { lobbyErrorText, type LobbyErrorCode } from "@/lib/lobbies";
 import type { Locale } from "@/i18n/config";
+import EndLobbyDialog from "./EndLobbyDialog";
+import ConfirmDialog from "./ConfirmDialog";
+import { WithdrawDialog } from "@/components/lfg/CancelRequestButton";
+import { INVITES_PER_OPEN_SLOT } from "@/lib/lobbies";
+import LobbyLookingFor from "@/components/lfg/LobbyLookingFor";
 
 /**
- * "Oct 6, 9:12 PM" / "6 Okt 21.12" in UTC+7, the same clock the create form
- * uses. The locale decides both the month's name and the 12/24-hour format,
- * so it has to be passed in rather than hardcoded to `en-US`.
+ * "Oct 6, 21:12" / "6 Okt 21.12" in UTC+7, the same 24-hour clock the create
+ * form uses. The locale decides the month's name, so it is passed in rather
+ * than hardcoded to `en-US`.
  */
 function when(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     timeZone: "Asia/Jakarta",
     month: "short",
     day: "numeric",
-    hour: "numeric",
+    hour: "2-digit",
     minute: "2-digit",
+    hourCycle: "h23",
   }).format(new Date(iso));
 }
 
@@ -64,8 +69,9 @@ function when(locale: Locale, iso: string): string {
  * this: recruiting (live in the database) is the screen's "Forming", started
  * is its "Live", an ended lobby is "Completed", a cancelled one "Closed".
  * Invitations are real: the leader picks players in `RealInvitePlayersModal`,
- * each pending one holds an open slot on the roster, and the invited player
- * answers here or from the bell. Once a lobby has ended, everyone who played
+ * up to two per open slot (an invite does not hold a slot: the first to
+ * accept gets it, and the rest lapse once the lobby is full), and the invited
+ * player answers here or from the bell. Once a lobby has ended, everyone who played
  * rates the others here (`submit_review`), or later from their match
  * history. Microphone state is left out: nothing records it. The chat on the
  * right is real (see RealLobbyChat).
@@ -90,6 +96,7 @@ export default function RealLobbyDetail({
     myInvite,
     ratingQueue,
     ratingsClosed,
+    minLobbyMinutes,
   } = data;
   const t = useT();
   const locale = useLocale();
@@ -111,6 +118,24 @@ export default function RealLobbyDetail({
     ratingQueue.map((person) => person.id),
   );
 
+  // The rating pop-up opens by itself the moment the lobby has ended (the page
+  // re-reads itself live, so members see it too), once per lobby and tab:
+  // skipping it doesn't bring it back on every refresh; "Rate teammates" on
+  // the banner still does.
+  const canRateNow = Boolean(team.completed) && ratingQueue.length > 0;
+  useEffect(() => {
+    if (!canRateNow) return;
+    const key = `rating-prompted:${team.id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      // Storage blocked: still offer it, it just may come back on refresh.
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opening a dialog in reaction to the lobby ending
+    setRating(true);
+  }, [canRateNow, team.id]);
+
   const state = team.viewerState;
   const isLeader = state === "leader";
   const closed = Boolean(team.closed);
@@ -118,8 +143,11 @@ export default function RealLobbyDetail({
   const started = Boolean(team.started);
   const over = closed || started;
   const isFull = people.length >= team.slotsTotal;
-  // A pending invitation holds a slot, so the leader can't send more than fit.
-  const invitesLeft = Math.max(team.slotsTotal - people.length - invites.length, 0);
+  // Invites don't hold slots (20261123000200_invites_no_slot.sql): up to two
+  // pending per open slot, so one player who never answers doesn't stall the
+  // lobby. The database enforces the same number.
+  const openSlots = Math.max(team.slotsTotal - people.length, 0);
+  const invitesLeft = Math.max(INVITES_PER_OPEN_SLOT * openSlots - invites.length, 0);
   const lobbiesHref = `/lfg/${team.game}`;
   // LobbyHeader's own display vocabulary, not the database's. The two differ
   // on purpose: a lobby the database calls `open` (recruiting) reads as
@@ -149,6 +177,7 @@ export default function RealLobbyDetail({
       : null,
     isLeader: person.id === team.leaderId,
     reputation: person.reputation,
+    raterCount: person.raterCount,
     profileSlug: person.username,
   });
   const members = people.map(asMember);
@@ -184,6 +213,7 @@ export default function RealLobbyDetail({
         ? { name: entry.roleName, icon: roleIconFor(team.game, entry.roleName) ?? "" }
         : null,
       reputation: entry.reputation,
+      raterCount: entry.raterCount,
       profileSlug: entry.username,
       message: entry.message ?? undefined,
       appliedAgo: when(locale, entry.createdAt),
@@ -222,8 +252,6 @@ export default function RealLobbyDetail({
     if (myInvite) run(() => respondToInvite(createClient(), myInvite.id, accept));
   };
 
-  const takeBackInvite = (inviteId: string) =>
-    run(() => cancelInvite(createClient(), inviteId));
 
   function start() {
     run(
@@ -344,6 +372,7 @@ export default function RealLobbyDetail({
           <RankRangeBadge range={team.rankRange} ranks={game.ranks} gameSlug={team.game} />
         }
         topAction={topAction}
+        lookingFor={<LobbyLookingFor team={team} />}
       />
 
       {closed && (
@@ -358,7 +387,9 @@ export default function RealLobbyDetail({
                       count: ratingQueue.length,
                     })
                   : ratingsClosed
-                    ? t.lobby.endedRatingsClosed
+                    ? format(t.lobby.endedRatingsClosed, {
+                        minutes: minLobbyMinutes,
+                      })
                     : t.lobby.endedPlain}
           </p>
           <div className="flex items-center gap-2">
@@ -460,43 +491,57 @@ export default function RealLobbyDetail({
         </div>
       )}
 
-      {confirming && (
-        <div className={`${banner} border-danger/40 bg-danger/10`}>
-          <p className="text-xs font-bold text-white">
-            {confirming === "remove"
-              ? format(t.lobby.removeFromLobby, {
-                  name: removeTarget?.name ?? t.lobby.thisPlayer,
-                })
-              : confirming === "close"
-                ? started
-                  ? t.lobby.endForEveryone
-                  : t.lobby.closeForEveryone
-                : state === "member"
-                  ? t.lobby.leaveConfirm
-                  : t.lobby.withdrawConfirm}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={confirmed}
-              className="flex h-9 items-center rounded-lg bg-danger px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-            >
-              {busy ? t.lobby.working : t.lobby.yes}
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setConfirming(null);
-                setRemoveTarget(null);
-              }}
-              className="flex h-9 items-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-muted transition-colors hover:text-white"
-            >
-              {t.common.cancel}
-            </button>
-          </div>
-        </div>
+      {confirming === "close" && (
+        <EndLobbyDialog
+          started={started}
+          startedAt={team.startedAt}
+          minLobbyMinutes={minLobbyMinutes}
+          busy={busy}
+          onConfirm={confirmed}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+
+      {/* Every confirmation is a pop-up, never a bar under the header. */}
+      {confirming === "leave" && state === "member" && (
+        <ConfirmDialog
+          title={t.lobby.leaveConfirm}
+          body={
+            started
+              ? t.lobby.leaveStartedBody
+              : t.lobby.leaveFormingBody
+          }
+          confirmLabel={t.lobby.leaveLobby}
+          cancelLabel={t.lobby.stay}
+          busy={busy}
+          onConfirm={confirmed}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+
+      {confirming === "leave" && state === "pending" && (
+        <WithdrawDialog
+          lobbyName={team.name}
+          busy={busy}
+          onConfirm={confirmed}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+
+      {confirming === "remove" && (
+        <ConfirmDialog
+          title={format(t.lobby.removeFromLobby, {
+            name: removeTarget?.name ?? t.lobby.thisPlayer,
+          })}
+          body={t.lobby.removeBody}
+          confirmLabel={t.lobby.remove}
+          busy={busy}
+          onConfirm={confirmed}
+          onClose={() => {
+            setConfirming(null);
+            setRemoveTarget(null);
+          }}
+        />
       )}
 
       {error && (
@@ -517,15 +562,11 @@ export default function RealLobbyDetail({
             canManage={isLeader && !closed}
             onRemove={(id) => {
               const member = members.find((entry) => entry.id === id);
-              setRemoveTarget({ id, name: member?.name ?? "this player" });
+              setRemoveTarget({ id, name: member?.name ?? t.lobby.thisPlayer });
               setConfirming("remove");
             }}
-            pendingInvites={invites.map((invite) => ({
-              id: invite.inviteId,
-              name: invite.username,
-              avatar: invite.avatar,
-            }))}
-            onCancelInvite={isLeader && !over ? takeBackInvite : undefined}
+            // Even with every invitation used up: the picker then says so,
+            // rather than an open slot that does nothing when tapped.
             onInvite={isLeader && !over ? () => setInviting(true) : undefined}
           />
 
@@ -589,12 +630,12 @@ export default function RealLobbyDetail({
           game={game}
           excludeIds={[
             ...people.map((person) => person.id),
-            ...invites.map((invite) => invite.id),
             ...applications
               .filter((entry) => entry.status === "pending")
               .map((entry) => entry.id),
           ]}
           invitesLeft={invitesLeft}
+          invitedIds={invites.map((invite) => invite.id)}
           onInvited={() => router.refresh()}
           onClose={() => setInviting(false)}
         />

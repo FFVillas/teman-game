@@ -6,6 +6,7 @@ import {
   Field,
   GenderField,
   LanguagesField,
+  MinorNotice,
   ScheduleFields,
   type Schedule,
 } from "@/components/profile/DossierFields";
@@ -22,8 +23,9 @@ export interface AboutYou {
  * Account-level profile details, asked during signup rather than left for
  * the edit form: an empty profile is the thing teammates can't judge, and a
  * player who fills none of this is invisible to the filters other people
- * search with. Everything stays optional — the step can be skipped, and
- * anything left blank renders as "Not set" rather than a guess.
+ * search with. The date of birth is required (under 18 needs a guardian, UU PDP) and this step
+ * can't be skipped; everything else stays optional, and anything left blank
+ * renders as "Not set" rather than a guess.
  *
  * The inputs themselves are the same components the edit form uses, so the
  * vocabulary and validation can't drift (see profile/DossierFields.tsx).
@@ -51,7 +53,7 @@ export default function AboutYouStep({
       </div>
 
       <div className="flex flex-col gap-5">
-        <Field label={t.fields.dateOfBirth}>
+        <Field label={t.fields.dateOfBirth} required>
           <DateOfBirthField
             parts={value.dobParts}
             onChange={(dobParts) => onChange({ dobParts })}
@@ -64,6 +66,7 @@ export default function AboutYouStep({
               {t.fields.dobPrivate}
             </p>
           )}
+          <MinorNotice parts={value.dobParts} />
         </Field>
 
         <Field label={t.fields.gender}>

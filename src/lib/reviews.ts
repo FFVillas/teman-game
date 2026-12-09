@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
 /**
  * Rating a teammate after a completed lobby, through `submit_review`
  * (20261116000200_reviews.sql). The database enforces every rule: the lobby
- * ended after at least 15 minutes, both people played in it, one rating per
+ * ended after at least the minimum (`app_setting.min_lobby_minutes`), both people played in it, one rating per
  * teammate, and a reason for 1–2 stars.
  */
 

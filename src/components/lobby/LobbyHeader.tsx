@@ -11,6 +11,7 @@ import LobbyActionsMenu from "./LobbyActionsMenu";
 import { useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { coverPosition } from "@/data/lfg-covers";
 
 /** The header works for mock lobbies and for ones from the database. */
 type HeaderStatus = LobbyStatus | "scheduled" | "closed";
@@ -76,6 +77,8 @@ interface LobbyHeaderProps {
   editHref?: string;
   /** Leader of a lobby with no voice link yet: where to add one. */
   addVoiceHref?: string;
+  /** Who the lobby is looking for (LobbyLookingFor), under the details row. */
+  lookingFor?: ReactNode;
 }
 
 /**
@@ -95,6 +98,7 @@ export default function LobbyHeader({
   topAction,
   editHref,
   addVoiceHref,
+  lookingFor,
 }: LobbyHeaderProps) {
   const t = useT();
   const mode = modeStyles[lobby.mode];
@@ -118,7 +122,8 @@ export default function LobbyHeader({
           fill
           sizes="400px"
           priority
-          className="object-cover object-top"
+          className="object-cover"
+          style={{ objectPosition: coverPosition(lobby.cover) }}
         />
         <div className="absolute inset-0 bg-gradient-to-r from-bg-card-alt via-bg-card-alt/55 to-transparent" />
       </div>
@@ -203,6 +208,8 @@ export default function LobbyHeader({
             </span>
           )}
         </div>
+
+        {lookingFor && <div className="pt-3">{lookingFor}</div>}
 
         {(canStart || lobby.discordUrl || addVoiceHref) && (
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">

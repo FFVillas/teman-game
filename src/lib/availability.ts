@@ -62,7 +62,7 @@ function formatDays(t: Dictionary, days: string[]): string {
 }
 
 /**
- * One readable line for the profile, e.g. "Weekdays · 8:00 PM – 12:00 AM WIB".
+ * One readable line for the profile, e.g. "Weekdays · 20:00 – 00:00 UTC+7".
  * Empty string when nothing is set, so the caller can show "Not set".
  */
 export function formatAvailability(

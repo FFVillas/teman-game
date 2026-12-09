@@ -1,5 +1,6 @@
 "use client";
 
+import RatingBadge from "@/components/RatingBadge";
 import { useState } from "react";
 import Link from "next/link";
 import type { PlayerProfile } from "@/data/player-profiles";
@@ -19,15 +20,7 @@ import { format } from "@/i18n/format";
 import { formatAvailability } from "@/lib/availability";
 import { formatAgo } from "@/lib/relative-time";
 import { genderLabel } from "./DossierFields";
-import type { Dictionary } from "@/i18n/dictionaries/en";
-
-const playstyleLabelKeys: (keyof Dictionary["profile"])[] = [
-  "veryCasual",
-  "casual",
-  "balanced",
-  "competitive",
-  "veryCompetitive",
-];
+import { playstyleLabelKeys } from "@/data/profile-options";
 
 /**
  * Type scale here deliberately matches the lobby and LFG screens — section
@@ -40,7 +33,8 @@ const sectionHeading =
 const fieldLabel =
   "text-[10px] font-bold uppercase tracking-wide text-text-muted";
 
-function StarRating({ score }: { score: number }) {
+/** The profile alone keeps a row of five stars, the empty ones dimmed. */
+function StarRow({ score }: { score: number }) {
   const fullStars = Math.floor(score);
   const hasHalfStar = score - fullStars >= 0.5;
 
@@ -53,13 +47,7 @@ function StarRating({ score }: { score: number }) {
           // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
           <img
             key={index}
-            src={
-              isFull
-                ? "/icons/player-star-full.svg"
-                : isHalf
-                  ? "/icons/player-star-half.svg"
-                  : "/icons/player-star-full.svg"
-            }
+            src={isHalf ? "/icons/player-star-half.svg" : "/icons/player-star-full.svg"}
             alt=""
             className={`h-3 w-3.5 ${isFull || isHalf ? "" : "opacity-20"}`}
           />
@@ -68,6 +56,7 @@ function StarRating({ score }: { score: number }) {
     </div>
   );
 }
+
 
 /**
  * Real profiles carry `gameSetups` (what the player saved per game). Mock
@@ -134,23 +123,6 @@ export default function PlayerProfileView({
   const hasReviews = profile.reviewCount > 0;
   // Only real profiles know how many different players rated them.
   const isNew = profile.raterCount !== undefined && isNewPlayer(profile.raterCount);
-  // The words for "rating" and "player" are placeholders rather than glued
-  // on, so a language that inflects them differently can move them.
-  const ratingWord =
-    profile.reviewCount === 1 ? t.profile.rating : t.profile.ratings;
-  const ratingsLabel =
-    profile.raterCount === undefined
-      ? format(t.profile.ratingsOnly, {
-          reviews: profile.reviewCount,
-          ratingWord,
-        })
-      : format(t.profile.ratingsFromPlayers, {
-          reviews: profile.reviewCount,
-          ratingWord,
-          raters: profile.raterCount,
-          playerWord:
-            profile.raterCount === 1 ? t.profile.player : t.profile.players,
-        });
   const newPlayerBadge = isNew && (
     <span
       title={format(t.profile.newPlayerTitle, { count: NEW_PLAYER_RATERS })}
@@ -199,10 +171,13 @@ export default function PlayerProfileView({
               </h1>
               {hasReviews ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <StarRating score={profile.ratingScore} />
-                  <span className="text-[11px] text-text-muted">
-                    {profile.ratingScore.toFixed(1)} · {ratingsLabel}
-                  </span>
+                  <StarRow score={profile.ratingScore} />
+                  <RatingBadge
+                    showStar={false}
+                    value={profile.ratingScore}
+                    raters={profile.raterCount ?? profile.reviewCount}
+                    className="text-sm"
+                  />
                   {newPlayerBadge}
                 </div>
               ) : (
@@ -333,10 +308,30 @@ export default function PlayerProfileView({
                 <div className="col-span-2 flex flex-col gap-1">
                   <span className={fieldLabel}>{t.profile.playstyle}</span>
                   {profile.playstyle ? (
-                    <span className="text-xs text-white">
-                      {profile.playstyle}/5 ·{" "}
-                      {t.profile[playstyleLabelKeys[profile.playstyle - 1]]}
-                    </span>
+                    // A five-segment bar, like a health bar, with the word
+                    // beside it so "3 of 5" still reads as "Balanced".
+                    <div
+                      className="flex items-center gap-2.5"
+                      role="img"
+                      aria-label={format(t.profile.playstyleOf, {
+                        value: profile.playstyle,
+                        label: t.profile[playstyleLabelKeys[profile.playstyle - 1]],
+                      })}
+                    >
+                      <div className="flex w-full max-w-[160px] gap-1">
+                        {[1, 2, 3, 4, 5].map((step) => (
+                          <span
+                            key={step}
+                            className={`h-2 flex-1 rounded-sm ${
+                              step <= (profile.playstyle ?? 0) ? "bg-brand" : "bg-white/10"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <span className="whitespace-nowrap text-xs text-white">
+                        {t.profile[playstyleLabelKeys[profile.playstyle - 1]]}
+                      </span>
+                    </div>
                   ) : (
                     <NotSetOrAdd isOwner={isOwner} href={editHref} />
                   )}
@@ -583,6 +578,7 @@ export default function PlayerProfileView({
               matches={recentMatches}
               slug={profile.slug}
               isOwner={isOwner}
+              owner={{ name: profile.username, avatar: profile.avatar }}
               compact
             />
           </div>

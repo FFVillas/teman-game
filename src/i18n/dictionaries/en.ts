@@ -179,7 +179,10 @@ export const en = {
     dobPrivate: "Only your age is shown to other players, never the date.",
     dobPartial: "Pick a day, month and year, or clear all three.",
     dobInvalid: "Enter a valid date.",
-    dobTooYoung: "You must be at least {min} years old.",
+    dobRequired: "Enter your date of birth.",
+    minorTitle: "You're under {age}: ask a parent or guardian first",
+    minorBody:
+      "Indonesian law (UU PDP No. 27/2022) needs a parent or guardian's consent before we process a child's personal data. By continuing, you confirm they have agreed to you using TemanGame.",
     day: "Day",
     month: "Month",
     year: "Year",
@@ -230,7 +233,8 @@ export const en = {
     stepPlaystyle: "Playstyle",
     stepConnect: "Accounts",
     stepCounter: "Step {current} of {total}",
-    skip: "Skip for now",
+    skip: "Skip and finish",
+    logOut: "Log out",
     continue: "Continue",
     finish: "Finish setup",
     saving: "Saving…",
@@ -253,7 +257,7 @@ export const en = {
 
     aboutTitle: "About you",
     aboutDescription:
-      "Teammates use this to judge whether you fit before they invite you. All of it is optional, and you can change it any time.",
+      "Teammates use this to judge whether you fit before they invite you. Only your date of birth is required; the rest is optional.",
     scheduleTitle: "When do you usually play?",
     scheduleHint:
       "Lobbies are short-lived, so overlapping hours matter more than anything else here.",
@@ -288,6 +292,7 @@ export const en = {
   lobbyErrors: {
     unknown: "Something went wrong. Try again.",
     not_signed_in: "Log in to continue.",
+    account_suspended: "Your account is suspended.",
     game_or_mode_invalid: "That game mode isn't available.",
     name_invalid: "Give your lobby a name of 3 to 40 characters.",
     capacity_invalid: "That group size isn't allowed for this mode.",
@@ -398,6 +403,12 @@ export const en = {
     cancelRequestSure: "Sure?",
     cancelRequestTitle: "Take back your request to join",
     cancelRequestFailed: "Couldn't cancel the request",
+    withdrawTitle: "Cancel your request?",
+    withdrawBody:
+      "The leader of {lobby} won't see it any more. You can ask to join again later while the lobby is recruiting.",
+    thisLobby: "this lobby",
+    cancelRequestAction: "Cancel request",
+    keepIt: "Keep it",
 
     yourLobby: "Your lobby",
     oneLiveLobby: "You can only be in one live lobby at a time",
@@ -432,7 +443,13 @@ export const en = {
     applyToJoin: "Apply To Join",
     sending: "Sending…",
     lobbyLeader: "Lobby Leader",
-    currentMembers: "Current Members",
+    plays: "Plays",
+    members: "Members",
+    aPlayer: "Player",
+    profileOf: "{name}'s profile",
+    leader: "Leader",
+    openSlotOne: "1 open slot",
+    openSlots: "{count} open slots",
     lobbyRequirements: "Lobby Requirements",
     answerNotice:
       "You'll get a notification when the leader accepts or declines your request.",
@@ -529,7 +546,7 @@ export const en = {
     endedRateMany:
       "This lobby has ended. Rate the {count} players you played with.",
     endedRatingsClosed:
-      "This lobby has ended. Ratings are closed: it ran less than 15 minutes.",
+      "This lobby has ended. Ratings are closed: it ran less than {minutes} minutes.",
     endedPlain: "This lobby has ended.",
     rateTeammates: "Rate teammates",
     backToLobbies: "Back to lobbies",
@@ -551,7 +568,23 @@ export const en = {
     thisPlayer: "this player",
     endForEveryone: "End this lobby for everyone?",
     closeForEveryone: "Close this lobby for everyone?",
+    endLobbyBody:
+      "It ends for everyone: the chat closes and the lobby moves to everyone's match history.",
+    closeLobbyBody:
+      "It closes for everyone and no longer accepts applications. Pending requests and invites are dropped.",
+    endAnyway: "End anyway",
+    keepPlaying: "Keep playing",
+    ratingsOpenAfter: "Ratings won't open until {minutes} minutes",
+    waitLonger: "Wait {minutes} so everyone can rate each other.",
+    moreMinutes: "{count} more min",
     leaveConfirm: "Leave this lobby?",
+    leaveStartedBody:
+      "The lobby has already started, so you can't rejoin unless the leader reopens recruiting. You can still rate your teammates once it ends.",
+    leaveFormingBody:
+      "You'll lose your place on the roster. You can ask to join again while it's recruiting.",
+    stay: "Stay",
+    removeBody:
+      "They leave the roster and are told they were removed. They can ask to join again.",
     withdrawConfirm: "Withdraw your application?",
     working: "Working…",
     yes: "Yes",
@@ -562,9 +595,12 @@ export const en = {
     sortMatch: "Recommended",
     sortReputation: "Highest rating",
     sortRank: "Closest rank",
-    invitationsLeftOne: "1 invitation left for your open slots.",
-    invitationsLeft: "{count} invitations left for your open slots.",
-    everySlotInvited: "Every open slot has an invitation out.",
+    invitationsLeftOne:
+      "You can send 1 more invitation. The first to accept gets the slot.",
+    invitationsLeft:
+      "You can send {count} more invitations. The first to accept gets the slot.",
+    everySlotInvited:
+      "You've sent as many invitations as this lobby can use right now.",
     searchPlayers: "Search players",
     bestFitFirst: "Players this lobby would accept, with the best fit for {name} first.",
     anyRating: "Any rating",
@@ -594,7 +630,8 @@ export const en = {
     reasonRequired:
       "Required for 1 or 2 stars. It doesn't change the score; moderators see it.",
     addTags: "Add tags",
-    reportInstead: "Report this player instead",
+    reportPlayerOf: "Report {name}",
+    reportThisPlayer: "Report this player",
     skip: "Skip",
     finish: "Finish",
     next: "Next",
@@ -702,7 +739,7 @@ export const en = {
   ratingErrors: {
     already_rated: "You've already rated this player for this lobby.",
     cannot_review:
-      "Ratings are only open for lobbies that ran at least 15 minutes, between players who played in them.",
+      "Ratings are only open for lobbies that ran long enough, between players who played in them.",
     needs_reason: "Pick a reason for a rating of 1 or 2 stars.",
     not_signed_in: "Log in to rate players.",
     unknown: "Couldn't save the rating. Try again.",
@@ -722,7 +759,9 @@ export const en = {
     rating: "rating",
     ratings: "ratings",
     player: "player",
+    ratedBy: "Rated by {count} {playerWord}",
     players: "players",
+    playstyleOf: "Playstyle {value} of 5: {label}",
     ratingsOnly: "{reviews} {ratingWord}",
     ratingsFromPlayers: "{reviews} {ratingWord} from {raters} {playerWord}",
     newPlayerTitle: "Rated by fewer than {count} different players",
@@ -794,6 +833,12 @@ export const en = {
     rateTeammates: "Rate teammates",
     backToMatchHistory: "Back to match history",
     backToProfile: "Back to profile",
+    matchHistoryTitle: "Match history",
+    completedLobbiesOf: "{count} completed {lobbyWord} · {username}",
+    lobbyWord: "lobby",
+    lobbiesWord: "lobbies",
+    ratingStillOpenOne: "1 rating still open",
+    ratingsStillOpen: "{count} ratings still open",
     backToLobbies: "Back to lobbies",
     reportSubmitted: "Report submitted",
     reportSent: "Report sent",
@@ -835,7 +880,7 @@ export const en = {
     avatarUploadFailed: "Couldn't upload your picture. Try again.",
     avatarUnusable: "Couldn't use that image.",
     dateOfBirth: "Date of birth",
-    ageOnlyShown: "Only your age is shown to other players.",
+    ageOnlyShown: "The date is never shown, only the age it works out to.",
     playHours: "Play hours",
     personalityTags: "Personality tags",
     addAGame: "Add a game",
@@ -852,7 +897,7 @@ export const en = {
       "Tap once to add a role, twice to make it a favourite (★), a third time to remove it.",
     gameRank: "{game} rank",
     ratingsClosedShort:
-      "Ratings are closed for this lobby: it ran less than 15 minutes.",
+      "Ratings are closed for this lobby: it ran less than {minutes} minutes.",
     onlyOwnerCanRate: "Only {username} can rate teammates from their own matches.",
     tapForFavourite: "Tap again to make it a favourite",
     saveChanges: "Save changes",

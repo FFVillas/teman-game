@@ -13,11 +13,14 @@ import BackLink from "@/components/BackLink";
 import { useRating } from "@/lib/use-rating";
 import { useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
+import { coverPosition } from "@/data/lfg-covers";
 
 interface MatchDetailViewProps {
   match: MatchRecord;
   slug: string;
   username: string;
+  /** The history owner's picture, for their own row on the roster. */
+  ownerAvatar?: string;
   /** Only the owner of the history can rate or report from here. */
   isOwner: boolean;
   /** A real match: ratings and reports are saved. Mock matches only pretend. */
@@ -28,6 +31,7 @@ export default function MatchDetailView({
   match,
   slug,
   username,
+  ownerAvatar = "",
   isOwner,
   live = false,
 }: MatchDetailViewProps) {
@@ -85,7 +89,8 @@ export default function MatchDetailView({
             fill
             sizes="400px"
             priority
-            className="object-cover object-top"
+            className="object-cover"
+            style={{ objectPosition: coverPosition(match.cover) }}
           />
           <div className="absolute inset-0 bg-gradient-to-r from-bg-card-alt via-bg-card-alt/55 to-transparent" />
         </div>
@@ -137,7 +142,9 @@ export default function MatchDetailView({
 
       {isOwner && !ratingsOpen && (
         <p className="rounded-xl border border-border-default bg-bg-card-alt px-4 py-3 text-xs text-text-muted">
-          {t.profile.ratingsClosedShort}
+          {format(t.profile.ratingsClosedShort, {
+            minutes: match.minLobbyMinutes ?? 15,
+          })}
         </p>
       )}
 
@@ -171,6 +178,32 @@ export default function MatchDetailView({
         </div>
 
         <ul className="flex flex-col gap-2">
+          {/* Whose history this is, first, so the roster shows everyone who
+              played and matches the count above. */}
+          <li className="flex items-center gap-3 rounded-xl border border-brand/30 bg-brand/[0.05] p-3">
+            <UserAvatar
+              src={ownerAvatar}
+              name={username}
+              className={`size-10 ${match.viewerWasLeader ? "border-2 border-brand" : ""}`}
+            />
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="truncate text-sm font-bold text-white">{username}</span>
+              {isOwner && (
+                <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/70">
+                  You
+                </span>
+              )}
+              {match.viewerWasLeader && (
+                // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
+                <img
+                  src="/icons/lfg-crown.svg"
+                  alt={t.profile.leader}
+                  title={t.profile.leader}
+                  className="size-4"
+                />
+              )}
+            </div>
+          </li>
           {match.teammates.map((teammate) => {
             const isReviewed = reviewed[teammate.id];
 
@@ -200,9 +233,13 @@ export default function MatchDetailView({
                       </span>
                     )}
                     {teammate.wasLeader && (
-                      <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand">
-                        {t.profile.leader}
-                      </span>
+                      // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
+                      <img
+                        src="/icons/lfg-crown.svg"
+                        alt={t.profile.leader}
+                        title={t.profile.leader}
+                        className="size-4"
+                      />
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-text-muted">

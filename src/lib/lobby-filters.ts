@@ -6,8 +6,17 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
  * and the server can rank it. Shared by the page and the search bar.
  */
 
-export const LOBBY_SORTS = ["recommended", "latest", "players", "open-slots"] as const;
+export const LOBBY_SORTS = ["latest", "recommended", "players", "open-slots"] as const;
 export type LobbySort = (typeof LOBBY_SORTS)[number];
+
+/**
+ * The LFG page opens on "Latest": a player picks "Recommended" to see the
+ * engine's order. The user study shows lobbies in random order and compares
+ * the picks with the algorithm's top 5 (Recall@5), so the list a participant
+ * lands on must not already be that order. `/api/lobbies/recommended` passes
+ * its own default ("recommended"), since that is what it exists to return.
+ */
+export const DEFAULT_LOBBY_SORT: LobbySort = "latest";
 
 /** "Fits my rank" in the rank filter, and its default. */
 export const FITS_MY_RANK = "me";
@@ -32,7 +41,10 @@ function single(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? "";
 }
 
-export function parseLobbyFilters(params: SearchParams): LobbyFilters {
+export function parseLobbyFilters(
+  params: SearchParams,
+  defaultSort: LobbySort = DEFAULT_LOBBY_SORT,
+): LobbyFilters {
   const sort = single(params.sort);
   return {
     query: single(params.q),
@@ -42,7 +54,7 @@ export function parseLobbyFilters(params: SearchParams): LobbyFilters {
     role: single(params.role),
     sort: (LOBBY_SORTS as readonly string[]).includes(sort)
       ? (sort as LobbySort)
-      : "recommended",
+      : defaultSort,
   };
 }
 
@@ -73,7 +85,7 @@ export function filtersToQuery(filters: LobbyFilters): string {
   if (filters.mode) params.set("mode", filters.mode);
   if (filters.rank !== FITS_MY_RANK) params.set("rank", filters.rank);
   if (filters.role) params.set("role", filters.role);
-  if (filters.sort !== "recommended") params.set("sort", filters.sort);
+  if (filters.sort !== DEFAULT_LOBBY_SORT) params.set("sort", filters.sort);
   const query = params.toString();
   return query ? `?${query}` : "";
 }

@@ -2,7 +2,15 @@
 
 import type { ReactNode } from "react";
 import FormDropdown from "@/components/FormDropdown";
-import { daysInMonth, joinDate, validateDateOfBirth, MINIMUM_AGE, type DateParts } from "@/lib/age";
+import {
+  ADULT_AGE,
+  daysInMonth,
+  isMinor,
+  joinDate,
+  MAXIMUM_AGE,
+  validateDateOfBirth,
+  type DateParts,
+} from "@/lib/age";
 import { formatTime, timeOptions } from "@/lib/availability";
 import {
   languageOptions,
@@ -82,14 +90,44 @@ export function weekdayLabel(t: Dictionary, code: string): string {
 export function Field({
   label,
   children,
+  required = false,
 }: {
   label: string;
   children: ReactNode;
+  /** Adds a "Required" marker after the label. */
+  required?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className={labelClass}>{label}</span>
+      <span className={labelClass}>
+        {label}
+        {required && <span className="ml-1.5 text-danger">*</span>}
+      </span>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Shown under the date of birth when it makes the player under 18. Sign-up is
+ * not refused: UU PDP No. 27/2022 counts them as a child, whose data needs a
+ * parent or guardian's consent, so they are told that before continuing.
+ */
+export function MinorNotice({ parts }: { parts: DateParts }) {
+  const t = useT();
+  const iso = joinDate(parts);
+  if (!iso || validateDateOfBirth(iso, t) || !isMinor(iso)) return null;
+  return (
+    <div
+      role="note"
+      className="flex flex-col gap-1 rounded-xl border border-warning/40 bg-warning/10 px-4 py-3"
+    >
+      <p className="text-xs font-bold text-warning">
+        {format(t.fields.minorTitle, { age: ADULT_AGE })}
+      </p>
+      <p className="text-xs leading-relaxed text-text-subtle">
+        {t.fields.minorBody}
+      </p>
     </div>
   );
 }
@@ -124,9 +162,9 @@ export function TimeSelect({
 }
 
 /**
- * Day / month / year dropdowns. Years start at the youngest allowed age, so
- * the list can't be scrolled into "too young" — and nobody has to click back
- * through decades in a calendar popup to reach their birth year. Day options
+ * Day / month / year dropdowns, newest year first, so nobody has to click back
+ * through decades in a calendar popup to reach their birth year. Every age is
+ * accepted; under 18 gets `MinorNotice`. Day options
  * follow the chosen month, so "31 February" can't be picked.
  */
 export function DateOfBirthField({
@@ -141,8 +179,8 @@ export function DateOfBirthField({
   const t = useT();
   const thisYear = new Date().getFullYear();
   const years = Array.from(
-    { length: 100 - MINIMUM_AGE },
-    (_, index) => thisYear - MINIMUM_AGE - index
+    { length: MAXIMUM_AGE + 1 },
+    (_, index) => thisYear - index
   );
 
   const maxDay =

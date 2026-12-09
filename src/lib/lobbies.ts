@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchMinLobbyMinutes } from "@/lib/app-settings";
 import type { LfgMode, LfgTeam } from "@/data/lfg-teams";
 import { coverSrc } from "@/data/lfg-covers";
 import { rankIconFor } from "@/data/rank-icons";
@@ -30,6 +31,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
  */
 const LOBBY_ERROR_CODES = [
   "not_signed_in",
+  "account_suspended",
   "game_or_mode_invalid",
   "name_invalid",
   "capacity_invalid",
@@ -247,12 +249,13 @@ interface LobbyRow {
   status: LobbyStatus;
   starts_at: string | null;
   ends_at: string | null;
+  started_at: string | null;
   min_rank_id: number | null;
   max_rank_id: number | null;
   cover: string | null;
   playstyle: number | null;
   lobby_required_role: { role_id: number }[];
-  lobby_tag: { tag_id: number }[];
+  lobby_tag: { tag_id: number; tag: { name: string } | null }[];
   leader: PersonRow | null;
   applications: ApplicationRow[];
 }
@@ -266,7 +269,15 @@ const PERSON =
  * ones reach only the applicant and the leader), each with the person's
  * profile and rank.
  */
-const LOBBY_SELECT = `id, leader_id, mode_id, name, description, region, languages, mic_required, tags, capacity, status, starts_at, ends_at, min_rank_id, max_rank_id, cover, playstyle, lobby_required_role(role_id), lobby_tag(tag_id), leader:profiles!lobbies_leader_id_fkey(${PERSON}), applications(applicant_id, status, decided_at, applicant:profiles!applications_applicant_id_fkey(${PERSON}))`;
+/**
+ * Pending invitations a leader may have out per open slot. An invite doesn't
+ * hold a slot, so a leader can ask more players than they need; the first to
+ * accept gets it. Same number as `invite_to_lobby`
+ * (20261123000200_invites_no_slot.sql).
+ */
+export const INVITES_PER_OPEN_SLOT = 2;
+
+const LOBBY_SELECT = `id, leader_id, mode_id, name, description, region, languages, mic_required, tags, capacity, status, starts_at, ends_at, started_at, min_rank_id, max_rank_id, cover, playstyle, lobby_required_role(role_id), lobby_tag(tag_id, tag(name)), leader:profiles!lobbies_leader_id_fkey(${PERSON}), applications(applicant_id, status, decided_at, applicant:profiles!applications_applicant_id_fkey(${PERSON}))`;
 
 /**
  * Ends lobbies whose leader forgot them. Runs once per server request however
@@ -323,8 +334,10 @@ function toTeam(row: LobbyRow, game: GameInfo, viewerId?: string | null): LfgTea
     leaderPlaystyle: row.leader?.playstyle ?? null,
     memberReputations: people.map((person) => Number(person.reputation_bayes)),
     wantedTagIds: row.lobby_tag.map((entry) => entry.tag_id),
+    wantedTags: row.lobby_tag.flatMap((entry) => (entry.tag ? [entry.tag.name] : [])),
     startsAt: row.starts_at,
     endsAt: row.ends_at,
+    startedAt: row.started_at,
     closed: row.status === "cancelled" || row.status === "completed",
     completed: row.status === "completed",
     started: row.status === "in_progress",
@@ -340,6 +353,7 @@ function toTeam(row: LobbyRow, game: GameInfo, viewerId?: string | null): LfgTea
       avatar: avatarUrl(person.avatar_path),
       rating: person.review_count > 0 ? Number(person.reputation_score) : null,
       isNew: isNewPlayer(person.rater_count),
+      raters: person.rater_count,
     })),
     leaderSuspended: Boolean(row.leader?.is_suspended),
     slotsFilled: people.length,
@@ -458,6 +472,26 @@ export async function fetchMyInvitingLobby(
       .filter((row) => row.status === "scheduled")
       .sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""))[0];
   return pick ? { id: pick.id, name: pick.name } : null;
+}
+
+/**
+ * Who already has a pending invitation to the lobby the player would invite
+ * friends to (`fetchMyInvitingLobby`), so every invite button for them can
+ * show "Invited" instead of offering a second one. RLS lets the leader read
+ * the invites they sent. Empty when they lead no such lobby.
+ */
+export async function fetchMyPendingInvitees(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<Set<string>> {
+  const lobby = await fetchMyInvitingLobby(supabase, userId);
+  if (!lobby) return new Set();
+  const { data } = await supabase
+    .from("lobby_invites")
+    .select("invitee_id")
+    .eq("lobby_id", lobby.id)
+    .eq("status", "pending");
+  return new Set(((data ?? []) as { invitee_id: string }[]).map((row) => row.invitee_id));
 }
 
 export async function inviteToLobby(
@@ -605,6 +639,8 @@ export interface LobbyPerson {
   roleName: string | null;
   /** Null until anyone has rated them. */
   reputation: number | null;
+  /** Different players who rated them. */
+  raterCount: number;
 }
 
 export interface LobbyApplicationView extends LobbyPerson {
@@ -645,8 +681,10 @@ export interface LobbyDetailData {
   myInvite: MyInvite | null;
   /** Teammates the viewer can still rate; only once the lobby has ended. */
   ratingQueue: LobbyPerson[];
-  /** The viewer played here, but ratings are closed: it ran under 15 minutes. */
+  /** The viewer played here, but ratings are closed: it ran under the minimum. */
   ratingsClosed: boolean;
+  /** Minutes a lobby must run before ratings open (`app_setting`). */
+  minLobbyMinutes: number;
 }
 
 /**
@@ -665,7 +703,7 @@ export async function fetchLobbyDetail(
 
   // The link is private: the database answers only for people in the lobby.
   const inLobby = team.viewerState === "leader" || team.viewerState === "member";
-  const [voice, applicationResult, inviteResult, matchResult] = await Promise.all([
+  const [voice, applicationResult, inviteResult, matchResult, minLobbyMinutes] = await Promise.all([
     viewerId && inLobby
       ? supabase.rpc("lobby_voice_link", { p_lobby_id: lobbyId })
       : Promise.resolve({ data: null }),
@@ -686,6 +724,7 @@ export async function fetchLobbyDetail(
     team.completed && viewerId
       ? supabase.rpc("player_matches", { p_user: viewerId })
       : Promise.resolve({ data: null }),
+    fetchMinLobbyMinutes(supabase),
   ]);
   const voiceUrl = (voice.data as string | null) ?? null;
   const applications = (applicationResult.data ?? []) as Array<{
@@ -732,7 +771,7 @@ export async function fetchLobbyDetail(
   const [{ data: profileRows }, { data: rankRows }, strengths, tagCatalog] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, username, avatar_path, reputation_score, review_count, playstyle, reputation_bayes")
+      .select("id, username, avatar_path, reputation_score, review_count, rater_count, playstyle, reputation_bayes")
       .in("id", userIds),
     supabase
       .from("user_game_mapping")
@@ -750,6 +789,7 @@ export async function fetchLobbyDetail(
         avatar_path: string | null;
         reputation_score: number | string;
         review_count: number;
+        rater_count: number;
         playstyle: number | null;
         reputation_bayes: number | string | null;
       }>
@@ -775,6 +815,7 @@ export async function fetchLobbyDetail(
       roleName: roleNameOf(roleId),
       reputation:
         profile && profile.review_count > 0 ? Number(profile.reputation_score) : null,
+      raterCount: profile?.rater_count ?? 0,
     };
   };
 
@@ -840,6 +881,7 @@ export async function fetchLobbyDetail(
     ratingQueue: rateableIds.map((id) => person(id, null)),
     ratingsClosed:
       rateableIds.length === 0 && teammates.some((row) => row.rated === false),
+    minLobbyMinutes,
   };
 }
 

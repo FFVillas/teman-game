@@ -1,3 +1,5 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
 // Fixed vocabularies for the profile edit form. Languages and days are
 // stored as plain codes/names in the database; the vocabulary lives here so
 // adding a language doesn't need a migration.
@@ -5,14 +7,26 @@
 export const MAX_LANGUAGES = 8;
 
 /**
+ * A 1–5 playstyle as the dictionary key for its word, so the sentence is
+ * composed where the reader's language is known. `playstyleLabels` in
+ * `lib/recommendation.ts` is the English-only version and is not for display.
+ */
+export const playstyleLabelKeys: (keyof Dictionary["profile"])[] = [
+  "veryCasual",
+  "casual",
+  "balanced",
+  "competitive",
+  "veryCompetitive",
+];
+
+/**
  * Personality tags a player can claim, shared by onboarding and the edit form
  * so the two can't disagree. A teammate raised this from 3 to 5 on purpose
  * ("change limit personality tags in profile").
  *
- * Worth knowing: there are only 5 tags, so a cap of 5 is no cap at all. The
- * matching score's T term is |A∩B|/|B| against the tags a lobby asks for, so
- * a player who claims every tag always gets T = 1. If that should be
- * prevented, lower this number — it is the only place to change.
+ * The cap matters since there are ten tags (20261124000000_more_tags.sql):
+ * with only five, a player could claim them all and score T = 1 everywhere.
+ * The database enforces the same limit (`check_user_tag_count`).
  */
 export const MAX_PERSONALITY_TAGS = 5;
 /**

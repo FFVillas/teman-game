@@ -60,7 +60,7 @@ Ini daftar periksa BAB 4. Semua angka diambil langsung dari proposal.
 | UAT | Task completion rate | **≥ 80%** | Sauro (2011) |
 | UAT | Skor SUS | **≥ 68**, dilaporkan dengan CI 95% | Lewis & Sauro (2018) |
 | UI/UX | 8 butir Golden Rules + 5 butir kepuasan | diuji terhadap netral 3, α = 0,05 | Shneiderman et al. (2016) |
-| Matching accuracy | Precision@5 | **≥ 0,6** | Aggarwal (2016) |
+| Matching accuracy | Recall@5 (pilih 3 dari 10) | **di atas 0,5** (peluang acak) | Aggarwal (2016) |
 
 ---
 
@@ -313,7 +313,7 @@ Diambil persis dari proposal:
 | **SUS** | 10 butir, versi Indonesia (Sharfina & Santoso, 2016) | rerata + CI 95%, target ≥ 68 |
 | **Kepuasan per fitur** | 5 butir Likert | one-sample t-test terhadap 3 |
 | **Eight Golden Rules** | 8 butir Likert | one-sample t-test terhadap 3 |
-| **Precision@5** | tandai 5 lobi teratas | rerata, target ≥ 0,6 |
+| **Recall@5** | pilih 3 dari 10 lobi acak | rerata, dibandingkan dengan 0,5 |
 
 **Saran kuat:** buat 5 butir kepuasan per fitur **mencerminkan lima konstruk
 kuesioner satu lawan satu**. Dengan begitu BAB 4 bisa menyandingkan "apa yang
@@ -337,20 +337,33 @@ pertama memakai paired t-test.
 
 ---
 
-## 6. Matching Accuracy (Precision@5)
+## 6. Matching Accuracy (Recall@5)
 
-Prosedurnya:
+Diganti dari Precision@5 pada 28 Nov 2026. Prosedurnya:
 
-1. Partisipan membuka `/lfg/<gim-nya>` dengan profil mereka sendiri
-2. Sistem menampilkan 5 lobi teratas
-3. Partisipan menandai tiap lobi **relevan / tidak relevan**
-4. `Precision@5 = jumlah relevan / 5`, dirata-ratakan ke semua partisipan
-5. Target **≥ 0,6** — minimal 3 dari 5 dinilai relevan
+1. Ambil **5 teratas algoritma** untuk partisipan itu: buka
+   `/api/lobbies/recommended?game=<slug>` saat login sebagai partisipan
+   (urutan Recommended, filter bawaan "Fits my rank").
+2. Tampilkan **10 lobi dalam urutan acak**: kelima lobi tadi ditambah 5 lain dari
+   daftar yang sama. Kesepuluhnya harus lobi yang memang bisa ia lamar, supaya
+   tidak ada yang tersisih karena rank.
+3. Partisipan **memilih 3** yang paling ingin ia masuki.
+4. `Recall@5 = (pilihan yang ada di 5 teratas) / 3`, dirata-ratakan ke semua
+   partisipan.
+5. **Pembanding: 0,5.** Itu nilai harapan kalau memilih acak, karena separuh dari
+   10 lobi adalah 5 teratas. Hasil di atas 0,5 berarti urutan algoritma searah
+   dengan pilihan partisipan.
+
+Halaman LFG sekarang terbuka dengan urutan **Latest**; urutan Recommended harus
+dipilih sendiri. Jadi yang dilihat partisipan tidak membocorkan urutan
+algoritma. Seed menyediakan **14 lobi per gim**, disusun supaya setiap rank cocok dengan
+minimal 10 di antaranya. Cek jumlahnya per partisipan lewat API di atas
+sebelum sesi.
 
 Dua hal yang menentukan hasilnya:
 
 - **Jalankan setelah perbaikan bobot 20 Nov 2026.** Bobotnya kini
-  0,40/0,28/0,32, bukan 0,40/0,30/0,30. Angka P@5 yang diambil sebelum itu
+  0,40/0,28/0,32, bukan 0,40/0,30/0,30. Angka yang diambil sebelum itu
   tidak sah dilaporkan.
 - **Profil partisipan harus lengkap** — playstyle dan 3–5 tag. Tanpa itu
   rumusnya tidak bisa menghitung apa pun. Gerbang onboarding sudah memaksanya,
@@ -373,18 +386,21 @@ Proposal menulis:
 > playstyle, dan tag."*
 
 Jadi ini bukan sesuatu yang perlu dibela — **sudah tertulis sebagai metode**.
-Dan memang tidak ada jalan lain: Precision@5 butuh minimal 5 lobi per gim untuk
-ditampilkan, sedangkan platform baru belum punya pengguna.
+Dan memang tidak ada jalan lain: Recall@5 butuh minimal 10 lobi per gim yang
+bisa dilamar, sedangkan platform baru belum punya pengguna.
 
 ### 7.2 Yang sudah ada di repo
 
 [`supabase/dev-seed/seed.sql`](../supabase/dev-seed/seed.sql) sudah membuat:
 
-- **51 pemain demo** (`demo_*`, `@demo.temangame.test`), 8–11 per gim, lengkap
-  dengan rank, playstyle, 3 tag personalitas, dan reputasi
-- **30 lobi terbuka** (5 per gim) plus 2 terjadwal. Kelimanya per gim sengaja
-  berbeda: sangat kasual, sangat kompetitif, seimbang **tanpa tag** (kasus
-  \|B\| = 0), rentang rank sempit, dan satu yang anggotanya berreputasi buruk
+- **165 pemain demo** (`demo_*`, `@demo.temangame.test`), 27 per gim plus
+  `demo_toxic` (dilaporkan di T6) dan dua pemain bebas, lengkap dengan rank,
+  playstyle, 3 tag personalitas, dan reputasi
+- **84 lobi terbuka** (14 per gim, tanpa lobi terjadwal), dari 14 pola yang sama
+  di tiap gim: playstyle 1–5, tag yang dicari termasuk **tanpa tag** (kasus
+  \|B\| = 0), rentang rank dari bebas sampai sempit, role yang dicari (gim
+  yang punya role), jumlah slot terisi, dan reputasi leader dari baru, baik,
+  sampai buruk. Tabel polanya ada di kepala `seed.sql`
 - **Reputasi dari baris rating sungguhan** — pemain demo saling menilai di lobi
   "Earlier demo match", lalu `recompute_reputation` menghitung R\* persis
   seperti pada data asli
