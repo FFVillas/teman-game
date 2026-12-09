@@ -6,6 +6,8 @@ import BackLink from "@/components/BackLink";
 import MatchHistoryList from "@/components/profile/MatchHistoryList";
 import { pendingReviews } from "@/data/match-history";
 import { loadMatches, loadProfile } from "@/lib/profile-loader";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 interface MatchesPageProps {
   params: Promise<{ username: string }>;
@@ -25,6 +27,7 @@ export async function generateMetadata({
 }
 
 export default async function MatchesPage({ params }: MatchesPageProps) {
+  const t = await getDictionary();
   const { username } = await params;
   const profile = await loadProfile(username);
   if (!profile) notFound();
@@ -42,7 +45,7 @@ export default async function MatchesPage({ params }: MatchesPageProps) {
       <main className="flex flex-1 flex-col">
         <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-4 px-6 py-10">
           <BackLink
-            label="Back to profile"
+            label={t.profile.backToProfile}
             href={isOwner ? "/profile/me" : `/profile/${profile.slug}`}
           />
 
@@ -50,18 +53,25 @@ export default async function MatchesPage({ params }: MatchesPageProps) {
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex flex-col gap-1">
                 <h1 className="text-xl font-extrabold tracking-tight text-white">
-                  Match history
+                  {t.profile.matchHistoryTitle}
                 </h1>
                 <p className="text-xs text-text-muted">
-                  {matches.length} completed{" "}
-                  {matches.length === 1 ? "lobby" : "lobbies"} ·{" "}
-                  {profile.username}
+                  {format(t.profile.completedLobbiesOf, {
+                    count: matches.length,
+                    lobbyWord:
+                      matches.length === 1
+                        ? t.profile.lobbyWord
+                        : t.profile.lobbiesWord,
+                    username: profile.username,
+                  })}
                 </p>
               </div>
 
               {isOwner && unrated > 0 && (
                 <span className="rounded-md bg-star/15 px-2.5 py-1 text-[11px] font-bold text-star">
-                  {unrated} rating{unrated === 1 ? "" : "s"} still open
+                  {unrated === 1
+                    ? t.profile.ratingStillOpenOne
+                    : format(t.profile.ratingsStillOpen, { count: unrated })}
                 </span>
               )}
             </div>

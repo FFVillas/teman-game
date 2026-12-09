@@ -23,10 +23,12 @@ import {
   StatusTabs,
   adminRowClass,
 } from "./AdminUi";
+import { useT } from "@/i18n/client";
 
 type Tab = AccountStatus | "all";
 
 export default function PlayerDirectory() {
+  const t = useT();
   const { players, reports, sanctions } = useAdminData();
   const [tab, setTab] = useState<Tab>("all");
   const [query, setQuery] = useState("");
@@ -113,7 +115,7 @@ export default function PlayerDirectory() {
                   </AdminBadge>
                   {restriction?.expiresAt && (
                     <span className="text-[11px] text-text-muted">
-                      ends {formatAgo(restriction.expiresAt)}
+                      ends {formatAgo(t, restriction.expiresAt)}
                     </span>
                   )}
                 </div>
@@ -135,7 +137,7 @@ export default function PlayerDirectory() {
               </td>
               <td className="px-4 py-3 text-text-muted">{sanctionCount}</td>
               <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                {formatAgo(player.lastActiveAt)}
+                {formatAgo(t, player.lastActiveAt)}
               </td>
             </tr>
           ))

@@ -1,4 +1,5 @@
 import { accountProblem } from "@/data/game-accounts";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * What a player enters for one game, in onboarding and on the edit form.
@@ -35,10 +36,11 @@ export const emptyGameProfile: GameProfile = {
 
 /** The first thing wrong with the account fields of one game, or null. */
 export function gameProfileProblem(
+  t: Dictionary,
   slug: string,
   profile: Pick<GameProfile, "username" | "accountId" | "zoneId">,
 ): string | null {
-  return accountProblem(slug, {
+  return accountProblem(t, slug, {
     ign: profile.username,
     id: profile.accountId,
     zone: profile.zoneId,

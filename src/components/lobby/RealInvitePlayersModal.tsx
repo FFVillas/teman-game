@@ -14,7 +14,7 @@ import {
 } from "@/lib/invite-candidates";
 import type { GameInfo } from "@/lib/games";
 import { inviteToLobby } from "@/lib/lobbies";
-import { playstyleLabels } from "@/lib/recommendation";
+import { playstyleLabelKeys } from "@/data/profile-options";
 import {
   OPEN_BOUNDS,
   boundsFromTierRange,
@@ -23,14 +23,21 @@ import {
   tiersOf,
 } from "@/lib/ranks";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import { lobbyErrorText } from "@/lib/lobbies";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { PersonalityTag } from "@/data/player-profiles";
 
 type SortKey = "match" | "reputation" | "rank";
 
-const sortOptions: { value: SortKey; label: string }[] = [
-  { value: "match", label: "Recommended" },
-  { value: "reputation", label: "Highest rating" },
-  { value: "rank", label: "Closest rank" },
+const sortOptions: {
+  value: SortKey;
+  labelKey: keyof Dictionary["lobby"];
+}[] = [
+  { value: "match", labelKey: "sortMatch" },
+  { value: "reputation", labelKey: "sortReputation" },
+  { value: "rank", labelKey: "sortRank" },
 ];
 
 interface RealInvitePlayersModalProps {
@@ -67,6 +74,7 @@ export default function RealInvitePlayersModal({
 }: RealInvitePlayersModalProps) {
   const [candidates, setCandidates] = useState<InviteCandidate[] | null>(null);
   const [leaderPlaystyle, setLeaderPlaystyle] = useState(3);
+  const t = useT();
   const [query, setQuery] = useState("");
   const [roles, setRoles] = useState<string[]>(team.lookingFor.map((role) => role.name));
   const [minReputation, setMinReputation] = useState(0);
@@ -166,7 +174,7 @@ export default function RealInvitePlayersModal({
     const failure = await inviteToLobby(createClient(), team.id, candidate.id);
     setSending(null);
     if (failure) {
-      setError(failure);
+      setError(lobbyErrorText(t, failure));
       return;
     }
     setInvited((prev) => [...prev, candidate.id]);
@@ -194,25 +202,29 @@ export default function RealInvitePlayersModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Invite players"
+        aria-label={t.lobby.invitePlayers}
         onClick={(event) => event.stopPropagation()}
         className="flex max-h-[92dvh] w-full max-w-[860px] flex-col overflow-hidden rounded-2xl border border-border-strong bg-bg-card-alt"
       >
         <div className="flex shrink-0 flex-col gap-4 border-b border-border-subtle p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="font-heading text-lg font-extrabold text-white">Invite players</h2>
+              <h2 className="font-heading text-lg font-extrabold text-white">
+                {t.lobby.invitePlayers}
+              </h2>
               <p className="text-xs text-text-muted">
-                Players this lobby would accept, with the best fit for {team.name} first.{" "}
-                {slotsLeft > 0
-                  ? `You can send ${slotsLeft} more invitation${slotsLeft === 1 ? "" : "s"}. The first to accept gets the slot.`
-                  : "You've sent as many invitations as this lobby can use right now."}
+                {format(t.lobby.bestFitFirst, { name: team.name })}{" "}
+                {slotsLeft === 1
+                  ? t.lobby.invitationsLeftOne
+                  : slotsLeft > 1
+                    ? format(t.lobby.invitationsLeft, { count: slotsLeft })
+                    : t.lobby.everySlotInvited}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t.common.close}
               className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-default transition-colors hover:border-border-strong"
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
@@ -225,12 +237,12 @@ export default function RealInvitePlayersModal({
               <label className="relative flex h-8 flex-1 items-center">
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                 <img src="/icons/lfg-search.svg" alt="" className="pointer-events-none absolute left-3 size-3.5" />
-                <span className="sr-only">Search players</span>
+                <span className="sr-only">{t.lobby.searchPlayers}</span>
                 <input
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search players"
+                  placeholder={t.lobby.searchPlayers}
                   className="h-full w-full rounded-lg border border-border-default bg-bg-page pl-8 pr-3 text-xs text-white placeholder:text-text-muted focus:border-brand/60 focus:outline-none"
                 />
               </label>
@@ -238,24 +250,26 @@ export default function RealInvitePlayersModal({
                 <select
                   value={String(minReputation)}
                   onChange={(event) => setMinReputation(Number(event.target.value))}
-                  aria-label="Minimum rating"
+                  aria-label={t.lobby.minimumRating}
                   className="h-8 flex-1 rounded-lg border border-border-default bg-bg-page px-3 text-xs text-white focus:border-brand/60 focus:outline-none sm:w-40 sm:flex-none"
                 >
                   {reputationFilterOptions.map((option) => (
                     <option key={option.value} value={String(option.value)}>
-                      {option.label}
+                      {option.rating
+                        ? format(t.lobby.ratingAndUp, { rating: option.rating })
+                        : t.lobby.anyRating}
                     </option>
                   ))}
                 </select>
                 <select
                   value={sort}
                   onChange={(event) => setSort(event.target.value as SortKey)}
-                  aria-label="Sort by"
+                  aria-label={t.lobby.sortByLabel}
                   className="h-8 flex-1 rounded-lg border border-border-default bg-bg-page px-3 text-xs text-white focus:border-brand/60 focus:outline-none sm:w-40 sm:flex-none"
                 >
                   {sortOptions.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.label}
+                      {t.lobby[option.labelKey]}
                     </option>
                   ))}
                 </select>
@@ -297,13 +311,15 @@ export default function RealInvitePlayersModal({
 
         <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-5 sm:p-6">
           {candidates === null && (
-            <li className="py-10 text-center text-xs text-text-muted">Finding players…</li>
+            <li className="py-10 text-center text-xs text-text-muted">
+              {t.lobby.findingPlayers}
+            </li>
           )}
           {candidates !== null && visible.length === 0 && (
             <li className="py-10 text-center text-xs text-text-muted">
               {ranked.length === 0
-                ? "Nobody else has set up this game yet, or nobody fits the lobby's rank."
-                : "Nobody matches these filters. Try fewer roles or a lower rating."}
+                ? t.lobby.nobodySetUpGame
+                : t.lobby.nobodyMatchesFilters}
             </li>
           )}
           {visible.map(({ candidate }, index) => {
@@ -337,7 +353,7 @@ export default function RealInvitePlayersModal({
                         </Link>
                         {sort === "match" && index === 0 && (
                           <span className="rounded bg-success/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success">
-                            Top pick
+                            {t.lobby.topPick}
                           </span>
                         )}
                       </div>
@@ -348,7 +364,7 @@ export default function RealInvitePlayersModal({
                             <img src={candidate.rankIcon} alt="" className="size-3" />
                           )}
                           <span className="font-bold text-white/90">
-                            {candidate.rank?.name ?? "Unranked"}
+                            {candidate.rank?.name ?? t.lobby.unranked}
                           </span>
                         </span>
                         {candidate.roleNames.length > 0 && (
@@ -359,7 +375,11 @@ export default function RealInvitePlayersModal({
                         ) : (
                           <RatingBadge value={candidate.reputation} raters={candidate.raterCount} />
                         )}
-                        {candidate.playstyle && <span>{playstyleLabels[candidate.playstyle]}</span>}
+                        {candidate.playstyle && (
+                          <span>
+                            {t.profile[playstyleLabelKeys[candidate.playstyle - 1]]}
+                          </span>
+                        )}
                       </div>
                       {candidate.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 pt-0.5">
@@ -390,12 +410,12 @@ export default function RealInvitePlayersModal({
                       <>
                         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                         <img src="/icons/action-accept.svg" alt="" className="size-3" />
-                        Invited
+                        {t.lobby.invited}
                       </>
                     ) : sending === candidate.id ? (
-                      "Sending…"
+                      t.lobby.sendingInvite
                     ) : (
-                      "Invite"
+                      t.lobby.invite
                     )}
                   </button>
                 </div>
@@ -408,8 +428,11 @@ export default function RealInvitePlayersModal({
             squeezed and its second line is cut off on a short screen. */}
         <p className="shrink-0 border-t border-border-subtle px-5 py-3 text-[11px] text-text-muted sm:px-6">
           {candidates === null
-            ? "Loading…"
-            : `${visible.length} of ${ranked.length} players shown`}
+            ? t.common.loading
+            : format(t.lobby.shownCount, {
+                shown: visible.length,
+                total: ranked.length,
+              })}
         </p>
       </div>
     </div>

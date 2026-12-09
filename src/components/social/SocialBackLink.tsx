@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import BackLink from "@/components/BackLink";
+import { useT } from "@/i18n/client";
 import { readOutsideSocial, SOCIAL_FALLBACK } from "@/lib/section-origin";
 
 /**
@@ -9,6 +10,7 @@ import { readOutsideSocial, SOCIAL_FALLBACK } from "@/lib/section-origin";
  * Resolved after mount because sessionStorage can't be read during SSR.
  */
 export default function SocialBackLink() {
+  const t = useT();
   const [href, setHref] = useState(SOCIAL_FALLBACK);
 
   useEffect(() => {
@@ -20,5 +22,5 @@ export default function SocialBackLink() {
   }, []);
 
   // Not history: Social has to leave the whole section, not step back through it.
-  return <BackLink label="Back" href={href} useHistory={false} />;
+  return <BackLink label={t.common.back} href={href} useHistory={false} />;
 }

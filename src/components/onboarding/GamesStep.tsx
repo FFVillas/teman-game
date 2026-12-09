@@ -2,6 +2,7 @@
 
 import { gameCoverFor } from "@/data/games";
 import type { GameInfo } from "@/lib/games";
+import { useT } from "@/i18n/client";
 
 interface GamesStepProps {
   catalog: GameInfo[];
@@ -11,20 +12,22 @@ interface GamesStepProps {
 }
 
 export default function GamesStep({ catalog, selected, onToggle }: GamesStepProps) {
+  const t = useT();
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold text-white">Which games do you play?</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t.onboarding.gamesTitle}
+        </h2>
         <p className="text-sm text-text-muted">
-          Pick as many as you want. This decides which lobbies show up first.
-          You can always change this later.
+          {t.onboarding.gamesDescription}
         </p>
       </div>
 
       {catalog.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border-strong p-4 text-center text-sm text-text-muted">
-          Games can&apos;t be loaded right now. You can skip this step and add
-          them later.
+          {t.onboarding.gamesUnavailable}
         </p>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -9,9 +9,15 @@ import {
   type Toast,
   type ToastTone,
 } from "@/contexts/NotificationContext";
-import { respondToApplication, respondToInvite } from "@/lib/lobbies";
+import {
+  lobbyErrorText,
+  respondToApplication,
+  respondToInvite,
+  type LobbyErrorCode,
+} from "@/lib/lobbies";
 import { answerFriendRequestFrom } from "@/lib/social";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
 
 // The icon circle is a solid colour per tone: green for done, blue for
 // information, red for something that went wrong. The card itself stays dark.
@@ -180,6 +186,7 @@ export default function ToastHost() {
   const { toasts, dismissToast, toast: showToast, resolve, markRead } =
     useNotifications();
   const { user } = useAuth();
+  const t = useT();
   const [busyId, setBusyId] = useState<string | null>(null);
 
   async function answer(toast: Toast, accept: boolean) {
@@ -188,17 +195,19 @@ export default function ToastHost() {
     setBusyId(toast.id);
 
     const supabase = createClient();
+    let code: LobbyErrorCode | null = null;
     let failure: string | null = null;
     if (action.kind === "lobby_invite" && action.refId) {
-      failure = await respondToInvite(supabase, action.refId, accept);
+      code = await respondToInvite(supabase, action.refId, accept);
     } else if (action.kind === "join_request" && action.refId) {
-      failure = await respondToApplication(supabase, action.refId, accept);
+      code = await respondToApplication(supabase, action.refId, accept);
     } else if (action.kind === "friend_request" && action.actorId) {
       const ok = await answerFriendRequestFrom(supabase, action.actorId, user.id, accept);
       failure = ok ? null : "That request is no longer there.";
     } else {
       failure = "Open it from your notifications instead.";
     }
+    if (code) failure = lobbyErrorText(t, code);
 
     setBusyId(null);
     dismissToast(toast.id);

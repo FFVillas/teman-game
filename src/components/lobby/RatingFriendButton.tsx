@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { createClient } from "@/lib/supabase/client";
 import { sendFriendRequest } from "@/lib/social";
+import { useT } from "@/i18n/client";
 
 type Relation = "loading" | "none" | "sent" | "other";
 
@@ -22,6 +23,7 @@ export default function RatingFriendButton({
   targetId: string;
   className: string;
 }) {
+  const t = useT();
   const { user } = useAuth();
   const { toast, notifyPlayer } = useNotifications();
   const [relation, setRelation] = useState<Relation>("loading");
@@ -56,8 +58,8 @@ export default function RatingFriendButton({
     if (!ok) {
       toast({
         tone: "danger",
-        title: "Couldn't send that request",
-        body: "You may have blocked each other. Try again later.",
+        title: t.profile.requestFailed,
+        body: t.profile.maybeBlocked,
       });
       return;
     }
@@ -75,8 +77,8 @@ export default function RatingFriendButton({
       type="button"
       onClick={add}
       disabled={busy || sent}
-      aria-label={sent ? "Friend request sent" : "Add friend"}
-      title={sent ? "Friend request sent" : "Add friend"}
+      aria-label={sent ? t.profile.requestSent : t.profile.addFriend}
+      title={sent ? t.profile.requestSent : t.profile.addFriend}
       className={`${className} ${sent ? "border-success/50" : "hover:border-brand"}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}

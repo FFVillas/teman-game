@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { LobbyMessage } from "@/data/lfg-lobby";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
+import { useT } from "@/i18n/client";
 
 interface LobbyChatProps {
   messages: LobbyMessage[];
@@ -29,13 +30,14 @@ export default function LobbyChat({
   messages,
   currentUserId,
   disabled = false,
-  disabledLabel = "This lobby has ended",
+  disabledLabel,
   onSend,
   variant = "panel",
   expandHref,
   closed = false,
 }: LobbyChatProps) {
   const expanded = variant !== "panel";
+  const t = useT();
   const [draft, setDraft] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -69,17 +71,17 @@ export default function LobbyChat({
       {!expanded && (
         <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-5 py-3.5">
           <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-            Lobby chat
+            {t.lobby.chatTitle}
           </h2>
           <div className="flex shrink-0 items-center gap-3">
             <span className="hidden text-[10px] text-text-muted sm:inline">
-              Visible to members only
+              {t.lobby.membersOnly}
             </span>
             {expandHref && !closed && (
               <Link
                 href={expandHref}
-                aria-label="Open the lobby chat page"
-                title="Open chat"
+                aria-label={t.lobby.openChatPage}
+                title={t.lobby.openChat}
                 className="flex size-8 items-center justify-center rounded-lg border border-border-default transition-colors hover:border-border-strong hover:bg-white/5"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
@@ -92,10 +94,11 @@ export default function LobbyChat({
 
       {closed ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center">
-          <p className="text-xs font-bold text-white">Chat closed</p>
+          <p className="text-xs font-bold text-white">
+            {t.lobby.chatClosedTitle}
+          </p>
           <p className="max-w-[260px] text-[11px] leading-relaxed text-text-muted">
-            Lobby chats only last as long as the lobby. This one ended, so its
-            messages are no longer shown.
+            {t.lobby.chatClosedBody}
           </p>
         </div>
       ) : (
@@ -191,9 +194,11 @@ export default function LobbyChat({
               onChange={(event) => setDraft(event.target.value)}
               disabled={disabled}
               placeholder={
-                disabled ? disabledLabel : "Message your lobby..."
+                disabled
+                  ? (disabledLabel ?? t.lobby.chatEndedLabel)
+                  : t.lobby.chatPlaceholder
               }
-              aria-label="Message your lobby"
+              aria-label={t.lobby.chatAriaLabel}
               className="h-10 flex-1 rounded-lg border border-border-strong bg-bg-page px-3 text-xs text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand disabled:opacity-50"
             />
             <button
@@ -201,7 +206,7 @@ export default function LobbyChat({
               disabled={disabled || !draft.trim()}
               className="flex h-10 items-center justify-center rounded-lg bg-brand px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Send
+              {t.lobby.send}
             </button>
           </form>
         </>

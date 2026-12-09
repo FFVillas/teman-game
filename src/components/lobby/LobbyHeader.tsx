@@ -6,8 +6,11 @@ import Link from "next/link";
 import type { LobbyStatus, LobbyViewerRole } from "@/data/lfg-lobby";
 import type { LfgRank } from "@/data/lfg-ranks";
 import type { LfgMode } from "@/data/lfg-teams";
-import { modeStyles } from "@/components/lfg/LfgTeamCard";
+import { modeStyles } from "@/data/mode-badges";
 import LobbyActionsMenu from "./LobbyActionsMenu";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { coverPosition } from "@/data/lfg-covers";
 
 /** The header works for mock lobbies and for ones from the database. */
@@ -31,15 +34,27 @@ export interface LobbyHeaderLobby {
   rank?: LfgRank;
 }
 
-const statusStyles: Record<HeaderStatus, { label: string; className: string }> = {
+const statusStyles: Record<
+  HeaderStatus,
+  { labelKey: keyof Dictionary["lobby"]; className: string }
+> = {
   forming: {
-    label: "Forming",
+    labelKey: "statusForming",
     className: "border-border-strong text-text-subtle",
   },
-  live: { label: "Live", className: "border-success text-success" },
-  completed: { label: "Completed", className: "border-border-strong text-text-muted" },
-  scheduled: { label: "Scheduled", className: "border-border-strong text-text-subtle" },
-  closed: { label: "Closed", className: "border-border-strong text-text-muted" },
+  live: { labelKey: "statusLive", className: "border-success text-success" },
+  completed: {
+    labelKey: "statusCompleted",
+    className: "border-border-strong text-text-muted",
+  },
+  scheduled: {
+    labelKey: "statusScheduled",
+    className: "border-border-strong text-text-subtle",
+  },
+  closed: {
+    labelKey: "statusClosed",
+    className: "border-border-strong text-text-muted",
+  },
 };
 
 interface LobbyHeaderProps {
@@ -85,6 +100,7 @@ export default function LobbyHeader({
   addVoiceHref,
   lookingFor,
 }: LobbyHeaderProps) {
+  const t = useT();
   const mode = modeStyles[lobby.mode];
   const statusStyle = statusStyles[status];
   const isLeader = role === "leader";
@@ -118,7 +134,7 @@ export default function LobbyHeader({
             <span
               className={`inline-flex items-center rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-wide ${mode.className}`}
             >
-              {lobby.modeLabel ?? mode.label}
+              {lobby.modeLabel ?? t.lfg[mode.labelKey]}
             </span>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[9px] font-semibold uppercase tracking-wide ${statusStyle.className}`}
@@ -126,7 +142,7 @@ export default function LobbyHeader({
               {status === "live" && (
                 <span className="size-1.5 rounded-full bg-success" />
               )}
-              {statusStyle.label}
+              {t.lobby[statusStyle.labelKey]}
             </span>
             {lobby.scheduledFor && (
               <span className="text-[11px] text-text-muted">
@@ -141,7 +157,9 @@ export default function LobbyHeader({
                 editHref={editHref}
                 onReopen={status === "live" ? onReopen : undefined}
                 onEnd={isOver ? undefined : onEnd}
-                endLabel={status === "live" ? "End lobby" : "Close lobby"}
+                endLabel={
+                  status === "live" ? t.lobby.endLobby : t.lobby.closeLobby
+                }
               />
             ) : role === "member" && !isOver && onLeave ? (
               <LobbyActionsMenu onLeave={onLeave} />
@@ -178,7 +196,7 @@ export default function LobbyHeader({
                 {/* eslint-disable-next-line @next/next/no-img-element -- static badge icon, no benefit from next/image optimization */}
                 <img src={lobby.rank.icon} alt="" className="size-3" />
                 <span className={`font-bold ${lobby.rank.colorClass}`}>
-                  {lobby.rank.name} and up
+                  {format(t.lobby.rankAndUp, { rank: lobby.rank.name })}
                 </span>
               </span>
             ))}
@@ -186,7 +204,7 @@ export default function LobbyHeader({
             <span className="flex items-center gap-1.5 text-success">
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lfg-mic.svg" alt="" className="h-2.5 w-2" />
-              Mic required
+              {t.lobby.micRequired}
             </span>
           )}
         </div>
@@ -203,7 +221,7 @@ export default function LobbyHeader({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                 <img src="/icons/lfg-play.svg" alt="" className="size-3" />
-                Start lobby
+                {t.lobby.startLobby}
               </button>
             )}
 
@@ -216,7 +234,7 @@ export default function LobbyHeader({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                 <img src="/icons/social-discord.svg" alt="" className="h-3 w-4" />
-                Join voice
+                {t.lobby.joinVoice}
               </a>
             )}
 
@@ -227,7 +245,7 @@ export default function LobbyHeader({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                 <img src="/icons/social-discord.svg" alt="" className="h-3 w-4" />
-                Add voice link
+                {t.lobby.addVoiceLink}
               </Link>
             )}
           </div>

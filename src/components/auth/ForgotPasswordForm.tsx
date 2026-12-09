@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import AuthField from "./AuthField";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
+import { formatNodes } from "@/i18n/nodes";
 
 /**
  * Step one of a password reset: Supabase emails a link to /reset-password.
@@ -11,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
  * form can't be used to find out who is registered.
  */
 export default function ForgotPasswordForm() {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -20,7 +23,7 @@ export default function ForgotPasswordForm() {
     event.preventDefault();
     const address = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(address)) {
-      setError("Enter the email address you signed up with.");
+      setError(t.auth.forgot.emailHint);
       return;
     }
     setError(null);
@@ -31,7 +34,7 @@ export default function ForgotPasswordForm() {
     setSending(false);
     // Too many requests is the one failure worth telling apart.
     if (failure && failure.status === 429) {
-      setError("Too many requests. Wait a minute, then try again.");
+      setError(t.auth.forgot.tooManyRequests);
       return;
     }
     setSent(true);
@@ -41,15 +44,17 @@ export default function ForgotPasswordForm() {
     return (
       <div className="flex flex-col gap-4">
         <p className="rounded-lg border border-border-strong bg-white/[0.03] px-4 py-3 text-sm text-text-subtle">
-          If an account uses <span className="font-semibold text-white">{email.trim()}</span>,
-          a link to choose a new password is on its way. Check your inbox and spam folder;
-          the link works once.
+          {formatNodes(t.auth.forgot.sentNotice, {
+            email: (
+              <span className="font-semibold text-white">{email.trim()}</span>
+            ),
+          })}
         </p>
         <Link
           href="/login"
           className="flex h-11 items-center justify-center rounded-lg border border-border-strong text-sm font-semibold text-text-subtle transition-colors hover:text-white"
         >
-          Back to log in
+          {t.auth.forgot.backToLogin}
         </Link>
       </div>
     );
@@ -58,11 +63,11 @@ export default function ForgotPasswordForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
       <AuthField
-        label="Email"
+        label={t.auth.email}
         type="email"
         value={email}
         onChange={setEmail}
-        placeholder="you@example.com"
+        placeholder={t.auth.emailPlaceholder}
         autoComplete="email"
         error={error ?? undefined}
       />
@@ -71,12 +76,12 @@ export default function ForgotPasswordForm() {
         disabled={sending}
         className="mt-1 flex h-11 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {sending ? "Sending…" : "Send reset link"}
+        {sending ? t.auth.forgot.submitting : t.auth.forgot.submit}
       </button>
       <p className="text-center text-[13px] text-text-muted">
-        Remembered it?{" "}
+        {t.auth.forgot.remembered}{" "}
         <Link href="/login" className="font-semibold text-brand hover:opacity-80">
-          Log in
+          {t.nav.logIn}
         </Link>
       </p>
     </form>

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { unsupportedReason, usePush } from "@/lib/push";
+import { useT } from "@/i18n/client";
 
 /**
  * The body of the "Notifications" card in Settings: push on this device.
@@ -9,6 +10,7 @@ import { unsupportedReason, usePush } from "@/lib/push";
  * so the wording says "this device" throughout.
  */
 export default function PushSettingsCard() {
+  const t = useT();
   const { state, busy, error, turnOn, turnOff } = usePush(createClient);
 
   return (
@@ -17,7 +19,7 @@ export default function PushSettingsCard() {
         <>
           <p className="flex items-center gap-2 text-xs text-success">
             <span className="size-1.5 rounded-full bg-success" />
-            On for this device
+            {t.push.onForThisDevice}
           </p>
           <button
             type="button"
@@ -25,7 +27,7 @@ export default function PushSettingsCard() {
             onClick={turnOff}
             className="flex h-10 items-center justify-center rounded-lg border border-border-strong text-xs font-semibold text-text-subtle transition-colors hover:text-white disabled:opacity-60"
           >
-            {busy ? "Turning off…" : "Turn off on this device"}
+            {busy ? t.push.turningOff : t.push.turnOffForDevice}
           </button>
         </>
       )}
@@ -37,22 +39,19 @@ export default function PushSettingsCard() {
           onClick={turnOn}
           className="flex h-10 items-center justify-center rounded-lg bg-brand text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {busy ? "Turning on…" : "Turn on for this device"}
+          {busy ? t.push.turningOn : t.push.turnOnForDevice}
         </button>
       )}
 
       {state === "denied" && (
         <p className="text-[11px] leading-relaxed text-text-muted">
-          Notifications are blocked for TemanGame in this browser. Allow them in
-          the site settings (the icon left of the address), then reload.
+          {t.push.blocked}
         </p>
       )}
 
       {state === "needs-install" && (
         <p className="text-[11px] leading-relaxed text-text-muted">
-          On iPhone and iPad, notifications work in the installed app. Add
-          TemanGame to your home screen (see App above), open it from there,
-          and turn them on here.
+          {t.push.needsInstall}
         </p>
       )}
 
@@ -60,16 +59,16 @@ export default function PushSettingsCard() {
         <p className="text-[11px] leading-relaxed text-text-muted">
           {
             {
-              dev: "Notifications only work on the deployed site, not in npm run dev.",
-              insecure: "Notifications need a secure (https) address. Open TemanGame from its usual web address.",
-              config: "Notifications aren't set up on this server yet (Firebase settings missing).",
-              browser: "This browser can't receive notifications from TemanGame. Try Chrome or Edge, or the installed app on your phone.",
+              dev: t.push.devOnly,
+              insecure: t.push.httpsNeeded,
+              config: t.push.notConfigured,
+              browser: t.push.unsupportedBrowser,
             }[unsupportedReason()]
           }
         </p>
       )}
 
-      {error && <p className="text-[11px] text-danger">{error}</p>}
+      {error && <p className="text-[11px] text-danger">{t.push[error]}</p>}
     </div>
   );
 }

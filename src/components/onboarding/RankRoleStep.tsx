@@ -4,6 +4,7 @@ import { useState } from "react";
 import GameDetailsFields from "@/components/profile/GameDetailsFields";
 import { emptyGameProfile, type GameProfile } from "@/lib/game-profile";
 import type { GameInfo } from "@/lib/games";
+import { useT } from "@/i18n/client";
 
 // Kept here so existing imports of these keep working.
 export { emptyGameProfile };
@@ -55,6 +56,7 @@ export default function RankRoleStep({
   details,
   onUpdate,
 }: RankRoleStepProps) {
+  const t = useT();
   const [activeGame, setActiveGame] = useState(selectedGames[0]);
   const slug = selectedGames.includes(activeGame) ? activeGame : selectedGames[0];
   const game = catalog.find((g) => g.slug === slug);
@@ -63,10 +65,11 @@ export default function RankRoleStep({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold text-white">Rank and role</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t.onboarding.rankTitle}
+        </h2>
         <p className="text-sm text-text-muted">
-          Helps lobbies find you for the right role, and keeps matches close
-          in skill.
+          {t.onboarding.rankDescription}
         </p>
       </div>
 

@@ -9,8 +9,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { createClient } from "@/lib/supabase/client";
 import { fetchBlocked, unblockUser, type BlockedRow } from "@/lib/social";
+import { useT } from "@/i18n/client";
 
 export default function SocialBlockedPanel() {
+  const t = useT();
   const { user, isReady } = useAuth();
   const { toast } = useNotifications();
   const [blocked, setBlocked] = useState<BlockedRow[]>([]);
@@ -38,8 +40,8 @@ export default function SocialBlockedPanel() {
     if (!ok) {
       toast({
         tone: "danger",
-        title: "Couldn't unblock that player",
-        body: "Try again in a moment.",
+        title: t.social.unblockFailed,
+        body: t.social.tryAgainMoment,
       });
       return;
     }
@@ -52,7 +54,7 @@ export default function SocialBlockedPanel() {
       <div className="flex items-center gap-2 border-b border-border-default px-6 py-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
         <img src="/icons/social-blocked.svg" alt="" className="h-auto w-4 opacity-70" />
-        <span className="text-sm font-bold text-white">Blocked</span>
+        <span className="text-sm font-bold text-white">{t.social.blocked}</span>
       </div>
 
       <div className="px-6 pb-2 pt-4">
@@ -67,8 +69,8 @@ export default function SocialBlockedPanel() {
           <EmptyState
             fill
             icon="/icons/social-blocked.svg"
-            title="No blocked players"
-            description="Players you block will show up here."
+            title={t.social.noBlockedPlayers}
+            description={t.social.noBlockedHint}
           />
         ) : (
           blocked.map((row) => (
@@ -92,7 +94,7 @@ export default function SocialBlockedPanel() {
                 onClick={() => handleUnblock(row)}
                 className="flex h-8 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-semibold text-text-muted transition-colors hover:border-brand/60 hover:text-white"
               >
-                Unblock
+                {t.social.unblock}
               </button>
             </div>
           ))

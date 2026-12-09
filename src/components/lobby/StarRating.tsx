@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/i18n/client";
 
 interface StarRatingProps {
   value: number;
@@ -12,13 +13,14 @@ interface StarRatingProps {
  * the compatibility score — see docs/thesis-spec.md.
  */
 export default function StarRating({ value, onChange }: StarRatingProps) {
+  const t = useT();
   const [hovered, setHovered] = useState(0);
   const shown = hovered || value;
 
   return (
     <div
       role="radiogroup"
-      aria-label="Rate the player"
+      aria-label={t.lobby.ratePlayer}
       className="flex items-center gap-2"
       onMouseLeave={() => setHovered(0)}
     >

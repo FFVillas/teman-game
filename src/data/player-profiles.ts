@@ -2,6 +2,7 @@ import type { LfgRank } from "./lfg-ranks";
 import type { LfgRole } from "./lfg-roles";
 import type { PlayerGameSetup } from "@/lib/games";
 import type { SanctionEntry } from "@/lib/reputation";
+import type { Availability } from "@/lib/availability";
 
 // Canonical self-declared personality tags — the vocabulary the matchmaking
 // engine's Attribute Matching Ratio (Persamaan 3.4) actually compares against.
@@ -70,9 +71,15 @@ export interface PlayerProfile {
   playstyle?: number;
   dossier: {
     age: number;
+    /** The stored value ("Male"), not a label — `genderLabel` words it. */
     gender: string;
     languages: string;
-    availability: string;
+    /**
+     * The schedule as stored, not a sentence: the row is read on the server,
+     * where the reader's language is unknown, so `formatAvailability` builds
+     * the line in the component that draws it. Null when nothing is set.
+     */
+    availability: Availability | null;
   };
   connections: ConnectedAccount[];
   /**

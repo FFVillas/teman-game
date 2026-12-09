@@ -1,5 +1,8 @@
+"use client";
+
 import type { LfgTeam } from "@/data/lfg-teams";
-import { playstyleLabels } from "@/lib/recommendation";
+import { playstyleLabelKeys } from "@/data/profile-options";
+import { useT } from "@/i18n/client";
 
 /**
  * Who the lobby is looking for, in the leader's own words: how it plays (Pb,
@@ -17,8 +20,9 @@ export default function LobbyLookingFor({
   team: Pick<LfgTeam, "playstyle" | "leaderPlaystyle" | "wantedTags">;
   className?: string;
 }) {
+  const t = useT();
   const playstyle = team.playstyle ?? team.leaderPlaystyle ?? null;
-  const plays = playstyle ? playstyleLabels[playstyle] : null;
+  const plays = playstyle ? t.profile[playstyleLabelKeys[playstyle - 1]] : null;
   const tags = team.wantedTags ?? [];
   if (!plays && tags.length === 0) return null;
 
@@ -26,7 +30,7 @@ export default function LobbyLookingFor({
     <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] ${className}`}>
       {plays && (
         <span className="flex items-center gap-1.5 text-text-muted">
-          Plays
+          {t.lfg.plays}
           <span className="font-bold text-white">{plays}</span>
         </span>
       )}

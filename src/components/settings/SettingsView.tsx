@@ -12,6 +12,9 @@ import { controlClass, labelClass } from "@/components/profile/DossierFields";
 import InstallAppCard from "@/components/InstallAppCard";
 import PushSettingsCard from "@/components/PushSettingsCard";
 import DeleteAccountSection from "./DeleteAccountSection";
+import { useT } from "@/i18n/client";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -33,15 +36,21 @@ const MIN_PASSWORD_LENGTH = 8;
 
 type SectionId = "account" | "password" | "app" | "session";
 
-const sections: { id: SectionId; label: string; icon: ReactNode }[] = [
+// Module scope, so the words can't live here: `labelKey` is resolved against
+// the dictionary inside the component.
+const sections: {
+  id: SectionId;
+  labelKey: keyof Dictionary["settings"];
+  icon: ReactNode;
+}[] = [
   {
     id: "account",
-    label: "Account",
+    labelKey: "account",
     icon: <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.5 6c0-2.5 2.46-4 5.5-4s5.5 1.5 5.5 4" />,
   },
   {
     id: "password",
-    label: "Password",
+    labelKey: "password",
     icon: (
       <>
         <rect x="3" y="7" width="10" height="7" rx="1.5" />
@@ -51,12 +60,12 @@ const sections: { id: SectionId; label: string; icon: ReactNode }[] = [
   },
   {
     id: "app",
-    label: "App & notifications",
+    labelKey: "appAndNotifications",
     icon: <path d="M4 6.5a4 4 0 0 1 8 0c0 3.5 1.5 4.5 1.5 4.5h-11S4 10 4 6.5ZM6.5 13.5a1.6 1.6 0 0 0 3 0" />,
   },
   {
     id: "session",
-    label: "Session & account",
+    labelKey: "sessionAndAccount",
     icon: <path d="M6 3H3.5A1.5 1.5 0 0 0 2 4.5v7A1.5 1.5 0 0 0 3.5 13H6M10.5 11 13.5 8l-3-3M13.5 8H6" />,
   },
 ];
@@ -104,6 +113,7 @@ const secondaryButton =
   "flex h-10 w-fit items-center justify-center rounded-lg border border-border-strong px-5 text-xs font-semibold text-text-subtle transition-colors hover:text-white";
 
 export default function SettingsView({ email }: { email: string }) {
+  const t = useT();
   const router = useRouter();
   const { user, logout } = useAuth();
   const { toast } = useNotifications();
@@ -140,8 +150,8 @@ export default function SettingsView({ email }: { email: string }) {
     setEmailError(null);
 
     const next = newEmail.trim();
-    if (!next) return setEmailError("Enter an email address.");
-    if (next === email) return setEmailError("That's already your email.");
+    if (!next) return setEmailError(t.settings.enterAnEmail);
+    if (next === email) return setEmailError(t.settings.alreadyYourEmail);
 
     setEmailSaving(true);
     const { error } = await createClient().auth.updateUser({ email: next });
@@ -150,10 +160,10 @@ export default function SettingsView({ email }: { email: string }) {
     if (error) return setEmailError(error.message);
     toast({
       tone: "info",
-      title: "Check your inbox",
+      title: t.settings.checkYourInbox,
       // Supabase sends a confirmation link; the address doesn't change until
       // it's clicked, so saying "saved" here would be a lie.
-      body: `Confirm the change from the link sent to ${next}.`,
+      body: format(t.settings.confirmFromLink, { email: next }),
     });
   }
 
@@ -162,9 +172,11 @@ export default function SettingsView({ email }: { email: string }) {
     setPasswordError(null);
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      return setPasswordError(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return setPasswordError(
+        format(t.settings.useAtLeast, { count: MIN_PASSWORD_LENGTH }),
+      );
     }
-    if (password !== confirm) return setPasswordError("The two don't match.");
+    if (password !== confirm) return setPasswordError(t.settings.passwordsDontMatch);
 
     setPasswordSaving(true);
     const { error } = await createClient().auth.updateUser({ password });
@@ -175,8 +187,8 @@ export default function SettingsView({ email }: { email: string }) {
     setConfirm("");
     toast({
       tone: "success",
-      title: "Password updated",
-      body: "Use it the next time you log in.",
+      title: t.settings.passwordUpdated,
+      body: t.settings.useItNextLogin,
     });
   }
 
@@ -187,19 +199,19 @@ export default function SettingsView({ email }: { email: string }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <BackLink label="Back to profile" href="/profile/me" />
+      <BackLink label={t.settings.backToProfile} href="/profile/me" />
 
       {/* Who these settings belong to, like GitHub's header above its menu. */}
       <div className="flex items-center gap-3">
         <UserAvatar src={user?.avatar} name={user?.name ?? "?"} className="size-12" textClassName="text-base" />
         <div className="flex min-w-0 flex-col">
           <h1 className="truncate text-xl font-extrabold tracking-tight text-white">
-            {user?.name ?? "Settings"}
+            {user?.name ?? t.settings.title}
           </h1>
           <p className="text-xs text-text-muted">
             Your login and account.{" "}
             <Link href="/profile/me" className="text-brand hover:underline">
-              Go to your profile
+              {t.settings.goToYourProfile}
             </Link>
           </p>
         </div>
@@ -207,7 +219,7 @@ export default function SettingsView({ email }: { email: string }) {
 
       <div className="grid gap-6 md:grid-cols-[220px_minmax(0,1fr)]">
         {/* Section list: a column on desktop, a scrolling strip on phones. */}
-        <nav aria-label="Settings sections" className="-mx-1 overflow-x-auto md:mx-0 md:overflow-visible">
+        <nav aria-label={t.settings.sections} className="-mx-1 overflow-x-auto md:mx-0 md:overflow-visible">
           <ul className="flex gap-1 px-1 md:flex-col md:px-0">
             {sections.map((item) => {
               const active = item.id === section;
@@ -238,7 +250,7 @@ export default function SettingsView({ email }: { email: string }) {
                     >
                       {item.icon}
                     </svg>
-                    <span className="whitespace-nowrap">{item.label}</span>
+                    <span className="whitespace-nowrap">{t.settings[item.labelKey]}</span>
                   </button>
                 </li>
               );
@@ -249,20 +261,20 @@ export default function SettingsView({ email }: { email: string }) {
         <section className="min-w-0 rounded-2xl border border-border-strong bg-bg-card-alt p-5 sm:p-6">
           {section === "account" && (
             <>
-              <SectionHeading title="Account" description="How you sign in. What other players see is on your profile." />
-              <Row label="Username" description="Shown everywhere and used in your profile's address.">
+              <SectionHeading title={t.settings.account} description={t.settings.accountHint} />
+              <Row label={t.settings.username} description={t.settings.usernameHint}>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="rounded-lg border border-border-default bg-bg-page px-3 py-2 text-sm font-semibold text-white">
                     {user?.name}
                   </span>
                   <Link href="/profile/me/edit" className={secondaryButton}>
-                    Edit profile
+                    {t.settings.editProfile}
                   </Link>
                 </div>
               </Row>
               <Row
-                label="Email"
-                description="Used to sign in and to recover your account. A change needs confirming from the new address."
+                label={t.settings.email}
+                description={t.settings.emailHint}
               >
                 <form onSubmit={handleEmail} className="flex flex-col gap-3" noValidate>
                   <input
@@ -278,12 +290,12 @@ export default function SettingsView({ email }: { email: string }) {
                     name="new-account-email"
                     data-1p-ignore
                     data-lpignore="true"
-                    aria-label="Email address"
+                    aria-label={t.settings.emailAddress}
                     className={emailError ? `${controlClass} border-danger focus:ring-danger` : controlClass}
                   />
                   {emailError && <p className="text-[11px] text-danger">{emailError}</p>}
                   <button type="submit" disabled={emailSaving} className={primaryButton}>
-                    {emailSaving ? "Sending…" : "Change email"}
+                    {emailSaving ? t.settings.sending : t.settings.changeEmail}
                   </button>
                 </form>
               </Row>
@@ -292,14 +304,16 @@ export default function SettingsView({ email }: { email: string }) {
 
           {section === "password" && (
             <>
-              <SectionHeading title="Password" description="Pick something you don't use anywhere else." />
+              <SectionHeading title={t.settings.password} description={t.settings.passwordHint} />
               <Row
-                label="Change password"
-                description={`At least ${MIN_PASSWORD_LENGTH} characters. Forgot the current one? Log out and use "Forgot password?".`}
+                label={t.settings.changePassword}
+                description={format(t.settings.changePasswordHint, {
+                  count: MIN_PASSWORD_LENGTH,
+                })}
               >
                 <form onSubmit={handlePassword} className="flex flex-col gap-3" noValidate>
                   <label className="flex flex-col gap-1.5">
-                    <span className={labelClass}>New password</span>
+                    <span className={labelClass}>{t.settings.newPassword}</span>
                     <input
                       type="password"
                       value={password}
@@ -312,7 +326,7 @@ export default function SettingsView({ email }: { email: string }) {
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className={labelClass}>Repeat it</span>
+                    <span className={labelClass}>{t.settings.repeatIt}</span>
                     <input
                       type="password"
                       value={confirm}
@@ -326,7 +340,7 @@ export default function SettingsView({ email }: { email: string }) {
                   </label>
                   {passwordError && <p className="text-[11px] text-danger">{passwordError}</p>}
                   <button type="submit" disabled={passwordSaving} className={primaryButton}>
-                    {passwordSaving ? "Saving…" : "Change password"}
+                    {passwordSaving ? t.settings.saving : t.settings.changePassword}
                   </button>
                 </form>
               </Row>
@@ -335,22 +349,22 @@ export default function SettingsView({ email }: { email: string }) {
 
           {section === "app" && (
             <>
-              <SectionHeading title="App & notifications" description="TemanGame on this device." />
+              <SectionHeading title={t.settings.appAndNotifications} description={t.settings.appHint} />
               <Row
-                label="Install the app"
-                description="Opens in its own window from your home screen. On iPhone it's needed for notifications."
+                label={t.settings.installTheApp}
+                description={t.settings.installHint}
               >
                 <InstallAppCard />
               </Row>
               <Row
-                label="Push notifications"
-                description="Join requests, invites, answers, friend requests and messages reach this device even when TemanGame is closed. Each phone or browser is turned on separately."
+                label={t.settings.pushNotifications}
+                description={t.settings.pushHint}
               >
                 <PushSettingsCard />
               </Row>
-              <Row label="Notification history" description="Everything that reached your bell.">
+              <Row label={t.settings.notificationHistory} description={t.settings.historyHint}>
                 <Link href="/notifications" className={secondaryButton}>
-                  Open notifications
+                  {t.settings.openNotifications}
                 </Link>
               </Row>
             </>
@@ -358,17 +372,17 @@ export default function SettingsView({ email }: { email: string }) {
 
           {section === "session" && (
             <>
-              <SectionHeading title="Session & account" />
-              <Row label="Signed in as" description="The account on this device.">
+              <SectionHeading title={t.settings.sessionAndAccount} />
+              <Row label={t.settings.signedInAs} description={t.settings.accountOnThisDevice}>
                 <span className="truncate text-sm font-semibold text-white">{email}</span>
               </Row>
-              <Row label="Log out" description="Also turns off push notifications on this device.">
+              <Row label={t.settings.logOut} description={t.settings.logOutHint}>
                 <button
                   type="button"
                   onClick={handleLogout}
                   className={secondaryButton}
                 >
-                  Log out
+                  {t.settings.logOut}
                 </button>
               </Row>
               <DeleteAccountSection username={user?.name ?? ""} email={email} />

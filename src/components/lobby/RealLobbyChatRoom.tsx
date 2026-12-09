@@ -4,12 +4,25 @@ import Link from "next/link";
 import BackLink from "@/components/BackLink";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
 import RealLobbyChat from "./RealLobbyChat";
+import { useT } from "@/i18n/client";
 
-const statusStyle: Record<string, string> = {
-  Forming: "border-border-strong text-text-subtle",
-  Scheduled: "border-border-strong text-text-subtle",
-  Live: "border-success text-success",
+/**
+ * A kind, not a word: the page used to pass "Forming" / "Live" straight in
+ * as the label, which only works in one language.
+ */
+type ChatRoomStatus = "forming" | "scheduled" | "live";
+
+const statusStyle: Record<ChatRoomStatus, string> = {
+  forming: "border-border-strong text-text-subtle",
+  scheduled: "border-border-strong text-text-subtle",
+  live: "border-success text-success",
 };
+
+const statusLabelKey = {
+  forming: "statusForming",
+  scheduled: "statusScheduled",
+  live: "statusLive",
+} as const;
 
 /**
  * A real lobby's own chat page: the same header as the mock one
@@ -27,22 +40,23 @@ export default function RealLobbyChatRoom({
   lobbyId: string;
   game: string;
   name: string;
-  status: "Forming" | "Scheduled" | "Live";
+  status: ChatRoomStatus;
   slotsTotal: number;
   members: { id: string; name: string; avatar: string }[];
   viewerId: string;
 }) {
+  const t = useT();
   const lobbyHref = `/lfg/${game}/lobby/${lobbyId}`;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <BackLink label="Back to lobby" href={lobbyHref} sticky={false} />
+        <BackLink label={t.lobby.backToLobby} href={lobbyHref} sticky={false} />
         <Link
           href={lobbyHref}
           className="text-xs font-semibold text-brand transition-opacity hover:opacity-80"
         >
-          Lobby details
+          {t.lobby.lobbyDetails}
         </Link>
       </div>
 
@@ -53,7 +67,7 @@ export default function RealLobbyChatRoom({
             <span
               className={`rounded-full border px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${statusStyle[status]}`}
             >
-              {status}
+              {t.lobby[statusLabelKey[status]]}
             </span>
           </div>
           <p className="text-[11px] text-text-muted">

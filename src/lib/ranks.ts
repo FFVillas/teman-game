@@ -1,5 +1,7 @@
 import type { LfgTeam } from "@/data/lfg-teams";
 import type { GameInfo, GameMode, GameRank } from "@/lib/games";
+import { format } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * Rank ranges and "who may join this lobby" logic. Pure functions, no
@@ -279,20 +281,31 @@ export function boundsAcceptTier(
  * "Any rank". Used on lobby cards, where the leader's range is the one thing
  * shown about rank.
  */
-export function describeTierRange(range: TierRange | undefined): string {
-  if (!range || (!range.from && !range.to)) return "Any rank";
+export function describeTierRange(
+  t: Dictionary,
+  range: TierRange | undefined,
+): string {
+  if (!range || (!range.from && !range.to)) return t.lfg.anyRank;
   if (range.from && range.to) {
-    return range.from === range.to ? range.from : `${range.from} to ${range.to}`;
+    return range.from === range.to
+      ? range.from
+      : format(t.lfg.rankFromTo, { from: range.from, to: range.to });
   }
-  return range.from ? `${range.from} and up` : `${range.to} and below`;
+  return range.from
+    ? format(t.lfg.rankAndUp, { rank: range.from })
+    : format(t.lfg.rankAndBelow, { rank: range.to ?? "" });
 }
 
 /**
  * Plain wording for bounds, e.g. "Silver to Platinum", "Gold and up",
  * "Any rank". Uses the tier names, since divisions are noise here.
  */
-export function describeBounds(tiers: RankTier[], bounds: RankBounds): string {
-  if (isEmptyBounds(bounds)) return "No one can join";
+export function describeBounds(
+  t: Dictionary,
+  tiers: RankTier[],
+  bounds: RankBounds,
+): string {
+  if (isEmptyBounds(bounds)) return t.lfg.nobodyCanJoin;
   const from = bounds.min === null ? undefined : tierOfOrdinal(tiers, bounds.min);
   const to = bounds.max === null ? undefined : tierOfOrdinal(tiers, bounds.max);
 
@@ -301,12 +314,12 @@ export function describeBounds(tiers: RankTier[], bounds: RankBounds): string {
   const fromIsBottom = !from || (lowest && from.index === lowest.index);
   const toIsTop = !to || (highest && to.index === highest.index);
 
-  if (fromIsBottom && toIsTop) return "Any rank";
-  if (fromIsBottom) return `${to!.name} and below`;
-  if (toIsTop) return `${from!.name} and up`;
+  if (fromIsBottom && toIsTop) return t.lfg.anyRank;
+  if (fromIsBottom) return format(t.lfg.rankAndBelow, { rank: to!.name });
+  if (toIsTop) return format(t.lfg.rankAndUp, { rank: from!.name });
   return from!.index === to!.index
     ? from!.name
-    : `${from!.name} to ${to!.name}`;
+    : format(t.lfg.rankFromTo, { from: from!.name, to: to!.name });
 }
 
 /**

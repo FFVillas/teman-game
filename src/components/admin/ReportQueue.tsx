@@ -22,10 +22,12 @@ import {
   adminFieldClass,
   adminRowClass,
 } from "./AdminUi";
+import { useT } from "@/i18n/client";
 
 type Tab = "unresolved" | ReportStatus | "all";
 
 export default function ReportQueue() {
+  const t = useT();
   const { reports, players, lobbies } = useAdminData();
   const [tab, setTab] = useState<Tab>("unresolved");
   const [query, setQuery] = useState("");
@@ -100,8 +102,8 @@ export default function ReportQueue() {
             >
               <option value="all">All reasons</option>
               {reportReasons.map((option) => (
-                <option key={option} value={option}>
-                  {option}
+                <option key={option.value} value={option.value}>
+                  {t.lobby[option.labelKey]}
                 </option>
               ))}
             </select>
@@ -177,7 +179,7 @@ export default function ReportQueue() {
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                  {formatAgo(report.createdAt)}
+                  {formatAgo(t, report.createdAt)}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-col gap-1">

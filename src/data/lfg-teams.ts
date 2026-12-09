@@ -25,8 +25,16 @@ export interface LfgTeam {
   mode: LfgMode;
   /** The mode's own name ("Competitive", "Premier"…); real lobbies only. The badge shows this. */
   modeLabel?: string;
+  /**
+   * What the lobby is doing. A **kind**, not a sentence: the words come from
+   * `t.lfg.status*` and the start time is formatted in the reader's language
+   * (`lobbyStatusLabel` in `lib/lobby-status.ts`). The data layer used to
+   * build "Today 8:00 PM" here, which could only ever be English.
+   */
   status: {
-    label: string;
+    kind: "ended" | "closed" | "inProgress" | "activeNow" | "startsAt";
+    /** ISO start time; only set when `kind` is "startsAt". */
+    startsAt?: string;
     isLive: boolean;
   };
   region: string;

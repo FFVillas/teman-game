@@ -1,3 +1,7 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
+type PanelKey = keyof Dictionary["auth"]["panel"];
+
 export interface OAuthProvider {
   /** Matches the `provider` column on `connected_accounts` in the thesis ERD. */
   id: "discord" | "google";
@@ -29,17 +33,24 @@ export const oauthProviders: OAuthProvider[] = [
   },
 ];
 
-/** One card in the auth panel's card row. */
+/**
+ * One card in the auth panel's card row.
+ *
+ * Only the icon is data; the words are copy, so the card names the
+ * dictionary entry to read instead of holding the text. `PanelKey` is
+ * `keyof Dictionary["auth"]["panel"]`, so a renamed key fails the build here
+ * rather than rendering a blank card.
+ */
 export interface AuthPanelCard {
-  title: string;
-  caption?: string;
+  titleKey: PanelKey;
+  captionKey?: PanelKey;
   /** Required when the panel's badge mode is "icon". */
   icon?: string;
 }
 
 export interface AuthPanelContent {
-  heading: string;
-  description: string;
+  headingKey: PanelKey;
+  descriptionKey: PanelKey;
   cards: AuthPanelCard[];
   /** Index of the card to highlight; omit to render them evenly. */
   activeCard?: number;
@@ -56,43 +67,46 @@ export interface AuthPanelContent {
  * before it can rank anything. See docs/thesis-spec.md.
  */
 export const signupPanel: AuthPanelContent = {
-  heading: "Get started with us",
-  description: "Three quick steps and you're in a lobby.",
+  headingKey: "signupHeading",
+  descriptionKey: "signupDescription",
   badge: "number",
   activeCard: 0,
   cards: [
-    { title: "Create your account", caption: "About a minute" },
-    { title: "Add your games and rank", caption: "Sets your matches" },
-    { title: "Join your first team", caption: "Browse open lobbies" },
+    { titleKey: "createAccountTitle", captionKey: "createAccountCaption" },
+    { titleKey: "addGamesTitle", captionKey: "addGamesCaption" },
+    { titleKey: "joinTeamTitle", captionKey: "joinTeamCaption" },
   ],
 };
 
 export const loginPanel: AuthPanelContent = {
-  heading: "Your squad is waiting",
-  description: "Pick up right where you left off.",
+  headingKey: "loginHeading",
+  descriptionKey: "loginDescription",
   badge: "icon",
   cards: [
     {
-      title: "Open lobbies",
-      caption: "Filtered to your rank",
+      titleKey: "openLobbiesTitle",
+      captionKey: "openLobbiesCaption",
       icon: "/icons/auth-lobbies.svg",
     },
     {
-      title: "Your reputation",
-      caption: "Rated by teammates",
+      titleKey: "reputationTitle",
+      captionKey: "reputationCaption",
       icon: "/icons/auth-reputation.svg",
     },
     {
-      title: "Pending invites",
-      caption: "Answer in one tap",
+      titleKey: "invitesTitle",
+      captionKey: "invitesCaption",
       icon: "/icons/auth-invites.svg",
     },
   ],
 };
 
+/**
+ * Addresses only. The wording of both links is `userMenu.terms` and
+ * `userMenu.privacy` in the dictionary, so the signup checkbox reads the
+ * same names the account menu uses.
+ */
 export const authLegal = {
-  termsLabel: "Terms of Service",
   termsHref: "/terms",
-  privacyLabel: "Privacy Policy",
   privacyHref: "/privacy",
 };

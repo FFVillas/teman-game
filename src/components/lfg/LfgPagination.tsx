@@ -1,3 +1,7 @@
+"use client";
+
+import { useT } from "@/i18n/client";
+
 interface LfgPaginationProps {
   currentPage: number;
   totalPages: number;
@@ -9,13 +13,14 @@ export default function LfgPagination({
   totalPages,
   onPageChange,
 }: LfgPaginationProps) {
+  const t = useT();
   const pages = [1, 2, 3].filter((page) => page <= totalPages);
 
   return (
     <div className="flex items-center justify-center gap-2 pb-12 pt-4">
       <button
         type="button"
-        aria-label="Previous page"
+        aria-label={t.lfg.previousPage}
         disabled={currentPage === 1}
         onClick={() => onPageChange(currentPage - 1)}
         className="flex size-8 items-center justify-center rounded-lg border border-white/10 text-white/70 transition-colors hover:border-white/20 disabled:opacity-40"
@@ -63,7 +68,7 @@ export default function LfgPagination({
 
       <button
         type="button"
-        aria-label="Next page"
+        aria-label={t.lfg.nextPage}
         disabled={currentPage === totalPages}
         onClick={() => onPageChange(currentPage + 1)}
         className="flex size-8 items-center justify-center rounded-lg border border-white/10 text-white/70 transition-colors hover:border-white/20 disabled:opacity-40"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth, type AuthUser } from "@/contexts/AuthContext";
 import { promptInstall, useInstallState } from "@/lib/pwa";
+import { useT } from "@/i18n/client";
 import {
   adminMenuLinks,
   userMenuLinks,
@@ -13,6 +14,7 @@ import {
 
 export default function UserMenu({ user }: { user: AuthUser }) {
   const { logout, isAdmin } = useAuth();
+  const t = useT();
   const menuLinks = isAdmin ? adminMenuLinks : userMenuLinks;
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -76,13 +78,13 @@ export default function UserMenu({ user }: { user: AuthUser }) {
         >
           {menuLinks.map((link) => (
             <Link
-              key={link.label}
+              key={link.href}
               href={link.href}
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex w-full items-center px-3.5 py-2 text-left text-sm text-white/80 transition-colors hover:bg-white/5 hover:text-white"
             >
-              {link.label}
+              {t.userMenu[link.labelKey]}
             </Link>
           ))}
 
@@ -93,7 +95,7 @@ export default function UserMenu({ user }: { user: AuthUser }) {
               onClick={handleInstall}
               className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-sm font-semibold text-brand transition-colors hover:bg-white/5"
             >
-              Install app
+              {t.userMenu.installApp}
             </button>
           )}
 
@@ -101,13 +103,13 @@ export default function UserMenu({ user }: { user: AuthUser }) {
 
           {userMenuLegalLinks.map((link) => (
             <Link
-              key={link.label}
+              key={link.href}
               href={link.href}
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex w-full items-center px-3.5 py-2 text-left text-sm text-white/80 transition-colors hover:bg-white/5 hover:text-white"
             >
-              {link.label}
+              {t.userMenu[link.labelKey]}
             </Link>
           ))}
 
@@ -119,7 +121,7 @@ export default function UserMenu({ user }: { user: AuthUser }) {
             onClick={handleLogout}
             className="flex w-full items-center px-3.5 py-2 text-left text-sm text-white/80 transition-colors hover:bg-white/5 hover:text-white"
           >
-            Logout
+            {t.userMenu.logOut}
           </button>
         </div>
       )}

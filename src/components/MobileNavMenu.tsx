@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navLinks } from "@/data/nav-links";
+import { useT } from "@/i18n/client";
 
 /**
  * The game links on small screens.
@@ -22,6 +23,7 @@ export default function MobileNavMenu() {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const t = useT();
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -40,7 +42,7 @@ export default function MobileNavMenu() {
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
         className="flex size-8 items-center justify-center rounded-lg border border-border-default bg-white/5 transition-colors hover:border-border-strong"
       >
         <span className="flex w-4 flex-col gap-[3px]" aria-hidden>

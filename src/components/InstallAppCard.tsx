@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import { promptInstall, useInstallState } from "@/lib/pwa";
+import { useT } from "@/i18n/client";
+import { formatNodes } from "@/i18n/nodes";
 
 /**
  * The body of the "App" card in Settings: install TemanGame to the home
  * screen, or how to on an iPhone, or that it already is.
  */
 export default function InstallAppCard() {
+  const t = useT();
   const state = useInstallState();
   const [busy, setBusy] = useState(false);
 
@@ -17,7 +20,7 @@ export default function InstallAppCard() {
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M3 8.5L6.5 12L13 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        Installed. Open TemanGame from your home screen or app list.
+        {t.push.installed}
       </p>
     );
   }
@@ -35,7 +38,7 @@ export default function InstallAppCard() {
         className="flex h-10 items-center justify-center gap-2 rounded-lg bg-brand text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         <DownloadIcon />
-        Install TemanGame
+        {t.push.installTemanGame}
       </button>
     );
   }
@@ -46,18 +49,33 @@ export default function InstallAppCard() {
         <li className="flex items-center gap-2">
           <Step n={1} />
           <span>
-            Tap <ShareIcon /> <span className="font-semibold text-white">Share</span> in Safari&apos;s toolbar.
+            {formatNodes(t.push.iosStep1, {
+              share: (
+                <>
+                  <ShareIcon />{" "}
+                  <span className="font-semibold text-white">
+                    {t.push.iosShare}
+                  </span>
+                </>
+              ),
+            })}
           </span>
         </li>
         <li className="flex items-center gap-2">
           <Step n={2} />
           <span>
-            Choose <span className="font-semibold text-white">Add to Home Screen</span>.
+            {formatNodes(t.push.iosStep2, {
+              add: (
+                <span className="font-semibold text-white">
+                  {t.push.iosAddToHome}
+                </span>
+              ),
+            })}
           </span>
         </li>
         <li className="flex items-center gap-2">
           <Step n={3} />
-          <span>Open TemanGame from your home screen.</span>
+          <span>{t.push.iosStep3}</span>
         </li>
       </ol>
     );
@@ -65,8 +83,7 @@ export default function InstallAppCard() {
 
   return (
     <p className="text-[11px] leading-relaxed text-text-muted">
-      This browser can&apos;t install apps. Open TemanGame in Chrome or Edge, or
-      in Safari on an iPhone.
+      {t.push.cannotInstall}
     </p>
   );
 }

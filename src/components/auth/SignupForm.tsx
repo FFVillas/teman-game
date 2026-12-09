@@ -9,10 +9,14 @@ import { authLegal } from "@/data/auth";
 import { createClient } from "@/lib/supabase/client";
 import { sanitizeNextPath, withNext } from "@/lib/auth-redirect";
 import { validateUsername } from "@/lib/username";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import { formatNodes } from "@/i18n/nodes";
 
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function SignupForm() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   // Where the user was before they hit the auth screens.
@@ -37,12 +41,14 @@ export default function SignupForm() {
     const nextErrors: typeof errors = {};
     const usernameError = validateUsername(username);
     if (usernameError) nextErrors.username = usernameError;
-    if (!email.trim()) nextErrors.email = "Enter your email address.";
+    if (!email.trim()) nextErrors.email = t.auth.login.missingEmail;
     if (password.length < MIN_PASSWORD_LENGTH) {
-      nextErrors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
+      nextErrors.password = format(t.auth.passwordTooShort, {
+        min: MIN_PASSWORD_LENGTH,
+      });
     }
     if (!acceptedTerms) {
-      nextErrors.terms = "Accept the terms to continue.";
+      nextErrors.terms = t.auth.signup.acceptTerms;
     }
 
     setErrors(nextErrors);
@@ -70,10 +76,8 @@ export default function SignupForm() {
         .includes("database error saving new user");
       setErrors(
         usernameTaken
-          ? { username: "That username is already taken." }
-          : {
-              form: error?.message ?? "Couldn't create that account. Try again.",
-            },
+          ? { username: t.auth.signup.usernameTaken }
+          : { form: error?.message ?? t.auth.signup.failed },
       );
       return;
     }
@@ -91,36 +95,36 @@ export default function SignupForm() {
           an OAuth account has no playstyle yet, so `src/proxy.ts` sends it to
           onboarding on the first page load and carries this destination
           along. */}
-      <OAuthButtons verb="sign up" next={next} />
+      <OAuthButtons divider={t.auth.orSignUp} next={next} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
-          label="Username"
+          label={t.auth.username}
           value={username}
           onChange={setUsername}
-          placeholder="eg. Yonziii"
+          placeholder={t.auth.usernamePlaceholder}
           autoComplete="username"
           error={errors.username}
         />
 
         <AuthField
-          label="Email"
+          label={t.auth.email}
           type="email"
           value={email}
           onChange={setEmail}
-          placeholder="you@example.com"
+          placeholder={t.auth.emailPlaceholder}
           autoComplete="email"
           error={errors.email}
         />
 
         <AuthField
-          label="Password"
+          label={t.auth.password}
           type="password"
           value={password}
           onChange={setPassword}
-          placeholder="Create a password"
+          placeholder={t.auth.signup.passwordLabel}
           autoComplete="new-password"
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+          hint={format(t.auth.passwordHint, { min: MIN_PASSWORD_LENGTH })}
           error={errors.password}
         />
 
@@ -133,25 +137,28 @@ export default function SignupForm() {
               className="mt-0.5 size-4 shrink-0 rounded accent-brand"
             />
             <span>
-              I agree to the{" "}
-              <Link
-                href={authLegal.termsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-brand transition-opacity hover:opacity-80"
-              >
-                {authLegal.termsLabel}
-              </Link>{" "}
-              and{" "}
-              <Link
-                href={authLegal.privacyHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-brand transition-opacity hover:opacity-80"
-              >
-                {authLegal.privacyLabel}
-              </Link>
-              .
+              {formatNodes(t.auth.signup.agreeTerms, {
+                terms: (
+                  <Link
+                    href={authLegal.termsHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-brand transition-opacity hover:opacity-80"
+                  >
+                    {t.userMenu.terms}
+                  </Link>
+                ),
+                privacy: (
+                  <Link
+                    href={authLegal.privacyHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-brand transition-opacity hover:opacity-80"
+                  >
+                    {t.userMenu.privacy}
+                  </Link>
+                ),
+              })}
             </span>
           </label>
           {errors.terms && (
@@ -166,17 +173,17 @@ export default function SignupForm() {
           disabled={submitting}
           className="mt-1 flex h-11 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? "Creating account…" : "Create account"}
+          {submitting ? t.auth.signup.submitting : t.auth.signup.submit}
         </button>
       </form>
 
       <p className="text-center text-[13px] text-text-muted">
-        Already have an account?{" "}
+        {t.auth.signup.haveAccount}{" "}
         <Link
           href={withNext("/login", next)}
           className="font-semibold text-brand transition-opacity hover:opacity-80"
         >
-          Log in
+          {t.nav.logIn}
         </Link>
       </p>
     </div>

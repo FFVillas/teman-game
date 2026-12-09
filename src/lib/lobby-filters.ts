@@ -1,3 +1,5 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
 /**
  * The LFG list's filters and sort, as they appear in the URL
  * (`?q=&region=&mode=&rank=&role=&sort=`), so a filtered list can be shared
@@ -66,11 +68,12 @@ export function isFiltered(filters: LobbyFilters): boolean {
   );
 }
 
-export const sortLabels: Record<LobbySort, string> = {
-  recommended: "Recommended",
-  latest: "Latest",
-  players: "Most players",
-  "open-slots": "Open slots",
+/** The dictionary entry naming each sort; the words live in `t.lfg`. */
+export const sortLabelKeys: Record<LobbySort, keyof Dictionary["lfg"]> = {
+  recommended: "sortRecommended",
+  latest: "sortLatest",
+  players: "sortPlayers",
+  "open-slots": "sortOpenSlots",
 };
 
 /** The URL query for these filters. Defaults are left out to keep links short. */

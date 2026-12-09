@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/i18n/client";
 
+/**
+ * `""` is "all games", the only entry with words of its own; the rest are the
+ * games' own names, which read the same in every language.
+ */
 const gameOptions = [
-  "All Games",
+  "",
   "LoL",
   "Valorant",
   "CS2",
@@ -13,6 +18,7 @@ const gameOptions = [
 ];
 
 export default function GameFilterDropdown() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(gameOptions[0]);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -36,7 +42,7 @@ export default function GameFilterDropdown() {
         aria-expanded={open}
         className="flex h-10 items-center gap-2 rounded-lg border border-border-default bg-bg-page px-3 text-sm text-text-subtle transition-colors hover:border-border-strong"
       >
-        {selected}
+        {selected || t.social.allGames}
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
         <img
           src="/icons/lfg-chevron-down.svg"
@@ -66,7 +72,7 @@ export default function GameFilterDropdown() {
                   isSelected ? "font-semibold text-brand" : "text-white/80"
                 }`}
               >
-                {game}
+                {game || t.social.allGames}
               </button>
             );
           })}

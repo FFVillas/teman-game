@@ -5,12 +5,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import RatingModal, { type LobbyReview } from "@/components/lobby/RatingModal";
-import { modeStyles } from "@/components/lfg/LfgTeamCard";
+import { modeStyles } from "@/data/mode-badges";
 import UserAvatar from "@/components/UserAvatar";
 import type { MatchRecord, MatchTeammate } from "@/data/match-history";
 import type { ReportSubmission } from "@/data/lfg-lobby";
 import BackLink from "@/components/BackLink";
 import { useRating } from "@/lib/use-rating";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 import { coverPosition } from "@/data/lfg-covers";
 
 interface MatchDetailViewProps {
@@ -33,6 +35,7 @@ export default function MatchDetailView({
   isOwner,
   live = false,
 }: MatchDetailViewProps) {
+  const t = useT();
   const mode = modeStyles[match.mode];
   const router = useRouter();
 
@@ -71,7 +74,7 @@ export default function MatchDetailView({
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink label="Back to match history" href={`/profile/${slug}/matches`} />
+      <BackLink label={t.profile.backToMatchHistory} href={`/profile/${slug}/matches`} />
 
       <header className="relative overflow-hidden rounded-2xl border border-border-strong bg-bg-card-alt">
         {/*
@@ -97,14 +100,14 @@ export default function MatchDetailView({
             <span
               className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wide ${mode.className}`}
             >
-              {mode.label}
+              {t.lfg[mode.labelKey]}
             </span>
             <span className="inline-flex items-center rounded-full border border-border-strong px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wide text-text-muted">
-              Completed
+              {t.profile.completed}
             </span>
             {match.viewerWasLeader && (
               <span className="rounded bg-brand/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand">
-                You led this lobby
+                {t.profile.youLedThisLobby}
               </span>
             )}
           </div>
@@ -115,10 +118,10 @@ export default function MatchDetailView({
 
           <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px]">
             {[
-              ["Ended", match.endedOn],
-              ["Duration", match.duration],
-              ["Type", match.lobbyType],
-              ["Region", match.region],
+              [t.profile.ended, match.endedOn],
+              [t.profile.duration, match.duration],
+              [t.profile.type, match.lobbyType],
+              [t.profile.region, match.region],
             ].map(([label, value]) => (
               <div key={label} className="flex flex-col gap-0.5">
                 <dt className="font-bold uppercase tracking-wider text-text-muted">
@@ -139,8 +142,9 @@ export default function MatchDetailView({
 
       {isOwner && !ratingsOpen && (
         <p className="rounded-xl border border-border-default bg-bg-card-alt px-4 py-3 text-xs text-text-muted">
-          Ratings are closed for this lobby: it ran less than{" "}
-          {match.minLobbyMinutes ?? 15} minutes.
+          {format(t.profile.ratingsClosedShort, {
+            minutes: match.minLobbyMinutes ?? 15,
+          })}
         </p>
       )}
 
@@ -166,7 +170,7 @@ export default function MatchDetailView({
       <section className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-bg-card-alt p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-            Lobby roster
+            {t.profile.lobbyRoster}
           </h2>
           <span className="text-xs font-bold text-white">
             {match.teammates.length + 1} players
@@ -191,7 +195,12 @@ export default function MatchDetailView({
               )}
               {match.viewerWasLeader && (
                 // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
-                <img src="/icons/lfg-crown.svg" alt="Leader" title="Leader" className="size-4" />
+                <img
+                  src="/icons/lfg-crown.svg"
+                  alt={t.profile.leader}
+                  title={t.profile.leader}
+                  className="size-4"
+                />
               )}
             </div>
           </li>
@@ -225,7 +234,12 @@ export default function MatchDetailView({
                     )}
                     {teammate.wasLeader && (
                       // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
-                      <img src="/icons/lfg-crown.svg" alt="Leader" title="Leader" className="size-4" />
+                      <img
+                        src="/icons/lfg-crown.svg"
+                        alt={t.profile.leader}
+                        title={t.profile.leader}
+                        className="size-4"
+                      />
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-text-muted">
@@ -256,7 +270,7 @@ export default function MatchDetailView({
 
                 {isReviewed && ratingsOpen ? (
                   <span className="shrink-0 rounded-md bg-success/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-success">
-                    Reviewed
+                    {t.profile.reviewed}
                   </span>
                 ) : isOwner ? (
                   <div className="flex shrink-0 items-center gap-2">
@@ -266,7 +280,7 @@ export default function MatchDetailView({
                         onClick={() => setQueue([teammate])}
                         className="flex h-8 items-center justify-center rounded-lg bg-brand px-3 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
                       >
-                        Rate
+                        {t.profile.rateOne}
                       </button>
                     )}
                     {teammate.slug && (
@@ -274,13 +288,13 @@ export default function MatchDetailView({
                         href={`/profile/${teammate.slug}/report${live ? `?lobby=${match.id}` : ""}`}
                         className="flex h-8 items-center justify-center rounded-lg border border-border-strong px-3 text-[11px] font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger"
                       >
-                        Report
+                        {t.profile.report}
                       </Link>
                     )}
                   </div>
                 ) : (
                   <span className="shrink-0 rounded-md bg-white/5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                    Not rated
+                    {t.profile.notRated}
                   </span>
                 )}
               </li>
@@ -290,7 +304,7 @@ export default function MatchDetailView({
 
         {!isOwner && (
           <p className="text-[11px] text-text-muted">
-            Only {username} can rate teammates from their own matches.
+            {format(t.profile.onlyOwnerCanRate, { username })}
           </p>
         )}
       </section>

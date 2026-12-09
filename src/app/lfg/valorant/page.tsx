@@ -61,7 +61,6 @@ export default async function LfgValorantPage({
           <LfgHero
             gameIcon="/icons/lfg-page-valorant.svg"
             gameName="Valorant"
-            description="Browse open lobbies looking for players. Filter by rank, role, region and mode; the ones that fit how you play come first."
           />
 
           <ActiveLobbyBanner

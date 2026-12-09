@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * Filing a report (`reports`, 20260919000200 and 20261118000100). A report
@@ -22,21 +23,28 @@ const EXTENSIONS: Record<string, string> = {
   "video/mp4": "mp4",
 };
 
-/** Returns an error message, or null when the report was filed. */
+/** A code, not a sentence — see `reviews.ts` for why. */
+export type ReportErrorCode = keyof Dictionary["reportErrors"];
+
+export function reportErrorText(t: Dictionary, code: ReportErrorCode): string {
+  return t.reportErrors[code];
+}
+
+/** Returns an error code, or null when the report was filed. */
 export async function submitReport(
   supabase: SupabaseClient,
   reporterId: string,
   input: ReportInput,
-): Promise<string | null> {
+): Promise<ReportErrorCode | null> {
   let evidencePath: string | null = null;
   if (input.evidenceFile) {
     const extension = EXTENSIONS[input.evidenceFile.type];
-    if (!extension) return "Evidence must be a PNG, JPG or MP4 file.";
+    if (!extension) return "bad_file_type";
     evidencePath = `${reporterId}/${Date.now()}.${extension}`;
     const { error } = await supabase.storage
       .from("report-evidence")
       .upload(evidencePath, input.evidenceFile, { contentType: input.evidenceFile.type });
-    if (error) return "Couldn't upload the evidence file. Try again, or paste a link instead.";
+    if (error) return "upload_failed";
   }
 
   const { error } = await supabase.from("reports").insert({
@@ -49,6 +57,6 @@ export async function submitReport(
     evidence_path: evidencePath,
   });
   if (!error) return null;
-  if (error.message.includes("reports_not_self")) return "You can't report yourself.";
-  return "Couldn't send the report. Try again.";
+  if (error.message.includes("reports_not_self")) return "self_report";
+  return "unknown";
 }

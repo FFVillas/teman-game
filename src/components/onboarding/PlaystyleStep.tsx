@@ -5,6 +5,8 @@ import {
   type PersonalityTag,
 } from "@/data/player-profiles";
 import { MAX_PERSONALITY_TAGS } from "@/data/profile-options";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 interface PlaystyleStepProps {
   /** null until the player picks — nothing is pre-selected on their behalf. */
@@ -22,20 +24,22 @@ export default function PlaystyleStep({
   tags,
   onToggleTag,
 }: PlaystyleStepProps) {
+  const t = useT();
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold text-white">How do you play?</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t.onboarding.playstyleTitle}
+        </h2>
         <p className="text-sm text-text-muted">
-          This is what the matchmaking score actually compares — teammates
-          close to your answer here rank higher than teammates who just share
-          your rank.
+          {t.onboarding.playstyleDescription}
         </p>
       </div>
 
       <div className="flex flex-col gap-2.5">
         <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-          Playstyle
+          {t.onboarding.playstyleLabel}
         </span>
         <div className="flex items-center gap-2">
           {playstyleScale.map((value) => (
@@ -55,14 +59,14 @@ export default function PlaystyleStep({
           ))}
         </div>
         <div className="flex justify-between text-[11px] text-text-muted">
-          <span>Very casual</span>
-          <span>Very competitive</span>
+          <span>{t.onboarding.veryCasual}</span>
+          <span>{t.onboarding.veryCompetitive}</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5">
         <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-          Personality tags
+          {t.onboarding.tagsLabel}
         </span>
         <div className="flex flex-wrap gap-2">
           {personalityTagOptions.map((tag) => {
@@ -87,8 +91,10 @@ export default function PlaystyleStep({
           })}
         </div>
         <p className="text-[11px] text-text-muted">
-          Pick up to {MAX_PERSONALITY_TAGS} · {tags.length}/{MAX_PERSONALITY_TAGS}{" "}
-          selected
+          {format(t.onboarding.tagsHint, {
+            max: MAX_PERSONALITY_TAGS,
+            count: tags.length,
+          })}
         </p>
       </div>
     </div>

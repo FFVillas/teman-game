@@ -7,6 +7,8 @@ import type { GameInfo } from "@/lib/games";
 import { ANY_RANK, FITS_MY_RANK, type LobbyFilters } from "@/lib/lobby-filters";
 import { tiersOf } from "@/lib/ranks";
 import { useLobbyFilters } from "@/lib/use-lobby-filters";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -39,6 +41,7 @@ export default function LfgSearchBar({
   /** The signed-in viewer's rank in this game, e.g. "Gold 2"; "" if unknown. */
   myRank?: string;
 }) {
+  const t = useT();
   const regions = regionsFor(gameSlug).options;
   const modes = game?.modes ?? [];
   const roles = game?.roles ?? [];
@@ -86,7 +89,7 @@ export default function LfgSearchBar({
           htmlFor="lfg-search"
           className="text-[11px] font-semibold uppercase tracking-wider text-text-muted"
         >
-          Search Lobbies
+          {t.lfg.searchLabel}
         </label>
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
@@ -100,7 +103,7 @@ export default function LfgSearchBar({
             type="search"
             value={query}
             onChange={(event) => changeQuery(event.target.value)}
-            placeholder="Lobby name, leader or keyword"
+            placeholder={t.lfg.searchPlaceholder}
             className="h-10 w-full rounded-lg border border-white/10 bg-[#0e1015] pl-9 pr-4 text-sm text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>
@@ -108,12 +111,12 @@ export default function LfgSearchBar({
 
       <div className="flex flex-col gap-1.5 sm:min-w-[150px] sm:flex-1">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-          Region
+          {t.lfg.region}
         </span>
         <FormDropdown
           size="bar"
-          label="Region"
-          placeholder="All regions"
+          label={t.lfg.region}
+          placeholder={t.lfg.allRegions}
           value={shown.region}
           onChange={(region) => apply({ region })}
           options={regions}
@@ -123,12 +126,12 @@ export default function LfgSearchBar({
       {modes.length > 0 && (
         <div className="flex flex-col gap-1.5 sm:min-w-[150px] sm:flex-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-            Mode
+            {t.lfg.mode}
           </span>
           <FormDropdown
             size="bar"
-            label="Mode"
-            placeholder="All modes"
+            label={t.lfg.mode}
+            placeholder={t.lfg.allModes}
             value={shown.mode}
             onChange={(mode) => apply({ mode })}
             options={modes.map((m) => ({ value: m.value, label: m.label }))}
@@ -139,20 +142,22 @@ export default function LfgSearchBar({
       {tiers.length > 0 && (
         <div className="flex flex-col gap-1.5 sm:min-w-[150px] sm:flex-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-            Rank
+            {t.lfg.rank}
           </span>
           <FormDropdown
             size="bar"
-            label="Rank"
+            label={t.lfg.rank}
             allowEmpty={false}
             value={shown.rank}
             onChange={(rank) => apply({ rank })}
             options={[
               {
                 value: FITS_MY_RANK,
-                label: myRank ? `Fits my rank (${myRank})` : "Fits my rank",
+                label: myRank
+                  ? format(t.lfg.fitsMyRankWith, { rank: myRank })
+                  : t.lfg.fitsMyRank,
               },
-              { value: ANY_RANK, label: "All ranks" },
+              { value: ANY_RANK, label: t.lfg.allRanks },
               ...tiers.map((tier) => ({ value: tier.name, label: tier.name })),
             ]}
           />
@@ -162,12 +167,12 @@ export default function LfgSearchBar({
       {roles.length > 0 && (
         <div className="flex flex-col gap-1.5 sm:min-w-[150px] sm:flex-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-            Role
+            {t.lfg.role}
           </span>
           <FormDropdown
             size="bar"
-            label="Role"
-            placeholder="Any role"
+            label={t.lfg.role}
+            placeholder={t.lfg.anyRole}
             value={shown.role}
             onChange={(role) => apply({ role })}
             options={roles.map((role) => ({ value: role.name, label: role.name }))}
