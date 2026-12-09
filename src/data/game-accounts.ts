@@ -1,3 +1,6 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
+
 /**
  * What to ask a player for each game's account, and how to check it. The
  * formats come from guides and news pages, not the publishers' own
@@ -12,15 +15,23 @@
 
 export type IdentityKey = "ign" | "id" | "zone";
 
+/** A key into `gameAccounts`, so the prose can be read in either language. */
+type AccountCopyKey = keyof Dictionary["gameAccounts"];
+
 export interface IdentityField {
   key: IdentityKey;
+  /**
+   * The game's own name for the field ("Riot ID", "UID"). Left out of the
+   * dictionary on purpose: these read the same in every language, and the
+   * game itself shows them in English — the same rule as rank and role names.
+   */
   label: string;
-  placeholder: string;
+  placeholderKey: AccountCopyKey;
   /** Digits only, so the field can show a number pad on mobile. */
   numeric?: boolean;
   /** Checked only once something is typed. */
   pattern?: RegExp;
-  error?: string;
+  errorKey?: AccountCopyKey;
   /** Narrow fields (a short ID) sit beside a wider one. */
   narrow?: boolean;
 }
@@ -38,9 +49,9 @@ export const identityFormats: Record<string, IdentityFormat> = {
       {
         key: "ign",
         label: "Riot ID",
-        placeholder: "YourName#TAG",
+        placeholderKey: "riotIdPlaceholder",
         pattern: /^[^#]{3,16}#[A-Za-z0-9]{3,5}$/,
-        error: "Use Name#TAG: a 3 to 16 character name, then # and a 3 to 5 character tag.",
+        errorKey: "riotIdError",
       },
     ],
     where: "In the game's main menu (top left), or the Riot Client.",
@@ -51,9 +62,9 @@ export const identityFormats: Record<string, IdentityFormat> = {
       {
         key: "ign",
         label: "Riot ID",
-        placeholder: "YourName#TAG",
+        placeholderKey: "riotIdPlaceholder",
         pattern: /^[^#]{3,16}#[A-Za-z0-9]{3,5}$/,
-        error: "Use Name#TAG: a 3 to 16 character name, then # and a 3 to 5 character tag.",
+        errorKey: "riotIdError",
       },
     ],
     where: "In the League client (profile), or the Riot Client.",
@@ -64,7 +75,7 @@ export const identityFormats: Record<string, IdentityFormat> = {
       {
         key: "ign",
         label: "Steam name",
-        placeholder: "Your Steam profile name",
+        placeholderKey: "steamNamePlaceholder",
       },
     ],
     where: "Your Steam profile. A Steam link can come later with Connections.",
@@ -72,24 +83,24 @@ export const identityFormats: Record<string, IdentityFormat> = {
   },
   "mobile-legends": {
     fields: [
-      { key: "ign", label: "Nickname", placeholder: "Your in-game name" },
+      { key: "ign", label: "Nickname", placeholderKey: "inGameNamePlaceholder" },
       {
         key: "id",
         label: "Player ID",
-        placeholder: "12345678",
+        placeholderKey: "playerIdPlaceholder",
         numeric: true,
         narrow: true,
         pattern: /^\d{6,12}$/,
-        error: "Digits only.",
+        errorKey: "digitsOnly",
       },
       {
         key: "zone",
         label: "Zone ID",
-        placeholder: "1234",
+        placeholderKey: "zoneIdPlaceholder",
         numeric: true,
         narrow: true,
         pattern: /^\d{3,6}$/,
-        error: "Digits only.",
+        errorKey: "digitsOnly",
       },
     ],
     where: "Profile (top-left avatar). The game shows it as 12345678 (1234): the number first, the zone in brackets.",
@@ -97,15 +108,15 @@ export const identityFormats: Record<string, IdentityFormat> = {
   },
   "free-fire": {
     fields: [
-      { key: "ign", label: "Nickname", placeholder: "Your in-game name" },
+      { key: "ign", label: "Nickname", placeholderKey: "inGameNamePlaceholder" },
       {
         key: "id",
         label: "UID",
-        placeholder: "123456789",
+        placeholderKey: "uidPlaceholder",
         numeric: true,
         narrow: true,
         pattern: /^\d{9,10}$/,
-        error: "A UID is 9 or 10 digits.",
+        errorKey: "uidError",
       },
     ],
     where: "Profile (top-left avatar), under your nickname.",
@@ -113,15 +124,15 @@ export const identityFormats: Record<string, IdentityFormat> = {
   },
   "pubg-mobile": {
     fields: [
-      { key: "ign", label: "Character name", placeholder: "Your in-game name" },
+      { key: "ign", label: "Character name", placeholderKey: "inGameNamePlaceholder" },
       {
         key: "id",
         label: "Character ID",
-        placeholder: "5123456789",
+        placeholderKey: "characterIdPlaceholder",
         numeric: true,
         narrow: true,
         pattern: /^\d{9,11}$/,
-        error: "Digits only (usually 9 to 11).",
+        errorKey: "digitsOnlyRange",
       },
     ],
     where: "Tap your avatar: the ID and name are both shown with a copy button.",
@@ -130,7 +141,7 @@ export const identityFormats: Record<string, IdentityFormat> = {
 };
 
 export const fallbackFormat: IdentityFormat = {
-  fields: [{ key: "ign", label: "In-game name", placeholder: "Your in-game name" }],
+  fields: [{ key: "ign", label: "In-game name", placeholderKey: "inGameNamePlaceholder" }],
   where: "In the game's profile.",
 };
 
@@ -143,13 +154,19 @@ export const formatFor = (slug: string): IdentityFormat =>
  * (every field is optional); only something typed in the wrong shape counts.
  */
 export function accountProblem(
+  t: Dictionary,
   slug: string,
   values: Record<IdentityKey, string>,
 ): string | null {
   for (const field of formatFor(slug).fields) {
     const value = values[field.key].trim();
     if (value && field.pattern && !field.pattern.test(value)) {
-      return `${field.label}: ${field.error ?? "that doesn't look right."}`;
+      return format(t.gameAccounts.problem, {
+        field: field.label,
+        error: field.errorKey
+          ? t.gameAccounts[field.errorKey]
+          : t.gameAccounts.genericError,
+      });
     }
   }
   return null;

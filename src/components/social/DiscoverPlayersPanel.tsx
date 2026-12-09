@@ -6,8 +6,10 @@ import { EmptyState } from "@/components/EmptyState";
 import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { fetchDiscoverCandidates, type SocialProfile } from "@/lib/social";
+import { useT } from "@/i18n/client";
 
 export default function DiscoverPlayersPanel() {
+  const t = useT();
   const { user, isReady } = useAuth();
   const [players, setPlayers] = useState<SocialProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,12 +42,14 @@ export default function DiscoverPlayersPanel() {
       <div className="flex items-center gap-2 border-b border-border-default px-6 py-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
         <img src="/icons/social-compass.svg" alt="" className="h-auto w-4 opacity-70" />
-        <span className="text-sm font-bold text-white">Discover Players</span>
+        <span className="text-sm font-bold text-white">
+          {t.social.discoverPlayers}
+        </span>
       </div>
 
       <div className="flex flex-col gap-3 px-6 pb-2 pt-4">
         <p className="text-sm text-text-muted">
-          Find new players to team up with across all your games.
+          {t.social.discoverHint}
         </p>
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
@@ -58,7 +62,7 @@ export default function DiscoverPlayersPanel() {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by username"
+            placeholder={t.social.searchByUsername}
             className="h-10 w-full rounded-lg border border-border-default bg-bg-page pl-9 pr-3 text-sm text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>
@@ -69,11 +73,11 @@ export default function DiscoverPlayersPanel() {
           <div className="sm:col-span-1 lg:col-span-2">
             <EmptyState
               mascot={query ? "search" : "soon"}
-              title={query ? "No players found" : "Nobody new to discover yet"}
+              title={query ? t.social.noPlayersFound : t.social.nobodyToDiscover}
               description={
                 query
-                  ? "Try a different username."
-                  : "Once more players sign up, they'll show up here."
+                  ? t.social.tryDifferentUsername
+                  : t.social.nobodyToDiscoverHint
               }
             />
           </div>

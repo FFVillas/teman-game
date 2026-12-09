@@ -12,8 +12,10 @@ import {
 } from "@/data/notifications";
 import { EmptyState } from "@/components/EmptyState";
 import UserAvatar from "@/components/UserAvatar";
-import { respondToApplication, respondToInvite } from "@/lib/lobbies";
+import { lobbyErrorText, respondToApplication, respondToInvite } from "@/lib/lobbies";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
+import { formatAgo } from "@/lib/relative-time";
 
 const toneSolid: Record<string, string> = {
   brand: "border-brand bg-brand",
@@ -85,6 +87,7 @@ function ActionButtons({
 
 export function Row({ notification }: { notification: AppNotification }) {
   const { markRead, resolve, toast } = useNotifications();
+  const t = useT();
   const style = notificationStyles[notification.kind];
   const actionable = isActionable(notification);
   const game = gameOfNotification(notification);
@@ -113,7 +116,7 @@ export function Row({ notification }: { notification: AppNotification }) {
             notification.kind === "lobby_invite"
               ? "Couldn't answer this invitation"
               : "Couldn't answer this request",
-          body: failure,
+          body: lobbyErrorText(t, failure),
         });
         return;
       }
@@ -174,7 +177,7 @@ export function Row({ notification }: { notification: AppNotification }) {
             )}
           </span>
           <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-text-muted">
-            {notification.createdAgo}
+            {formatAgo(t, notification.createdAt)}
             {/* Unread is a small dot after the time. Only unread rows have one,
                 so a read row's time sits flush against the right edge. */}
             {!notification.read && (

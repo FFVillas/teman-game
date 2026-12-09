@@ -1,14 +1,27 @@
 import Link from "next/link";
 import Image from "next/image";
 import type { MyLobby } from "@/lib/lobbies";
-import { modeStyles } from "./LfgTeamCard";
+import { modeStyles } from "@/data/mode-badges";
 import PlayerAvatar from "./PlayerAvatar";
+import { getDictionary, getLocale } from "@/i18n/server";
+import { format } from "@/i18n/format";
+import { formatStartTime } from "@/lib/lobby-status";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import type { Locale } from "@/i18n/config";
 
 function lobbyHref(lobby: MyLobby) {
   return `/lfg/${lobby.game}/lobby/${lobby.id}`;
 }
 
-function ScheduledRow({ lobby }: { lobby: MyLobby }) {
+function ScheduledRow({
+  lobby,
+  t,
+  locale,
+}: {
+  lobby: MyLobby;
+  t: Dictionary;
+  locale: Locale;
+}) {
   return (
     <Link
       href={lobbyHref(lobby)}
@@ -20,10 +33,12 @@ function ScheduledRow({ lobby }: { lobby: MyLobby }) {
         {lobby.name}
       </span>
       <span className="shrink-0 rounded bg-white/5 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-muted">
-        {lobby.isLeader ? "Leader" : "Member"}
+        {lobby.isLeader ? t.lfg.leaderBadge : t.lfg.memberBadge}
       </span>
       <span className="shrink-0 text-[11px] text-text-muted">
-        {lobby.scheduledFor}
+        {lobby.scheduledStart
+          ? formatStartTime(t, locale, lobby.scheduledStart)
+          : null}
       </span>
     </Link>
   );
@@ -43,26 +58,27 @@ interface ActiveLobbyBannerProps {
  * (`fetchMyLobbies`). Shows nothing when they are in none, so a player who
  * isn't in a lobby never sees one that isn't theirs.
  */
-export default function ActiveLobbyBanner({
+export default async function ActiveLobbyBanner({
   lobby,
   scheduled = [],
 }: ActiveLobbyBannerProps) {
   if (!lobby && scheduled.length === 0) return null;
+  const [t, locale] = await Promise.all([getDictionary(), getLocale()]);
 
   return (
     // Deliberately low-contrast: this sits at the top of the page, so
     // position already gives it prominence — it doesn't need colour too.
     <section className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-bg-surface/40 p-4">
-      {lobby && <CurrentLobby lobby={lobby} />}
+      {lobby && <CurrentLobby lobby={lobby} t={t} />}
 
       {scheduled.length > 0 && (
         <div className="flex flex-col gap-2">
           <span className="text-[10px] font-bold uppercase tracking-wider text-text-muted">
-            Scheduled
+            {t.lfg.scheduled}
           </span>
           <div className="grid gap-2 sm:grid-cols-2">
             {scheduled.slice(0, MAX_SCHEDULED).map((entry) => (
-              <ScheduledRow key={entry.id} lobby={entry} />
+              <ScheduledRow key={entry.id} lobby={entry} t={t} locale={locale} />
             ))}
           </div>
         </div>
@@ -71,7 +87,7 @@ export default function ActiveLobbyBanner({
   );
 }
 
-function CurrentLobby({ lobby }: { lobby: MyLobby }) {
+function CurrentLobby({ lobby, t }: { lobby: MyLobby; t: Dictionary }) {
   const mode = modeStyles[lobby.mode];
   const emptySlots = Math.max(lobby.slotsTotal - lobby.members.length, 0);
 
@@ -83,10 +99,10 @@ function CurrentLobby({ lobby }: { lobby: MyLobby }) {
           <span className="relative inline-flex size-2 rounded-full bg-success" />
         </span>
         <h2 className="text-xs font-bold uppercase tracking-wider text-white">
-          Your lobby
+          {t.lfg.yourLobby}
         </h2>
         <span className="text-[11px] text-text-muted">
-          You can only be in one live lobby at a time
+          {t.lfg.oneLiveLobby}
         </span>
       </div>
 
@@ -106,7 +122,7 @@ function CurrentLobby({ lobby }: { lobby: MyLobby }) {
           <span
             className={`absolute left-3 top-3 inline-flex w-fit items-center rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wide ${mode.className}`}
           >
-            {lobby.modeLabel ?? mode.label}
+            {lobby.modeLabel ?? t.lfg[mode.labelKey]}
           </span>
         </div>
 
@@ -118,14 +134,14 @@ function CurrentLobby({ lobby }: { lobby: MyLobby }) {
                 // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
                 <img
                   src="/icons/lfg-crown.svg"
-                  alt="You lead this lobby"
-                  title="You lead this lobby"
+                  alt={t.lfg.leadsThisLobby}
+                  title={t.lfg.leadsThisLobby}
                   className="size-3.5 shrink-0"
                 />
               )}
               {lobby.status === "in_progress" && (
                 <span className="rounded border border-success/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-success">
-                  Playing
+                  {t.lfg.playing}
                 </span>
               )}
             </h3>
@@ -136,7 +152,10 @@ function CurrentLobby({ lobby }: { lobby: MyLobby }) {
                 {lobby.region}
               </span>
               <span>
-                {lobby.members.length}/{lobby.slotsTotal} players
+                {format(t.lfg.playersCount, {
+                  filled: lobby.members.length,
+                  total: lobby.slotsTotal,
+                })}
               </span>
             </div>
           </div>
@@ -170,12 +189,15 @@ function CurrentLobby({ lobby }: { lobby: MyLobby }) {
           <div className="flex items-center gap-3">
             {lobby.isLeader && lobby.pendingRequests > 0 && (
               <span className="rounded-md bg-brand/15 px-2.5 py-1 text-[11px] font-bold text-brand">
-                {lobby.pendingRequests} request
-                {lobby.pendingRequests === 1 ? "" : "s"}
+                {lobby.pendingRequests === 1
+                  ? t.lfg.requestCountOne
+                  : format(t.lfg.requestsCount, {
+                      count: lobby.pendingRequests,
+                    })}
               </span>
             )}
             <span className="flex h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-bold text-white">
-              Open lobby
+              {t.lfg.openLobby}
             </span>
           </div>
         </div>

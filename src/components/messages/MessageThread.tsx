@@ -7,6 +7,8 @@ import { profileHrefFor } from "@/data/profile-lookup";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { CURRENT_USER_ID, type Conversation } from "@/data/lfg-messages";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 interface MessageThreadProps {
   conversation: Conversation | null;
@@ -22,12 +24,13 @@ interface MessageThreadProps {
  * Shared with LobbyChatThread so both headers get the same control.
  */
 export function BackToList({ onBack }: { onBack?: () => void }) {
+  const t = useT();
   if (!onBack) return null;
   return (
     <button
       type="button"
       onClick={onBack}
-      aria-label="Back to conversations"
+      aria-label={t.messages.backToConversations}
       className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/5 sm:hidden"
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
@@ -42,11 +45,12 @@ export default function MessageThread({
   currentUserId = CURRENT_USER_ID,
   onBack,
 }: MessageThreadProps) {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   // Messages need an account; until the session has loaded, a neutral "You".
-  const currentUser = user ?? { name: "You", avatar: "" };
+  const currentUser = user ?? { name: t.messages.you, avatar: "" };
 
   // Scroll the message list itself, the same way LobbyChat does.
   //
@@ -77,8 +81,8 @@ export default function MessageThread({
         <EmptyState
           fill
           mascot="chat"
-          title="Select a conversation"
-          description="Pick a chat on the left to read it and reply."
+          title={t.messages.selectConversation}
+          description={t.messages.pickAChat}
         />
       </div>
     );
@@ -113,7 +117,7 @@ export default function MessageThread({
           <EmptyState
             fill
             icon="/icons/nav-chat.svg"
-            title="No messages yet"
+            title={t.messages.noMessagesYet}
             description={`Say hi to ${conversation.participant.name}.`}
           />
         )}
@@ -128,7 +132,13 @@ export default function MessageThread({
             >
               <Link
                 href={isMine ? "/profile/me" : profileHrefFor(conversation.participant.name)}
-                aria-label={isMine ? "Your profile" : `${conversation.participant.name}'s profile`}
+                aria-label={
+                  isMine
+                    ? t.messages.yourProfile
+                    : format(t.messages.profileOf, {
+                        name: conversation.participant.name,
+                      })
+                }
                 className="shrink-0"
               >
                 <UserAvatar
@@ -143,7 +153,7 @@ export default function MessageThread({
               >
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold text-white">
-                    {isMine ? "You" : conversation.participant.name}
+                    {isMine ? t.messages.you : conversation.participant.name}
                   </span>
                   <span className="text-[10px] text-text-muted">
                     {message.sentAt}
@@ -161,7 +171,8 @@ export default function MessageThread({
               </div>
             </div>
           );
-        })}
+        })}
+
       </div>
 
       <form
@@ -172,7 +183,9 @@ export default function MessageThread({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={`Message ${conversation.participant.name}...`}
-          aria-label={`Message ${conversation.participant.name}`}
+          aria-label={format(t.messages.messagePlayer, {
+            name: conversation.participant.name,
+          })}
           className="h-10 flex-1 rounded-lg border border-border-strong bg-bg-page px-3 text-xs text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
         />
         <button
@@ -180,7 +193,7 @@ export default function MessageThread({
           disabled={!draft.trim()}
           className="flex h-10 items-center justify-center rounded-lg bg-brand px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Send
+          {t.messages.send}
         </button>
       </form>
     </div>

@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { pendingReviews, type MatchRecord } from "@/data/match-history";
-import { modeStyles } from "@/components/lfg/LfgTeamCard";
+import { modeStyles } from "@/data/mode-badges";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
+import { useT } from "@/i18n/client";
+import { formatAgo } from "@/lib/relative-time";
 
 interface MatchHistoryListProps {
   matches: MatchRecord[];
@@ -19,10 +23,12 @@ export default function MatchHistoryList({
   isOwner,
   compact = false,
 }: MatchHistoryListProps) {
+  const t = useT();
+
   if (matches.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border-default p-6 text-center text-xs text-text-muted">
-        No completed matches yet.
+        {t.profile.noCompletedMatches}
       </p>
     );
   }
@@ -59,11 +65,11 @@ export default function MatchHistoryList({
                   <span
                     className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${mode.className}`}
                   >
-                    {mode.label}
+                    {t.lfg[mode.labelKey]}
                   </span>
                   {match.viewerWasLeader && (
                     <span className="shrink-0 rounded bg-brand/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand">
-                      Leader
+                      {t.profile.leader}
                     </span>
                   )}
                 </div>
@@ -103,7 +109,7 @@ export default function MatchHistoryList({
               </div>
 
               <span className="shrink-0 text-right text-[11px] text-text-muted sm:w-[76px]">
-                {match.endedAgo}
+                {formatAgo(t, match.endedAt)}
               </span>
             </Link>
           </li>

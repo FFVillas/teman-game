@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LowRatingReason } from "@/data/review-options";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * Rating a teammate after a completed lobby, through `submit_review`
@@ -16,24 +17,33 @@ export interface ReviewInput {
   tagIds: number[];
 }
 
-function reviewErrorMessage(error: { code?: string; message?: string }): string {
+/**
+ * A code, not a sentence: this module can't know the reader's language.
+ * `ratingErrorText` picks the words where it is known.
+ */
+export type RatingErrorCode = keyof Dictionary["ratingErrors"];
+
+function reviewErrorCode(error: {
+  code?: string;
+  message?: string;
+}): RatingErrorCode {
   const text = error.message ?? "";
-  if (error.code === "23505") return "You've already rated this player for this lobby.";
-  if (text.includes("cannot_review")) {
-    return "Ratings are only open for lobbies that ran at least 15 minutes, between players who played in them.";
-  }
-  if (text.includes("reviews_low_rating_needs_reason")) {
-    return "Pick a reason for a rating of 1 or 2 stars.";
-  }
-  if (text.includes("not_signed_in")) return "Log in to rate players.";
-  return "Couldn't save the rating. Try again.";
+  if (error.code === "23505") return "already_rated";
+  if (text.includes("cannot_review")) return "cannot_review";
+  if (text.includes("reviews_low_rating_needs_reason")) return "needs_reason";
+  if (text.includes("not_signed_in")) return "not_signed_in";
+  return "unknown";
 }
 
-/** Returns an error message, or null when the rating was saved. */
+export function ratingErrorText(t: Dictionary, code: RatingErrorCode): string {
+  return t.ratingErrors[code];
+}
+
+/** Returns an error code, or null when the rating was saved. */
 export async function submitReview(
   supabase: SupabaseClient,
   input: ReviewInput,
-): Promise<string | null> {
+): Promise<RatingErrorCode | null> {
   const { error } = await supabase.rpc("submit_review", {
     p_lobby: input.lobbyId,
     p_ratee: input.rateeId,
@@ -41,5 +51,5 @@ export async function submitReview(
     p_reason: input.reason,
     p_tag_ids: input.tagIds.length > 0 ? input.tagIds : null,
   });
-  return error ? reviewErrorMessage(error) : null;
+  return error ? reviewErrorCode(error) : null;
 }

@@ -37,10 +37,19 @@ import LobbyHeader from "./LobbyHeader";
 import LobbyMembers from "./LobbyMembers";
 import RealInvitePlayersModal from "./RealInvitePlayersModal";
 import RatingModal from "./RatingModal";
+import { useT, useLocale } from "@/i18n/client";
+import { lobbyStatusLabel } from "@/lib/lobby-status";
+import { format } from "@/i18n/format";
+import { lobbyErrorText, type LobbyErrorCode } from "@/lib/lobbies";
+import type { Locale } from "@/i18n/config";
 
-/** "Oct 6, 9:12 PM" in UTC+7, the same clock the create form uses. */
-function when(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+/**
+ * "Oct 6, 9:12 PM" / "6 Okt 21.12" in UTC+7, the same clock the create form
+ * uses. The locale decides both the month's name and the 12/24-hour format,
+ * so it has to be passed in rather than hardcoded to `en-US`.
+ */
+function when(locale: Locale, iso: string): string {
+  return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
     timeZone: "Asia/Jakarta",
     month: "short",
     day: "numeric",
@@ -82,6 +91,8 @@ export default function RealLobbyDetail({
     ratingQueue,
     ratingsClosed,
   } = data;
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useNotifications();
   const [busy, setBusy] = useState(false);
@@ -175,7 +186,7 @@ export default function RealLobbyDetail({
       reputation: entry.reputation,
       profileSlug: entry.username,
       message: entry.message ?? undefined,
-      appliedAgo: when(entry.createdAt),
+      appliedAgo: when(locale, entry.createdAt),
     }));
 
   // The database only returns the viewer's own application to them.
@@ -184,14 +195,17 @@ export default function RealLobbyDetail({
       ? applications.find((entry) => entry.id === viewerId)
       : undefined;
 
-  async function run(action: () => Promise<string | null>, done?: () => void) {
+  async function run(
+    action: () => Promise<LobbyErrorCode | null>,
+    done?: () => void,
+  ) {
     if (busy) return;
     setBusy(true);
     setError(null);
     const failure = await action();
     setBusy(false);
     setConfirming(null);
-    if (failure) setError(failure);
+    if (failure) setError(lobbyErrorText(t, failure));
     else done?.();
     // Refresh either way: after a failure the lobby may have changed under us
     // (someone else was accepted first).
@@ -217,8 +231,8 @@ export default function RealLobbyDetail({
       () =>
         toast({
           tone: "success",
-          title: "Lobby is live",
-          body: "It no longer accepts new players.",
+          title: t.lobby.lobbyIsLive,
+          body: t.lobby.noNewPlayers,
         }),
     );
   }
@@ -237,10 +251,10 @@ export default function RealLobbyDetail({
         () =>
           toast({
             tone: "info",
-            title: started ? "Lobby ended" : "Lobby closed",
+            title: started ? t.lobby.lobbyEnded : t.lobby.lobbyClosed,
             body: started
-              ? "The chat is closed for everyone."
-              : "It no longer accepts applications.",
+              ? t.lobby.chatClosedForEveryone
+              : t.lobby.noNewApplications,
           }),
       );
     } else if (confirming === "leave") {
@@ -258,18 +272,18 @@ export default function RealLobbyDetail({
         onClick={() => setConfirming("leave")}
         className={`${topButton} border border-white/20 bg-[rgba(15,23,42,0.8)] text-white shadow-md shadow-black/50 backdrop-blur-sm hover:border-danger hover:text-danger`}
       >
-        Cancel request
+        {t.lobby.cancelRequestAction}
       </button>
     ) : state === "declined" || started || myInvite ? null : !viewerId ? (
       <Link
         href={withNext("/login", `/lfg/${team.game}/lobby/${team.id}`)}
         className={`${topButton} bg-brand text-white hover:opacity-90`}
       >
-        Log in to apply
+        {t.lobby.logInToApply}
       </Link>
     ) : isFull ? (
       <span className="rounded-lg border border-white/20 bg-[rgba(15,23,42,0.8)] px-3 py-2 text-xs text-text-subtle">
-        This lobby is full
+        {t.lobby.lobbyFullAction}
       </span>
     ) : (
       <button
@@ -277,7 +291,7 @@ export default function RealLobbyDetail({
         onClick={() => setApplying(true)}
         className={`${topButton} bg-brand text-white hover:opacity-90`}
       >
-        Apply to join
+        {t.lobby.applyToJoin}
       </button>
     );
 
@@ -298,7 +312,7 @@ export default function RealLobbyDetail({
           { table: "lobby_messages", filter: `lobby_id=eq.${team.id}` },
         ]}
       />
-      <BackLink label="Back to lobbies" href={lobbiesHref} />
+      <BackLink label={t.lobby.backToLobbies} href={lobbiesHref} />
 
       <LobbyHeader
         lobby={{
@@ -311,7 +325,10 @@ export default function RealLobbyDetail({
           languages: team.languages,
           micRequired: Boolean(team.micRequired),
           game: team.game,
-          scheduledFor: status === "scheduled" ? team.status.label : undefined,
+          scheduledFor:
+            status === "scheduled"
+              ? lobbyStatusLabel(t, locale, team.status)
+              : undefined,
           // Already filtered by the database to the leader and members.
           discordUrl: !closed ? (voiceUrl ?? undefined) : undefined,
         }}
@@ -333,12 +350,16 @@ export default function RealLobbyDetail({
         <div className={`${banner} border-border-default bg-bg-card-alt`}>
           <p className="text-xs text-text-muted">
             {!completed
-              ? "This lobby was closed before it started. It no longer accepts applications."
-              : ratingQueue.length > 0
-                ? `This lobby has ended. Rate the ${ratingQueue.length === 1 ? "player" : `${ratingQueue.length} players`} you played with.`
-                : ratingsClosed
-                  ? "This lobby has ended. Ratings are closed: it ran less than 15 minutes."
-                  : "This lobby has ended."}
+              ? t.lobby.closedBeforeStart
+              : ratingQueue.length === 1
+                ? t.lobby.endedRateOne
+                : ratingQueue.length > 1
+                  ? format(t.lobby.endedRateMany, {
+                      count: ratingQueue.length,
+                    })
+                  : ratingsClosed
+                    ? t.lobby.endedRatingsClosed
+                    : t.lobby.endedPlain}
           </p>
           <div className="flex items-center gap-2">
             {ratingQueue.length > 0 && (
@@ -347,14 +368,14 @@ export default function RealLobbyDetail({
                 onClick={() => setRating(true)}
                 className="flex h-8 items-center rounded-lg bg-brand px-3 text-xs font-bold text-white transition-opacity hover:opacity-90"
               >
-                Rate teammates
+                {t.lobby.rateTeammates}
               </button>
             )}
             <Link
               href={lobbiesHref}
               className="flex h-8 items-center rounded-lg border border-border-strong px-3 text-xs font-bold text-text-subtle transition-colors hover:text-white"
             >
-              Back to lobbies
+              {t.lobby.backToLobbies}
             </Link>
           </div>
         </div>
@@ -377,8 +398,9 @@ export default function RealLobbyDetail({
       {started && (
         <div className={`${banner} border-border-default bg-bg-card-alt`}>
           <p className="text-xs text-text-muted">
-            This lobby has started. It no longer accepts new players
-            {isLeader && ", but you can reopen recruiting from the menu"}.
+            {isLeader
+              ? t.lobby.startedNoNewPlayersLeader
+              : t.lobby.startedNoNewPlayers}
           </p>
         </div>
       )}
@@ -387,11 +409,15 @@ export default function RealLobbyDetail({
         <div className={`${banner} border-brand/30 bg-brand/[0.07]`}>
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-bold text-white">
-              {myInvite.inviterName} invited you to this lobby
+              {format(t.lobby.invitedYou, { name: myInvite.inviterName })}
             </p>
             <p className="text-[11px] text-text-muted">
-              Sent {when(myInvite.createdAt)}.{" "}
-              {isFull ? "The lobby is full right now." : "Accepting puts you on the roster."}
+              {format(t.lobby.sentAt, {
+                when: when(locale, myInvite.createdAt),
+              })}{" "}
+              {isFull
+                ? t.lobby.lobbyFullRightNow
+                : t.lobby.acceptingPutsOnRoster}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -401,7 +427,7 @@ export default function RealLobbyDetail({
               onClick={() => answerInvite(true)}
               className="flex h-9 items-center rounded-lg bg-brand px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Accept
+              {t.lobby.accept}
             </button>
             <button
               type="button"
@@ -409,7 +435,7 @@ export default function RealLobbyDetail({
               onClick={() => answerInvite(false)}
               className="flex h-9 items-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-muted transition-colors hover:text-white disabled:opacity-50"
             >
-              Decline
+              {t.lobby.decline}
             </button>
           </div>
         </div>
@@ -420,13 +446,15 @@ export default function RealLobbyDetail({
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-bold text-white">
               {myApplication.status === "pending"
-                ? "Your application is waiting for the leader"
-                : "The leader declined your application"}
+                ? t.lobby.applicationWaiting
+                : t.lobby.applicationDeclined}
             </p>
             <p className="text-[11px] text-text-muted">
               {myApplication.status === "pending"
-                ? `Sent ${when(myApplication.createdAt)}. Refresh to see their answer.`
-                : "You can still look around, but you can't apply to this lobby again."}
+                ? format(t.lobby.sentRefresh, {
+                    when: when(locale, myApplication.createdAt),
+                  })
+                : t.lobby.cannotApplyAgain}
             </p>
           </div>
         </div>
@@ -436,14 +464,16 @@ export default function RealLobbyDetail({
         <div className={`${banner} border-danger/40 bg-danger/10`}>
           <p className="text-xs font-bold text-white">
             {confirming === "remove"
-              ? `Remove ${removeTarget?.name ?? "this player"} from the lobby?`
+              ? format(t.lobby.removeFromLobby, {
+                  name: removeTarget?.name ?? t.lobby.thisPlayer,
+                })
               : confirming === "close"
                 ? started
-                  ? "End this lobby for everyone?"
-                  : "Close this lobby for everyone?"
+                  ? t.lobby.endForEveryone
+                  : t.lobby.closeForEveryone
                 : state === "member"
-                    ? "Leave this lobby?"
-                  : "Withdraw your application?"}
+                  ? t.lobby.leaveConfirm
+                  : t.lobby.withdrawConfirm}
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -452,7 +482,7 @@ export default function RealLobbyDetail({
               onClick={confirmed}
               className="flex h-9 items-center rounded-lg bg-danger px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
-              {busy ? "Working…" : "Yes"}
+              {busy ? t.lobby.working : t.lobby.yes}
             </button>
             <button
               type="button"
@@ -463,7 +493,7 @@ export default function RealLobbyDetail({
               }}
               className="flex h-9 items-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-muted transition-colors hover:text-white"
             >
-              Cancel
+              {t.common.cancel}
             </button>
           </div>
         </div>
@@ -510,7 +540,7 @@ export default function RealLobbyDetail({
           ) : (
             <section className="flex flex-col gap-2 rounded-2xl border border-border-strong bg-bg-card-alt p-5">
               <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-                Looking for
+                {t.lobby.lookingFor}
               </h2>
               {team.lookingFor.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -528,10 +558,12 @@ export default function RealLobbyDetail({
                   ))}
                 </div>
               ) : (
-                <p className="pt-1 text-xs text-text-subtle">Any role</p>
+                <p className="pt-1 text-xs text-text-subtle">
+                  {t.lobby.anyRole}
+                </p>
               )}
               <p className="pt-1 text-[11px] text-text-muted">
-                Only the lobby leader can accept or invite new members.
+                {t.lobby.leaderOnlyAccepts}
               </p>
             </section>
           )}
@@ -545,8 +577,8 @@ export default function RealLobbyDetail({
           expandHref={`/lfg/${team.game}/lobby/${team.id}/chat`}
           disabledLabel={
             state === "pending"
-              ? "Chat opens once the leader accepts you"
-              : "Join the lobby to chat"
+              ? t.lobby.chatWaitingAccept
+              : t.lobby.chatJoinToChat
           }
         />
       </div>

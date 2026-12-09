@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/EmptyState";
 import type { GameInfo } from "@/lib/games";
 import { emptyGameProfile, type GameProfile } from "@/lib/game-profile";
 import GameDetailsFields from "./GameDetailsFields";
+import { useT } from "@/i18n/client";
 
 /** One game on the form: which game, plus what the player entered for it. */
 export interface GameDraft extends GameProfile {
@@ -31,11 +32,12 @@ export default function GamesEditor({
   games: GameDraft[];
   onChange: (games: GameDraft[]) => void;
 }) {
+  const t = useT();
   if (catalog.length === 0) {
     return (
       <EmptyState
-        title="Games can't be loaded"
-        description="Try again in a moment."
+        title={t.profile.gamesCannotLoad}
+        description={t.profile.tryAgainMoment}
         size="sm"
       />
     );
@@ -54,8 +56,8 @@ export default function GamesEditor({
     <div className="flex flex-col gap-3">
       {games.length === 0 && (
         <EmptyState
-          title="No games yet"
-          description="Add the games you play so lobbies for them can find you."
+          title={t.profile.noGamesYet}
+          description={t.profile.addGamesHint}
           size="sm"
         />
       )}
@@ -94,8 +96,8 @@ export default function GamesEditor({
       {available.length > 0 && (
         // value stays "" so the dropdown resets after each pick
         <FormDropdown
-          label="Add a game"
-          placeholder="Add a game…"
+          label={t.profile.addAGame}
+          placeholder={t.profile.addAGamePrompt}
           allowEmpty={false}
           value=""
           onChange={(slug) => {

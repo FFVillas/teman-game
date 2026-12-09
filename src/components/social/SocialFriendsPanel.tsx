@@ -9,6 +9,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { useFriendshipChanges } from "@/lib/use-friendship-changes";
 import { fetchFriends, type FriendRow } from "@/lib/social";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /**
  * No Online/All tabs: that split needs a presence system this app doesn't
@@ -16,6 +18,7 @@ import { fetchFriends, type FriendRow } from "@/lib/social";
  * honest version of this panel until realtime presence exists.
  */
 export default function SocialFriendsPanel() {
+  const t = useT();
   const { user, isReady } = useAuth();
   const [friends, setFriends] = useState<FriendRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,7 +57,7 @@ export default function SocialFriendsPanel() {
         <div className="flex items-center gap-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
           <img src="/icons/social-friends.svg" alt="" className="h-auto w-4 opacity-70" />
-          <span className="text-sm font-bold text-white">Friends</span>
+          <span className="text-sm font-bold text-white">{t.social.friends}</span>
         </div>
 
         {/* Adding a friend means finding one first — this is the entry point
@@ -63,7 +66,7 @@ export default function SocialFriendsPanel() {
           href="/social/discover"
           className="flex h-9 items-center justify-center rounded-lg bg-success px-4 text-xs font-bold text-white transition-opacity hover:opacity-90"
         >
-          Add Friend
+          {t.social.addFriendTitle}
         </Link>
       </div>
 
@@ -79,7 +82,7 @@ export default function SocialFriendsPanel() {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search Friends"
+            placeholder={t.social.searchFriends}
             className="h-10 w-full rounded-lg border border-border-default bg-bg-page pl-9 pr-3 text-sm text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>
@@ -96,17 +99,19 @@ export default function SocialFriendsPanel() {
             fill
             mascot={friends.length === 0 ? "empty" : undefined}
             icon="/icons/social-friends.svg"
-            title={friends.length === 0 ? "No friends yet" : "No matches"}
+            title={
+              friends.length === 0 ? t.social.noFriendsYet : t.social.noMatches
+            }
             description={
               friends.length === 0
-                ? "Add teammates from Discover Players to see them here."
-                : "Try a different search."
+                ? t.social.noFriendsHint
+                : t.social.tryDifferentSearch
             }
           />
         ) : (
           <section className="flex flex-col gap-3">
             <h2 className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
-              Friends — {visible.length}
+              {format(t.social.friendsCount, { count: visible.length })}
             </h2>
             <div className="grid grid-cols-1 gap-1 sm:grid-cols-1 lg:grid-cols-2">
               {visible.map((friend) => (

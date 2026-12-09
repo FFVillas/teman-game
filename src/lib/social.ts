@@ -1,6 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { avatarUrl } from "@/lib/avatar";
-import { formatAgo } from "@/lib/relative-time";
 
 /**
  * Reads and writes `public.friendships` and `public.blocks` — the real
@@ -23,7 +22,8 @@ export interface FriendRow extends SocialProfile {
 
 export interface IncomingRequestRow extends SocialProfile {
   friendshipId: string;
-  sentAgo: string;
+  /** When it was sent, as stored; worded by `formatAgo` at render. */
+  sentAt: string;
 }
 
 export interface BlockedRow extends SocialProfile {
@@ -92,7 +92,7 @@ export async function fetchIncomingRequests(
     data as unknown as { id: string; created_at: string; requester: ProfileRef }[]
   ).map((row) => ({
     friendshipId: row.id,
-    sentAgo: formatAgo(row.created_at),
+    sentAt: row.created_at,
     ...toProfile(row.requester),
   }));
 }

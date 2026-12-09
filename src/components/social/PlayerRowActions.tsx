@@ -6,8 +6,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
 import { createClient } from "@/lib/supabase/client";
 import { blockUser, removeFriendship, sendFriendRequest } from "@/lib/social";
-import { fetchMyInvitingLobby, inviteToLobby } from "@/lib/lobbies";
+import { fetchMyInvitingLobby, inviteToLobby, lobbyErrorText } from "@/lib/lobbies";
 import type { MessageParticipant } from "@/data/lfg-messages";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 interface PlayerRowActionsProps {
   target: MessageParticipant;
@@ -49,6 +51,7 @@ export default function PlayerRowActions({
 }: PlayerRowActionsProps) {
   const { toast, notifyPlayer } = useNotifications();
   const { user } = useAuth();
+  const t = useT();
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [blocking, setBlocking] = useState(false);
@@ -70,7 +73,11 @@ export default function PlayerRowActions({
     setRemoving(false);
     setConfirmRemove(false);
     if (!ok) {
-      toast({ tone: "danger", title: "Couldn't remove them", body: "Try again in a moment." });
+      toast({
+        tone: "danger",
+        title: t.social.removeFailed,
+        body: t.social.tryAgainMoment,
+      });
       return;
     }
     onRemoved?.();
@@ -88,8 +95,8 @@ export default function PlayerRowActions({
         // Mock row: nobody real to invite.
         toast({
           tone: "success",
-          title: "Invite sent",
-          body: `${target.name} has been notified.`,
+          title: t.social.inviteSent,
+          body: format(t.social.hasBeenNotified, { name: target.name }),
         });
         return;
       }
@@ -103,15 +110,19 @@ export default function PlayerRowActions({
         setSending(false);
         toast({
           tone: "info",
-          title: "Create a lobby first",
-          body: "You can invite friends to a lobby you lead that is still looking for players.",
+          title: t.social.createLobbyFirst,
+          body: t.social.leadALobbyHint,
         });
         return;
       }
       const error = await inviteToLobby(supabase, lobby.id, target.id);
       setSending(false);
       if (error) {
-        toast({ tone: "danger", title: "Couldn't invite them", body: error });
+        toast({
+          tone: "danger",
+          title: t.social.inviteFailed,
+          body: lobbyErrorText(t, error),
+        });
         return;
       }
       setSent(true);
@@ -128,8 +139,8 @@ export default function PlayerRowActions({
       // Mock row (e.g. Recent Teammates) — nothing real to send to.
       toast({
         tone: "success",
-        title: "Friend request sent",
-        body: `${target.name} has been notified.`,
+        title: t.social.friendRequestSent,
+        body: format(t.social.hasBeenNotified, { name: target.name }),
       });
       return;
     }
@@ -141,8 +152,8 @@ export default function PlayerRowActions({
     if (!ok) {
       toast({
         tone: "danger",
-        title: "Couldn't send that request",
-        body: "You may already be connected with this player.",
+        title: t.social.requestFailed,
+        body: t.social.alreadyConnected,
       });
       return;
     }
@@ -168,8 +179,8 @@ export default function PlayerRowActions({
     if (!ok) {
       toast({
         tone: "danger",
-        title: "Couldn't block that player",
-        body: "Try again in a moment.",
+        title: t.social.blockFailed,
+        body: t.social.tryAgainMoment,
       });
       return;
     }
@@ -181,8 +192,8 @@ export default function PlayerRowActions({
     <div className="relative z-10 flex shrink-0 items-center gap-1">
       <Link
         href={messageHref}
-        aria-label={`Message ${target.name}`}
-        title="Message"
+        aria-label={format(t.social.messagePlayer, { name: target.name })}
+        title={t.social.message}
         className={iconButton}
       >
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -206,17 +217,17 @@ export default function PlayerRowActions({
               ? `${target.name} is invited to your lobby`
               : `Invite ${target.name} to your lobby`
             : sent
-              ? `Friend request sent to ${target.name}`
-              : `Add ${target.name} as friend`
+              ? format(t.social.requestSentTo, { name: target.name })
+              : format(t.social.addAsFriend, { name: target.name })
         }
         title={
           isFriend
             ? sent
-              ? "Invited"
-              : "Invite to your lobby"
+              ? t.social.invited
+              : t.social.inviteToYourLobby
             : sent
-              ? "Request sent"
-              : "Add friend"
+              ? t.social.requestSent
+              : t.social.addFriend
         }
         className={iconButton}
       >
@@ -264,8 +275,16 @@ export default function PlayerRowActions({
           type="button"
           onClick={handleRemove}
           disabled={removing}
-          aria-label={confirmRemove ? `Confirm removing ${target.name}` : `Remove ${target.name} from friends`}
-          title={confirmRemove ? "Click again to remove" : "Remove friend"}
+          aria-label={
+            confirmRemove
+              ? format(t.social.confirmRemoving, { name: target.name })
+              : format(t.social.removeFromFriends, { name: target.name })
+          }
+          title={
+            confirmRemove
+              ? t.social.clickAgainToRemove
+              : t.social.removeFriend
+          }
           className={
             confirmRemove
               ? "flex h-7 shrink-0 items-center justify-center rounded-lg border border-danger bg-danger/10 px-2 text-[11px] font-bold text-danger"
@@ -273,7 +292,7 @@ export default function PlayerRowActions({
           }
         >
           {confirmRemove ? (
-            "Remove?"
+            t.social.removeConfirm
           ) : (
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <circle cx="6.5" cy="5.5" r="2.75" stroke="currentColor" strokeWidth="1.3" />
@@ -289,8 +308,8 @@ export default function PlayerRowActions({
           type="button"
           onClick={handleBlock}
           disabled={blocking}
-          aria-label={`Block ${target.name}`}
-          title="Block"
+          aria-label={format(t.social.blockPlayer, { name: target.name })}
+          title={t.social.block}
           className={iconButton}
         >
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">

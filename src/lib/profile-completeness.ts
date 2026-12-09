@@ -1,4 +1,5 @@
 import type { PlayerProfile } from "@/data/player-profiles";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 /**
  * What's still missing from a profile, for the owner's own prompt.
@@ -10,11 +11,15 @@ import type { PlayerProfile } from "@/data/player-profiles";
  * The order is the order they're nagged about: the two the matchmaking score
  * reads (playstyle → P, tags → T) come first, then what teammates read.
  */
+/**
+ * Keys, not words: this module can't know the reader's language, so the
+ * prompt that draws a gap looks its label and hint up in the dictionary.
+ */
 export interface ProfileGap {
   key: string;
-  label: string;
+  labelKey: keyof Dictionary["profile"];
   /** Why it matters, shown under the prompt. */
-  hint: string;
+  hintKey: keyof Dictionary["profile"];
 }
 
 export function profileGaps(profile: PlayerProfile): ProfileGap[] {
@@ -23,43 +28,51 @@ export function profileGaps(profile: PlayerProfile): ProfileGap[] {
   if (!profile.playstyle) {
     gaps.push({
       key: "playstyle",
-      label: "Playstyle",
-      hint: "Lobby matching compares this first.",
+      labelKey: "gapPlaystyle",
+      hintKey: "gapPlaystyleHint",
     });
   }
   if (profile.personalityTags.length === 0) {
     gaps.push({
       key: "tags",
-      label: "Personality tags",
-      hint: "Lobbies can ask for specific tags.",
+      labelKey: "gapTags",
+      hintKey: "gapTagsHint",
     });
   }
   if (!profile.dossier.availability) {
     gaps.push({
       key: "availability",
-      label: "Play hours",
-      hint: "Overlapping hours decide who can actually queue with you.",
+      labelKey: "gapAvailability",
+      hintKey: "gapAvailabilityHint",
     });
   }
   if (!profile.dossier.languages) {
-    gaps.push({ key: "languages", label: "Languages", hint: "Comms matter." });
+    gaps.push({
+      key: "languages",
+      labelKey: "gapLanguages",
+      hintKey: "gapLanguagesHint",
+    });
   }
   if (!profile.avatar) {
     gaps.push({
       key: "avatar",
-      label: "Profile picture",
-      hint: "Rows look unfinished without one.",
+      labelKey: "gapAvatar",
+      hintKey: "gapAvatarHint",
     });
   }
   if (!profile.dossier.age) {
     gaps.push({
       key: "age",
-      label: "Date of birth",
-      hint: "Only your age is shown.",
+      labelKey: "gapAge",
+      hintKey: "gapAgeHint",
     });
   }
   if (!profile.dossier.gender) {
-    gaps.push({ key: "gender", label: "Gender", hint: "Optional." });
+    gaps.push({
+      key: "gender",
+      labelKey: "gapGender",
+      hintKey: "gapGenderHint",
+    });
   }
 
   return gaps;

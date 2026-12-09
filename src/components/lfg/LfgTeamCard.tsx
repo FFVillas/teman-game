@@ -1,34 +1,28 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import type { LfgTeam } from "@/data/lfg-teams";
-import { modeBadgeLabel } from "@/data/mode-badges";
+import { modeBadgeLabel, modeStyles } from "@/data/mode-badges";
+import { useT, useLocale } from "@/i18n/client";
+import { formatNodes } from "@/i18n/nodes";
+import { lobbyStatusLabel } from "@/lib/lobby-status";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { GameInfo } from "@/lib/games";
 import RankRangeBadge from "./RankRangeBadge";
 import PlayerAvatar from "./PlayerAvatar";
 import CancelRequestButton from "./CancelRequestButton";
 
-export const modeStyles: Record<LfgTeam["mode"], { label: string; className: string }> = {
-  ranked: {
-    label: "Ranked",
-    className: "border-brand text-brand bg-[rgba(15,23,42,0.8)]",
-  },
-  casual: {
-    label: "Casual",
-    className: "border-text-muted text-text-muted bg-bg-card-alt",
-  },
-  tournament: {
-    label: "Tournament",
-    className: "border-[#ebc15d] text-[#ebc15d] bg-[rgba(15,23,42,0.8)]",
-  },
-};
-
 /** The button says what the viewer can do here, not always "Join". */
-const joinLabel: Record<NonNullable<LfgTeam["viewerState"]> | "none", string> = {
-  none: "Join",
-  leader: "Manage",
-  member: "Open",
-  pending: "Pending",
-  declined: "Declined",
+const joinLabelKey: Record<
+  NonNullable<LfgTeam["viewerState"]> | "none",
+  keyof Dictionary["lfg"]
+> = {
+  none: "joinButton",
+  leader: "manageButton",
+  member: "openButton",
+  pending: "pendingButton",
+  declined: "declinedButton",
 };
 
 interface LfgTeamCardProps {
@@ -43,6 +37,8 @@ export default function LfgTeamCard({
   onOpenDetails,
   game,
 }: LfgTeamCardProps) {
+  const t = useT();
+  const locale = useLocale();
   const mode = modeStyles[team.mode];
   const hasOpenSlots = team.slotsFilled < team.slotsTotal;
   // Every lobby is real now, so the leader's username is their profile link.
@@ -66,10 +62,10 @@ export default function LfgTeamCard({
         <div className="absolute inset-0 bg-gradient-to-r from-transparent from-45% to-bg-card-alt to-85%" />
         <div className="absolute inset-0 flex flex-col justify-between gap-1 p-3">
           <span
-            title={team.modeLabel ?? mode.label}
+            title={team.modeLabel ?? t.lfg[mode.labelKey]}
             className={`inline-flex w-fit items-center whitespace-nowrap rounded-full border px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wide ${mode.className}`}
           >
-            {modeBadgeLabel(team.modeValue, team.modeLabel ?? mode.label)}
+            {modeBadgeLabel(team.modeValue, team.modeLabel ?? t.lfg[mode.labelKey])}
           </span>
           <span className="w-fit rounded border border-white/10 bg-[rgba(15,23,42,0.6)] px-2 py-1 text-[11px] font-semibold text-white opacity-80">
             {team.slotsFilled}/{team.slotsTotal}
@@ -94,7 +90,7 @@ export default function LfgTeamCard({
                 alt=""
                 className="size-1.5"
               />
-              {team.status.label}
+              {lobbyStatusLabel(t, locale, team.status)}
             </span>
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] text-white/60">
@@ -118,7 +114,7 @@ export default function LfgTeamCard({
               <span className="flex items-center gap-1 text-[#10b981]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                 <img src="/icons/lfg-mic.svg" alt="" className="h-2.5 w-2" />
-                Mic Req.
+                {t.lfg.micRequiredShort}
               </span>
             )}
           </div>
@@ -144,18 +140,19 @@ export default function LfgTeamCard({
           </div>
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="text-[11px] text-white/50">
-              Led by{" "}
-              {leaderSlug ? (
-                <Link
-                  href={`/profile/${leaderSlug}`}
-                  onClick={(event) => event.stopPropagation()}
-                  className="text-white hover:text-brand hover:underline"
-                >
-                  {team.leaderName}
-                </Link>
-              ) : (
-                <span className="text-white">{team.leaderName}</span>
-              )}
+              {formatNodes(t.lfg.ledBy, {
+                name: leaderSlug ? (
+                  <Link
+                    href={`/profile/${leaderSlug}`}
+                    onClick={(event) => event.stopPropagation()}
+                    className="text-white hover:text-brand hover:underline"
+                  >
+                    {team.leaderName}
+                  </Link>
+                ) : (
+                  <span className="text-white">{team.leaderName}</span>
+                ),
+              })}
             </p>
             {/* The one rank thing a card shows: what the leader accepts. The
                 leader's own rank lives in the details, and only orders results. */}
@@ -171,7 +168,7 @@ export default function LfgTeamCard({
           {hasRoles ? (
           <div className="flex items-center gap-2">
             <span className="w-[84px] text-[10px] font-medium uppercase tracking-wider text-white/70">
-              Looking for:
+              {t.lfg.lookingForRoles}
             </span>
             <div className="flex items-center gap-1.5">
               {team.lookingFor.map((role) => (
@@ -191,7 +188,7 @@ export default function LfgTeamCard({
                 </div>
               ))}
               {team.lookingFor.length === 0 && (
-                <span className="text-[11px] text-white/60">Any role</span>
+                <span className="text-[11px] text-white/60">{t.lfg.anyRole}</span>
               )}
             </div>
           </div>
@@ -206,7 +203,7 @@ export default function LfgTeamCard({
               onClick={onOpenDetails}
               className="flex h-6 min-w-[64px] items-center justify-center rounded-md bg-[#272c33] px-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
             >
-              {joinLabel[team.viewerState ?? "none"]}
+              {t.lfg[joinLabelKey[team.viewerState ?? "none"]]}
             </button>
           </div>
         </div>

@@ -38,7 +38,8 @@ export interface MatchRecord {
   /** Absolute timestamp — the detail page shows this. */
   endedOn: string;
   /** Relative, for compact list rows. */
-  endedAgo: string;
+  /** When it ended, as stored; `formatAgo` words it where the locale is known. */
+  endedAt: string;
   duration: string;
   viewerWasLeader: boolean;
   teammates: MatchTeammate[];

@@ -8,6 +8,8 @@ import RequestToJoinModal from "./RequestToJoinModal";
 import LfgPagination from "./LfgPagination";
 import Mascot from "@/components/Mascot";
 import type { GameInfo } from "@/lib/games";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 const PAGE_SIZE = 6;
 
@@ -30,6 +32,7 @@ export default function LfgTeamGrid({
   /** The signed-in viewer's rank in this game; "" if unknown. */
   myRank?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [selectedTeam, setSelectedTeam] = useState<LfgTeam | null>(null);
 
@@ -51,16 +54,18 @@ export default function LfgTeamGrid({
         role="alert"
         className="mt-2 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-danger/30 px-6 py-10 text-center"
       >
-        <h3 className="text-sm font-semibold text-danger">Couldn&apos;t load lobbies</h3>
+        <h3 className="text-sm font-semibold text-danger">
+          {t.lfg.loadFailedTitle}
+        </h3>
         <p className="max-w-[420px] text-xs text-text-muted">
-          Something went wrong on our side. Check your connection, then try again.
+          {t.lfg.loadFailedBody}
         </p>
         <button
           type="button"
           onClick={() => router.refresh()}
           className="mt-1 flex h-9 items-center justify-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-subtle transition-colors hover:text-white"
         >
-          Try again
+          {t.common.tryAgain}
         </button>
       </div>
     );
@@ -79,12 +84,12 @@ export default function LfgTeamGrid({
           className="mb-1 opacity-80"
         />
         <h3 className="text-sm font-semibold text-text-muted">
-          {filtered ? "No lobbies match" : `No ${gameName} lobbies yet`}
+          {filtered
+            ? t.lfg.noMatchTitle
+            : format(t.lfg.noLobbiesTitle, { game: gameName })}
         </h3>
         <p className="max-w-[420px] text-xs text-text-muted/60">
-          {filtered
-            ? "Try another rank, role or region, or clear the search."
-            : "Nobody is looking for players right now. Start one with Create Lobby above and others can find you."}
+          {filtered ? t.lfg.noMatchBody : t.lfg.noLobbiesBody}
         </p>
       </div>
     );

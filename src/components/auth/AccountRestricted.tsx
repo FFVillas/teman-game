@@ -13,11 +13,13 @@ import {
 import { formatAgo, formatDateTime } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/client";
 import { signOutIfSuspended } from "@/lib/suspension";
+import { useT } from "@/i18n/client";
 
 const secondaryButton =
   "flex h-11 items-center justify-center rounded-lg border border-border-strong text-sm font-semibold text-text-subtle transition-colors hover:border-white/30 hover:text-white";
 
 export default function AccountRestricted() {
+  const t = useT();
   // undefined = not read yet, null = nothing stored.
   const [notice, setNotice] = useState<RestrictionNotice | null | undefined>();
 
@@ -75,7 +77,7 @@ export default function AccountRestricted() {
       ? [
           {
             label: "Ends",
-            value: `${formatDateTime(notice.expiresAt)} (${formatAgo(notice.expiresAt)})`,
+            value: `${formatDateTime(notice.expiresAt)} (${formatAgo(t, notice.expiresAt)})`,
           },
         ]
       : []),

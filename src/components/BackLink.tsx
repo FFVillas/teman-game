@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useT } from "@/i18n/client";
 
 interface BackLinkProps {
   label: string;
@@ -58,6 +59,7 @@ export default function BackLink({
   useHistory = true,
   sticky = true,
 }: BackLinkProps) {
+  const t = useT();
   const router = useRouter();
   // Whether there is an earlier page of this app to go back to. Known only in
   // the browser, so it starts false (the fixed label and link) and is settled
@@ -91,7 +93,7 @@ export default function BackLink({
           {/* "Back" once we know it goes to the previous page; the specific
               label ("Back to lobbies") is for the page that has nowhere to
               return to, where it describes the fixed destination. */}
-          {inner(canGoBack ? "Back" : label)}
+          {inner(canGoBack ? t.common.back : label)}
         </button>
       ) : (
         <Link href={href} className={linkClass}>

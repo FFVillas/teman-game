@@ -4,6 +4,7 @@ import Link from "next/link";
 import RealLobbyChat from "@/components/lobby/RealLobbyChat";
 import { BackToList } from "./MessageThread";
 import type { MyLobbyChat } from "@/lib/lobby-chat";
+import { useT } from "@/i18n/client";
 
 /**
  * A lobby's group chat, opened from the Messages page. It's the same chat as
@@ -20,6 +21,7 @@ export default function LobbyChatThread({
   /** Returns to the conversation list on a phone; absent from sm up. */
   onBack?: () => void;
 }) {
+  const t = useT();
   const lobbyHref = `/lfg/${chat.game}/lobby/${chat.lobbyId}`;
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -45,12 +47,12 @@ export default function LobbyChatThread({
             href={lobbyHref}
             className="text-xs font-semibold text-brand transition-opacity hover:opacity-80"
           >
-            Open lobby
+            {t.messages.openLobby}
           </Link>
           <Link
             href={`${lobbyHref}/chat`}
-            aria-label="Open the lobby chat page"
-            title="Open chat page"
+            aria-label={t.messages.openLobbyChatPage}
+            title={t.messages.openChatPage}
             className="flex size-8 items-center justify-center rounded-lg border border-border-default transition-colors hover:border-border-strong hover:bg-white/5"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}

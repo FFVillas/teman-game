@@ -9,8 +9,10 @@ import { createClient } from "@/lib/supabase/client";
 import { sanitizeNextPath, withNext } from "@/lib/auth-redirect";
 import { ADMIN_HOME } from "@/data/admin-accounts";
 import { signOutIfSuspended } from "@/lib/suspension";
+import { useT } from "@/i18n/client";
 
 export default function LoginForm() {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   // Where the user was before they hit the auth screens.
@@ -30,8 +32,8 @@ export default function LoginForm() {
     event.preventDefault();
 
     const nextErrors: typeof errors = {};
-    if (!email.trim()) nextErrors.email = "Enter your email address.";
-    if (!password) nextErrors.password = "Enter your password.";
+    if (!email.trim()) nextErrors.email = t.auth.login.missingEmail;
+    if (!password) nextErrors.password = t.auth.login.missingPassword;
 
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -45,7 +47,7 @@ export default function LoginForm() {
 
     if (error || !data.user) {
       setSubmitting(false);
-      setErrors({ form: "Wrong email or password." });
+      setErrors({ form: t.auth.login.wrongCredentials });
       return;
     }
 
@@ -78,25 +80,25 @@ export default function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      <OAuthButtons verb="log in" next={next} />
+      <OAuthButtons divider={t.auth.orLogIn} next={next} />
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <AuthField
-          label="Email"
+          label={t.auth.email}
           type="email"
           value={email}
           onChange={setEmail}
-          placeholder="you@example.com"
+          placeholder={t.auth.emailPlaceholder}
           autoComplete="email"
           error={errors.email}
         />
 
         <AuthField
-          label="Password"
+          label={t.auth.password}
           type="password"
           value={password}
           onChange={setPassword}
-          placeholder="Enter your password"
+          placeholder={t.auth.passwordPlaceholder}
           autoComplete="current-password"
           error={errors.password}
         />
@@ -111,13 +113,13 @@ export default function LoginForm() {
               onChange={(event) => setRememberMe(event.target.checked)}
               className="size-4 rounded accent-brand"
             />
-            Keep me logged in
+            {t.auth.login.keepLoggedIn}
           </label>
           <Link
             href="/forgot-password"
             className="text-xs font-bold text-brand transition-opacity hover:opacity-80"
           >
-            Forgot password?
+            {t.auth.login.forgotPassword}
           </Link>
         </div>
 
@@ -126,17 +128,17 @@ export default function LoginForm() {
           disabled={submitting}
           className="mt-1 flex h-11 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {submitting ? "Logging in…" : "Log in"}
+          {submitting ? t.auth.login.submitting : t.auth.login.submit}
         </button>
       </form>
 
       <p className="text-center text-[13px] text-text-muted">
-        Don&apos;t have an account?{" "}
+        {t.auth.login.noAccount}{" "}
         <Link
           href={withNext("/signup", next)}
           className="font-semibold text-brand transition-opacity hover:opacity-80"
         >
-          Sign up
+          {t.nav.signUp}
         </Link>
       </p>
     </div>

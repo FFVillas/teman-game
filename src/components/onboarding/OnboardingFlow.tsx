@@ -27,15 +27,18 @@ import RankRoleStep, {
 } from "./RankRoleStep";
 import PlaystyleStep from "./PlaystyleStep";
 import ConnectStep, { type ConnectedProvider } from "./ConnectStep";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
 type StepId = "games" | "rank" | "about" | "playstyle" | "connect";
 
-const STEP_LABEL: Record<StepId, string> = {
-  games: "Games",
-  rank: "Rank & role",
-  about: "About you",
-  playstyle: "Playstyle",
-  connect: "Accounts",
+const STEP_LABEL: Record<StepId, keyof Dictionary["onboarding"]> = {
+  games: "stepGames",
+  rank: "stepRank",
+  about: "stepAbout",
+  playstyle: "stepPlaystyle",
+  connect: "stepConnect",
 };
 
 const emptyAboutYou: AboutYou = {
@@ -46,6 +49,7 @@ const emptyAboutYou: AboutYou = {
 };
 
 export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
+  const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useNotifications();
@@ -135,7 +139,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     const userId = data.user?.id;
     if (!userId) {
       setSaving(false);
-      setSaveError("You're signed out. Log in again to save your setup.");
+      setSaveError(t.onboarding.signedOut);
       return;
     }
 
@@ -158,7 +162,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
       .eq("id", userId);
     if (profileError) {
       setSaving(false);
-      setSaveError("Couldn't save your setup. Check your connection and try again.");
+      setSaveError(t.onboarding.saveFailed);
       return;
     }
 
@@ -191,7 +195,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     // Check every game's account fields first, so a typo in the last game
     // doesn't leave the earlier ones half saved.
     for (const slug of selectedGames) {
-      const problem = gameProfileProblem(slug, gameDetails[slug] ?? emptyGameProfile);
+      const problem = gameProfileProblem(t, slug, gameDetails[slug] ?? emptyGameProfile);
       if (problem) {
         setSaving(false);
         setSaveError(
@@ -224,7 +228,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
       if (failure) {
         setSaving(false);
         setSaveError(
-          `Couldn't save your ${game.name} details. Check your connection and try again.`,
+          format(t.onboarding.saveGameFailed, { game: game.name }),
         );
         return;
       }
@@ -232,8 +236,8 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
 
     toast({
       tone: "success",
-      title: "You're all set",
-      body: "Your profile has been saved. You can change it any time.",
+      title: t.onboarding.doneTitle,
+      body: t.onboarding.doneBody,
     });
     router.push(destination);
   }
@@ -242,10 +246,10 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     // Partial dates and a half-filled play window would both be rejected by
     // the database, so they're caught here with a readable message.
     if (step === "about" || isLastStep) {
-      const found = validateDossier({
-        dobParts: about.dobParts,
-        schedule: about.schedule,
-      });
+      const found = validateDossier(
+        { dobParts: about.dobParts, schedule: about.schedule },
+        t,
+      );
       if (found.dateOfBirth || found.schedule) {
         setAboutErrors(found);
         // Skipping ahead from a later step shouldn't silently drop the fix.
@@ -272,9 +276,9 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
    */
   const playstyleStepProblem =
     playstyle === null
-      ? "Pick how you play before continuing."
+      ? t.onboarding.pickPlaystyle
       : personalityTags.length < MIN_PERSONALITY_TAGS
-        ? `Pick at least ${MIN_PERSONALITY_TAGS} tags that describe you.`
+        ? format(t.onboarding.pickTags, { min: MIN_PERSONALITY_TAGS })
         : null;
   const blockedHere = step === "playstyle" ? playstyleStepProblem : null;
 
@@ -293,7 +297,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
           disabled={saving}
           className="absolute right-4 top-4 text-xs font-semibold text-text-muted transition-colors hover:text-white sm:right-6 sm:top-6"
         >
-          Skip for now
+          {t.onboarding.skip}
         </button>
       )}
 
@@ -310,7 +314,11 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
             ))}
           </div>
           <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
-            Step {stepIndex + 1} of {steps.length} · {STEP_LABEL[step]}
+            {format(t.onboarding.stepCounter, {
+              current: stepIndex + 1,
+              total: steps.length,
+            })}{" "}
+            · {t.onboarding[STEP_LABEL[step]]}
           </span>
         </div>
 
@@ -362,7 +370,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
                 onClick={handleBack}
                 className="flex h-10 items-center justify-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-subtle transition-colors hover:text-white"
               >
-                Back
+                {t.common.back}
               </button>
             ) : (
               <span />
@@ -378,7 +386,11 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
                 disabled={saving || Boolean(blockedHere)}
                 className="flex h-10 items-center justify-center rounded-lg bg-brand px-6 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {saving ? "Saving…" : isLastStep ? "Finish setup" : "Continue"}
+                {saving
+                  ? t.onboarding.saving
+                  : isLastStep
+                    ? t.onboarding.finish
+                    : t.onboarding.continue}
               </button>
             </div>
           </div>

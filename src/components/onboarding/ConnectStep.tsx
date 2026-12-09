@@ -4,6 +4,7 @@ import {
   connectProviders as providers,
   type ConnectedProvider,
 } from "@/data/connect-providers";
+import { useT } from "@/i18n/client";
 
 export type { ConnectedProvider };
 
@@ -13,13 +14,16 @@ interface ConnectStepProps {
 }
 
 export default function ConnectStep({ connected, onToggle }: ConnectStepProps) {
+  const t = useT();
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold text-white">Connect your accounts</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t.onboarding.connectTitle}
+        </h2>
         <p className="text-sm text-text-muted">
-          Optional — these aren&apos;t live yet, but connecting now means
-          nothing to redo once they are.
+          {t.onboarding.connectDescription}
         </p>
       </div>
 
@@ -45,7 +49,7 @@ export default function ConnectStep({ connected, onToggle }: ConnectStepProps) {
                   {provider.label}
                 </span>
                 <span className="text-xs text-text-muted">
-                  {provider.caption}
+                  {t.onboarding[provider.captionKey]}
                 </span>
               </div>
               <span
@@ -55,7 +59,7 @@ export default function ConnectStep({ connected, onToggle }: ConnectStepProps) {
                     : "border border-border-strong text-text-muted"
                 }`}
               >
-                {isConnected ? "Connected" : "Connect"}
+                {isConnected ? t.onboarding.connected : t.onboarding.connect}
               </span>
             </button>
           );

@@ -1,7 +1,10 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Mascot from "@/components/Mascot";
 import type { MascotPose } from "@/data/mascot";
+import { useT } from "@/i18n/client";
 
 /**
  * How emptiness is shown across the app.
@@ -17,8 +20,13 @@ import type { MascotPose } from "@/data/mascot";
  *    empty profile is actionable, so visitors get the explanation only.
  */
 
-export function NotSet({ label = "Not set" }: { label?: string }) {
-  return <span className="text-xs italic text-text-muted/70">{label}</span>;
+export function NotSet({ label }: { label?: string }) {
+  const t = useT();
+  return (
+    <span className="text-xs italic text-text-muted/70">
+      {label ?? t.fields.notSet}
+    </span>
+  );
 }
 
 /**
@@ -29,7 +37,7 @@ export function NotSet({ label = "Not set" }: { label?: string }) {
 export function NotSetOrAdd({
   isOwner,
   href,
-  action = "Add",
+  action,
   label,
 }: {
   isOwner: boolean;
@@ -37,13 +45,14 @@ export function NotSetOrAdd({
   action?: string;
   label?: string;
 }) {
+  const t = useT();
   if (!isOwner) return <NotSet label={label} />;
   return (
     <Link
       href={href}
       className="text-xs italic text-text-muted/70 underline decoration-dotted underline-offset-4 transition-colors hover:text-brand hover:no-underline"
     >
-      {action}
+      {action ?? t.common.add}
     </Link>
   );
 }

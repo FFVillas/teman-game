@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { LobbyMember } from "@/data/lfg-lobby";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
+import { useT } from "@/i18n/client";
 
 /** Someone invited who hasn't answered: the mock candidates and real invitees both fit. */
 export interface PendingInvite {
@@ -37,13 +38,14 @@ export default function LobbyMembers({
 }: LobbyMembersProps) {
   const openSlots = Math.max(slotsTotal - members.length, 0);
   const shownInvites = pendingInvites.slice(0, openSlots);
+  const t = useT();
   const emptySlots = openSlots - shownInvites.length;
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border-strong bg-bg-card-alt p-5">
       <div className="flex items-center justify-between">
         <h2 className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-          Members
+          {t.lobby.members}
         </h2>
         <div className="flex items-center gap-3">
           <span className="text-xs font-bold text-white">
@@ -57,7 +59,7 @@ export default function LobbyMembers({
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lobby-invite.svg" alt="" className="size-3.5 brightness-0 invert" />
-              Invite players
+              {t.lobby.invitePlayers}
             </button>
           )}
         </div>
@@ -112,12 +114,12 @@ export default function LobbyMembers({
                 )}
                 {member.id === currentUserId && (
                   <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/70">
-                    You
+                    {t.lobby.you}
                   </span>
                 )}
                 {member.isLeader && (
                   <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-brand">
-                    Leader
+                    {t.lobby.leader}
                   </span>
                 )}
               </div>
@@ -154,7 +156,7 @@ export default function LobbyMembers({
               // eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization
               <img
                 src={member.micOn ? "/icons/lfg-mic.svg" : "/icons/lfg-mic-outline.svg"}
-                alt={member.micOn ? "Mic on" : "Mic off"}
+                alt={member.micOn ? t.lobby.micOn : t.lobby.micOff}
                 className={`h-3.5 w-2.5 shrink-0 ${member.micOn ? "" : "opacity-40"}`}
               />
             )}
@@ -165,7 +167,7 @@ export default function LobbyMembers({
                 onClick={() => onRemove?.(member.id)}
                 className="shrink-0 rounded-md border border-border-strong px-2.5 py-1 text-[11px] font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger"
               >
-                Remove
+                {t.lobby.remove}
               </button>
             )}
           </li>
@@ -187,7 +189,7 @@ export default function LobbyMembers({
                 {invite.name}
               </span>
               <span className="text-[11px] text-brand">
-                Invited · waiting for reply
+                {t.lobby.invitedWaiting}
               </span>
             </div>
             {onCancelInvite && (
@@ -196,7 +198,7 @@ export default function LobbyMembers({
                 onClick={() => onCancelInvite(invite.id)}
                 className="shrink-0 rounded-md border border-border-strong px-2.5 py-1 text-[11px] font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger"
               >
-                Cancel
+                {t.common.cancel}
               </button>
             )}
           </li>
@@ -218,10 +220,10 @@ export default function LobbyMembers({
                 </div>
                 <span className="flex flex-col">
                   <span className="text-xs font-semibold text-text-subtle group-hover:text-white">
-                    Open slot
+                    {t.lobby.openSlot}
                   </span>
                   <span className="text-[11px] text-text-muted">
-                    Invite a recommended player
+                    {t.lobby.inviteRecommended}
                   </span>
                 </span>
               </button>
@@ -235,7 +237,7 @@ export default function LobbyMembers({
                 {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                 <img src="/icons/lfg-avatar-more.svg" alt="" className="size-3" />
               </div>
-              <span className="text-xs text-text-muted">Open slot</span>
+              <span className="text-xs text-text-muted">{t.lobby.openSlot}</span>
             </li>
           )
         )}

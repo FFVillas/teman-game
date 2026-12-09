@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { oauthProviders, type OAuthProvider } from "@/data/auth";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /**
  * Google / Discord sign-in, through Supabase Auth.
@@ -28,13 +30,19 @@ import { createClient } from "@/lib/supabase/client";
 const OAUTH_ENABLED = true;
 
 export default function OAuthButtons({
-  verb,
+  divider,
   next,
 }: {
-  verb: string;
+  /**
+   * The "or log in with email" rule below the buttons, already translated.
+   * Passed in rather than built here from a verb: "or {verb} with email"
+   * only works in a language that puts the verb in that slot.
+   */
+  divider: string;
   /** Where to go once signed in, carried through the provider round trip. */
   next: string;
 }) {
+  const t = useT();
   const searchParams = useSearchParams();
   // `/auth/callback` reports a failed round trip by sending the player back
   // to /login?error=…, which is here rather than in the forms because this
@@ -50,7 +58,9 @@ export default function OAuthButtons({
     setProblem(null);
     setPending(provider.id);
 
-    const unavailable = `${provider.label} sign-in isn't available yet. Use your email for now.`;
+    const unavailable = format(t.auth.oauth.unavailable, {
+      provider: provider.label,
+    });
     if (!(await isConfigured(provider.id))) {
       setPending(null);
       setProblem(unavailable);
@@ -69,7 +79,7 @@ export default function OAuthButtons({
     // has already left this page.
     if (error) {
       setPending(null);
-      setProblem(message(error.message, provider.label));
+      setProblem(message(error.message, unavailable));
     }
   }
 
@@ -91,7 +101,7 @@ export default function OAuthButtons({
               width={provider.iconWidth}
               height={provider.iconHeight}
             />
-            {pending === provider.id ? "Redirecting…" : provider.label}
+            {pending === provider.id ? t.auth.oauth.redirecting : provider.label}
           </button>
         ))}
       </div>
@@ -105,7 +115,7 @@ export default function OAuthButtons({
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-border-default" />
         <span className="text-[11px] uppercase tracking-wider text-text-muted">
-          or {verb} with email
+          {divider}
         </span>
         <span className="h-px flex-1 bg-border-default" />
       </div>
@@ -151,9 +161,7 @@ async function isConfigured(provider: OAuthProvider["id"]): Promise<boolean> {
  * the app rather than something the player can route around. Everything else
  * is passed through — it is more use than a generic line.
  */
-function message(raw: string, label: string): string {
-  if (raw.toLowerCase().includes("not enabled")) {
-    return `${label} sign-in isn't available yet. Use your email for now.`;
-  }
+function message(raw: string, unavailable: string): string {
+  if (raw.toLowerCase().includes("not enabled")) return unavailable;
   return raw;
 }

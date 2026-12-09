@@ -21,8 +21,10 @@ import {
   adminButton,
 } from "./AdminUi";
 import { ReasonModal } from "./AdminModal";
+import { useT } from "@/i18n/client";
 
 export default function LobbyRecord({ lobbyId }: { lobbyId: string }) {
+  const t = useT();
   const { toast } = useNotifications();
   const { lobbies, players, reports, sanctions, closeLobby, removeLobbyMember } =
     useAdminData();
@@ -67,7 +69,7 @@ export default function LobbyRecord({ lobbyId }: { lobbyId: string }) {
               <span className="capitalize">
                 {lobby.game} · {lobby.mode}
               </span>{" "}
-              · {lobby.region} · created {formatAgo(lobby.createdAt)}
+              · {lobby.region} · created {formatAgo(t, lobby.createdAt)}
             </span>
           </>
         }
@@ -160,7 +162,7 @@ export default function LobbyRecord({ lobbyId }: { lobbyId: string }) {
                             {report.reason}
                           </span>
                           <span className="text-[11px] text-text-muted">
-                            against {target?.username} · {formatAgo(report.createdAt)}
+                            against {target?.username} · {formatAgo(t, report.createdAt)}
                           </span>
                         </div>
                         <AdminBadge tone={reportStatus.tone}>{reportStatus.label}</AdminBadge>

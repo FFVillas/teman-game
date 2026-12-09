@@ -305,11 +305,69 @@ Four rules, and the first two are enforced by the compiler:
   dictionary, joined by a `labelKey` typed against the dictionary — see
   `TranslatedLink` in `data/footer.ts`.
 
-**Notifications and lobby system chat are not covered yet.** Their text is
-written in English by database triggers and stored per row, so a language
-picker cannot reach it, and `titleSegments` parses that English wording to
-find the lobby name. The fix is for the triggers to store a kind plus
-parameters and let the frontend compose the sentence — planned, not built.
+A sentence that contains a **link or a bolded name** can't be one string by
+the time it reaches the DOM. Don't cut it up in the dictionary and join the
+pieces — that is the forbidden `+` in disguise, and it freezes English word
+order. Keep the sentence whole with `{placeholders}` and render it with
+`formatNodes()` (`i18n/nodes.tsx`), which splits on them and drops the
+elements in. `auth.signup.agreeTerms` is the worked example.
+
+**A stored value is not a label.** `profiles.gender` holds "Male", and
+`profiles.play_days` holds `mon`; rows already contain them, and an answer
+that read differently per language would be two different answers. So the
+option carries both — the value it writes and a `labelKey` it displays
+(`genderOptions` and `weekdayLabel` in `profile/DossierFields.tsx`). Never
+translate the value itself.
+
+**Translating is a migration, not a flag, and it is partly done.** Finished:
+the footer, the navbar and account menu, every auth screen, onboarding, the
+LFG discovery screen, the lobby screens (`components/lobby/*`), the
+create/edit lobby form, profile (view, edit, match history and detail,
+reporting and rating), social, messages, settings, and the PWA install and
+push cards. Still English: the admin console, most copy in `src/data` (news
+articles, landing page), the Terms and Privacy prose, the text the
+notification and lobby system-chat triggers *store* (see below), and every
+route's `metadata`.
+
+**Some shared components had to become Client Components to read the
+dictionary.**
+`EmptyState`, `AuthShell`/`AuthPanelCards` and `MatchHistoryList` are rendered
+from Client Components as well as server ones, and a Server Component child of
+a Client Component drags `i18n/server` — and with it `next/headers` — into the
+browser bundle. **`tsc` and `eslint` both pass on that mistake; only
+`npm run build` catches it**, so run a build after moving a shared component
+onto the dictionary.
+
+**The data layer returns codes, not sentences.** Several things used to be
+worded inside `src/lib`, where the reader's language is unknown, and all of
+them moved out — the lobby errors below, plus `RatingErrorCode`
+(`lib/reviews.ts`), `ReportErrorCode` (`lib/reports.ts`), both worded in
+`lib/use-rating.ts`; `ProfileGap`'s `labelKey`/`hintKey`
+(`lib/profile-completeness.ts`); `usePush`'s `PushErrorKey`; and
+`formatAgo(t, iso)` (`lib/relative-time.ts`), which is why records carry
+`createdAt`/`endedAt`/`sentAt` rather than a pre-worded "2h ago":
+
+- `lobbyErrorMessage` is now `lobbyErrorCode`, returning one of the stable
+  codes the migrations raise; `lobbyErrorText(t, code)` picks the words from
+  `t.lobbyErrors`. **`LobbyErrorCode` is a string union, so TypeScript will
+  not catch a call site that still renders the raw code** — if you add one,
+  wrap it yourself.
+- `LfgTeam.status` carries a `kind` plus the ISO `startsAt`, not "Today 8:00
+  PM". `lobbyStatusLabel` / `formatStartTime` in `lib/lobby-status.ts` build
+  the sentence, and they take the locale: Indonesian writes 20.00 where
+  English writes 8:00 PM, so `Intl` needs it as much as the dictionary does.
+- `describeTierRange` and `describeBounds` in `lib/ranks.ts` take the
+  dictionary as their first argument.
+
+This is the same shape the notification triggers need (below) — kind plus
+parameters, composed where the language is known.
+
+**Notifications and lobby system chat need a migration, not just a
+dictionary.** Their text is written in English by database triggers and
+stored per row, so a language picker cannot reach it, and `titleSegments`
+parses that English wording to find the lobby name. The fix is for the
+triggers to store a kind plus parameters and let the frontend compose the
+sentence — planned, not built.
 
 ## Shared type scale
 

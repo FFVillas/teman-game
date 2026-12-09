@@ -35,6 +35,7 @@ import {
 import { ReasonModal } from "./AdminModal";
 import SanctionModal from "./SanctionModal";
 import LowRatingsCard from "./LowRatingsCard";
+import { useT } from "@/i18n/client";
 
 function ReportList({
   reports,
@@ -45,6 +46,7 @@ function ReportList({
   emptyLabel: string;
   personLabel: (report: AdminReport) => string;
 }) {
+  const t = useT();
   if (reports.length === 0) {
     return <p className="text-xs text-text-muted">{emptyLabel}</p>;
   }
@@ -63,7 +65,7 @@ function ReportList({
                   {report.reason}
                 </span>
                 <span className="truncate text-[11px] text-text-muted">
-                  {personLabel(report)} · {formatAgo(report.createdAt)}
+                  {personLabel(report)} · {formatAgo(t, report.createdAt)}
                 </span>
               </div>
               <AdminBadge tone={status.tone}>{status.label}</AdminBadge>
@@ -76,6 +78,7 @@ function ReportList({
 }
 
 export default function PlayerRecord({ playerId }: { playerId: string }) {
+  const t = useT();
   const { toast } = useNotifications();
   const { players, reports, sanctions, lobbies, liftSanction } = useAdminData();
   const [sanctioning, setSanctioning] = useState(false);
@@ -269,7 +272,7 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                 { label: "Main game", value: player.mainGame },
                 { label: "Rank", value: player.rank?.name ?? "Not set" },
                 { label: "Region", value: player.region },
-                { label: "Last active", value: formatAgo(player.lastActiveAt) },
+                { label: "Last active", value: formatAgo(t, player.lastActiveAt) },
               ].map((row) => (
                 <div key={row.label} className="flex justify-between gap-3">
                   <dt className="text-text-muted">{row.label}</dt>
@@ -294,7 +297,7 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                         <span className="truncate text-xs font-bold text-white">{lobby.name}</span>
                         <span className="text-[11px] text-text-muted">
                           {lobby.leaderId === player.id ? "Leader" : "Member"} ·{" "}
-                          {formatAgo(lobby.createdAt)}
+                          {formatAgo(t, lobby.createdAt)}
                         </span>
                       </span>
                       <AdminBadge tone={lobbyStatusMeta[lobby.status].tone}>

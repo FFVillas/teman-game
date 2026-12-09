@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { leaveLobby } from "@/lib/lobbies";
+import { leaveLobby, lobbyErrorText } from "@/lib/lobbies";
+import { useT } from "@/i18n/client";
 import { useNotifications } from "@/contexts/NotificationContext";
 
 /**
@@ -12,6 +13,7 @@ import { useNotifications } from "@/contexts/NotificationContext";
  * "Withdraw application" does the same thing.
  */
 export default function CancelRequestButton({ lobbyId }: { lobbyId: string }) {
+  const t = useT();
   const router = useRouter();
   const { toast } = useNotifications();
   const [step, setStep] = useState<"idle" | "confirm" | "busy">("idle");
@@ -28,7 +30,11 @@ export default function CancelRequestButton({ lobbyId }: { lobbyId: string }) {
     const failure = await leaveLobby(createClient(), lobbyId);
     if (failure) {
       setStep("idle");
-      toast({ tone: "danger", title: "Couldn't cancel the request", body: failure });
+      toast({
+        tone: "danger",
+        title: t.lfg.cancelRequestFailed,
+        body: lobbyErrorText(t, failure),
+      });
       return;
     }
     router.refresh();
@@ -39,14 +45,18 @@ export default function CancelRequestButton({ lobbyId }: { lobbyId: string }) {
       type="button"
       onClick={handleClick}
       disabled={step === "busy"}
-      title="Take back your request to join"
+      title={t.lfg.cancelRequestTitle}
       className={`flex h-6 items-center justify-center rounded-md border px-2 text-xs font-bold transition-colors disabled:opacity-60 ${
         step === "confirm"
           ? "border-danger bg-danger/15 text-danger"
           : "border-white/15 text-text-muted hover:border-danger hover:text-danger"
       }`}
     >
-      {step === "confirm" ? "Sure?" : step === "busy" ? "…" : "Cancel"}
+      {step === "confirm"
+        ? t.lfg.cancelRequestSure
+        : step === "busy"
+          ? "…"
+          : t.lfg.cancelRequest}
     </button>
   );
 }

@@ -14,13 +14,19 @@ import GameSummaryCard, { type GameSummary } from "./GameSummaryCard";
 import { profileCompleteness } from "@/lib/profile-completeness";
 import { gameByName } from "@/data/games";
 import { NEW_PLAYER_RATERS, isNewPlayer, sanctionDates } from "@/lib/reputation";
+import { useLocale, useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import { formatAvailability } from "@/lib/availability";
+import { formatAgo } from "@/lib/relative-time";
+import { genderLabel } from "./DossierFields";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
-const playstyleLabel = [
-  "Very casual",
-  "Casual",
-  "Balanced",
-  "Competitive",
-  "Very competitive",
+const playstyleLabelKeys: (keyof Dictionary["profile"])[] = [
+  "veryCasual",
+  "casual",
+  "balanced",
+  "competitive",
+  "veryCompetitive",
 ];
 
 /**
@@ -111,6 +117,8 @@ export default function PlayerProfileView({
   // Only the games this player actually added — the tabs used to be a fixed
   // list of four titles, which left most profiles advertising games they
   // don't play.
+  const t = useT();
+  const locale = useLocale();
   const playerGames = gamesOf(profile);
   const [activeSlug, setActiveSlug] = useState(playerGames[0]?.slug ?? "");
   const activeGame =
@@ -118,28 +126,43 @@ export default function PlayerProfileView({
 
   const isOwner = Boolean(profile.isOwner);
   const recentMatches = matches.slice(0, 3);
-  const lastMatch = matches[0] ? `Last match: ${matches[0].endedAgo}` : null;
+  const lastMatch = matches[0]
+    ? format(t.profile.lastMatch, { when: formatAgo(t, matches[0].endedAt) })
+    : null;
   const editHref = "/profile/me/edit";
   const { percent, gaps } = profileCompleteness(profile);
   const hasReviews = profile.reviewCount > 0;
   // Only real profiles know how many different players rated them.
   const isNew = profile.raterCount !== undefined && isNewPlayer(profile.raterCount);
+  // The words for "rating" and "player" are placeholders rather than glued
+  // on, so a language that inflects them differently can move them.
+  const ratingWord =
+    profile.reviewCount === 1 ? t.profile.rating : t.profile.ratings;
   const ratingsLabel =
     profile.raterCount === undefined
-      ? `${profile.reviewCount} ${profile.reviewCount === 1 ? "rating" : "ratings"}`
-      : `${profile.reviewCount} ${profile.reviewCount === 1 ? "rating" : "ratings"} from ${profile.raterCount} ${profile.raterCount === 1 ? "player" : "players"}`;
+      ? format(t.profile.ratingsOnly, {
+          reviews: profile.reviewCount,
+          ratingWord,
+        })
+      : format(t.profile.ratingsFromPlayers, {
+          reviews: profile.reviewCount,
+          ratingWord,
+          raters: profile.raterCount,
+          playerWord:
+            profile.raterCount === 1 ? t.profile.player : t.profile.players,
+        });
   const newPlayerBadge = isNew && (
     <span
-      title={`Rated by fewer than ${NEW_PLAYER_RATERS} different players`}
+      title={format(t.profile.newPlayerTitle, { count: NEW_PLAYER_RATERS })}
       className="rounded-md bg-brand/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand"
     >
-      New player
+      {t.profile.newPlayer}
     </span>
   );
 
   return (
     <div className="flex flex-col gap-4">
-      <BackLink label="Back to lobbies" href="/lfg/valorant" />
+      <BackLink label={t.profile.backToLobbies} href="/lfg/valorant" />
 
       <div className="overflow-hidden rounded-2xl border border-border-strong bg-bg-page">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-default bg-bg-card-alt p-5 sm:p-6">
@@ -164,7 +187,7 @@ export default function PlayerProfileView({
                   {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                   <img
                     src="/icons/status-dot-online.svg"
-                    alt="Online"
+                    alt={t.profile.online}
                     className="size-2"
                   />
                 </span>
@@ -189,8 +212,8 @@ export default function PlayerProfileView({
                   {newPlayerBadge}
                   <span className="text-[11px] italic text-text-muted/70">
                     {isOwner
-                      ? "No ratings yet · teammates rate you after a lobby"
-                      : "No ratings yet"}
+                      ? t.profile.noRatingsYetHint
+                      : t.profile.noRatingsYet}
                   </span>
                 </div>
               )}
@@ -203,7 +226,7 @@ export default function PlayerProfileView({
                 href="/profile/me/edit"
                 className="flex h-10 items-center justify-center rounded-lg bg-brand px-5 text-xs font-bold text-white transition-opacity hover:opacity-90"
               >
-                Edit profile
+                {t.profile.editProfile}
               </Link>
             ) : (
               <>
@@ -211,7 +234,7 @@ export default function PlayerProfileView({
                   href={`/profile/${profile.slug}/report`}
                   className="flex h-10 items-center justify-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger"
                 >
-                  Report
+                  {t.profile.report}
                 </Link>
                 <ProfileFriendButton
                   targetId={profile.userId}
@@ -221,7 +244,7 @@ export default function PlayerProfileView({
                   href={`/messages?user=${encodeURIComponent(profile.slug)}&name=${encodeURIComponent(profile.username)}&avatar=${encodeURIComponent(profile.avatar)}`}
                   className="flex h-10 items-center justify-center rounded-lg bg-brand px-5 text-xs font-bold text-white transition-opacity hover:opacity-90"
                 >
-                  Message
+                  {t.profile.message}
                 </Link>
               </>
             )}
@@ -240,18 +263,19 @@ export default function PlayerProfileView({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <h2 className="text-sm font-bold text-white">
-                    Your profile is {percent}% complete
+                    {format(t.profile.profilePercent, { percent })}
                   </h2>
                   <p className="text-[11px] text-text-muted">
-                    {gaps.length} thing{gaps.length === 1 ? "" : "s"} left.
-                    Lobby leaders read this page before they accept you.
+                    {gaps.length === 1
+                      ? t.profile.thingsLeftOne
+                      : format(t.profile.thingsLeft, { count: gaps.length })}
                   </p>
                 </div>
                 <Link
                   href={editHref}
                   className="flex h-9 shrink-0 items-center justify-center rounded-lg bg-brand px-4 text-xs font-bold text-white transition-opacity hover:opacity-90"
                 >
-                  Complete profile
+                  {t.profile.completeProfile}
                 </Link>
               </div>
 
@@ -261,7 +285,7 @@ export default function PlayerProfileView({
                 aria-valuenow={percent}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Profile completeness"
+                aria-label={t.profile.profileCompleteness}
               >
                 <div
                   className="h-full rounded-full bg-brand transition-[width]"
@@ -273,10 +297,10 @@ export default function PlayerProfileView({
                 {gaps.map((gap) => (
                   <li
                     key={gap.key}
-                    title={gap.hint}
+                    title={t.profile[gap.hintKey]}
                     className="rounded-full border border-border-default px-2.5 py-1 text-[10px] font-semibold text-text-muted"
                   >
-                    {gap.label}
+                    {t.profile[gap.labelKey]}
                   </li>
                 ))}
               </ul>
@@ -284,41 +308,41 @@ export default function PlayerProfileView({
           )}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="flex flex-col gap-4 rounded-2xl border border-border-default bg-bg-card-alt p-5">
-              <h2 className={sectionHeading}>Player dossier</h2>
+              <h2 className={sectionHeading}>{t.profile.playerDossier}</h2>
               <div className="grid grid-cols-2 gap-x-4 gap-y-4">
                 <div className="flex flex-col gap-1">
-                  <span className={fieldLabel}>Age</span>
+                  <span className={fieldLabel}>{t.profile.age}</span>
                   {profile.dossier.age ? (
                     <span className="text-xs text-white">
-                      {profile.dossier.age} years
+                      {format(t.profile.years, { count: profile.dossier.age })}
                     </span>
                   ) : (
                     <NotSetOrAdd isOwner={isOwner} href={editHref} />
                   )}
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className={fieldLabel}>Gender</span>
+                  <span className={fieldLabel}>{t.profile.gender}</span>
                   {profile.dossier.gender ? (
                     <span className="text-xs text-white">
-                      {profile.dossier.gender}
+                      {genderLabel(t, profile.dossier.gender)}
                     </span>
                   ) : (
                     <NotSetOrAdd isOwner={isOwner} href={editHref} />
                   )}
                 </div>
                 <div className="col-span-2 flex flex-col gap-1">
-                  <span className={fieldLabel}>Playstyle</span>
+                  <span className={fieldLabel}>{t.profile.playstyle}</span>
                   {profile.playstyle ? (
                     <span className="text-xs text-white">
                       {profile.playstyle}/5 ·{" "}
-                      {playstyleLabel[profile.playstyle - 1]}
+                      {t.profile[playstyleLabelKeys[profile.playstyle - 1]]}
                     </span>
                   ) : (
                     <NotSetOrAdd isOwner={isOwner} href={editHref} />
                   )}
                 </div>
                 <div className="col-span-2 flex flex-col gap-1.5">
-                  <span className={fieldLabel}>Personality</span>
+                  <span className={fieldLabel}>{t.profile.personality}</span>
                   <div className="flex flex-wrap gap-1.5">
                     {profile.personalityTags.length === 0 && (
                       <NotSetOrAdd isOwner={isOwner} href={editHref} />
@@ -334,7 +358,7 @@ export default function PlayerProfileView({
                   </div>
                 </div>
                 <div className="col-span-2 flex flex-col gap-1">
-                  <span className={fieldLabel}>Languages</span>
+                  <span className={fieldLabel}>{t.profile.languages}</span>
                   {profile.dossier.languages ? (
                     <span className="text-xs text-white">
                       {profile.dossier.languages}
@@ -344,7 +368,7 @@ export default function PlayerProfileView({
                   )}
                 </div>
                 <div className="col-span-2 flex flex-col gap-1">
-                  <span className={fieldLabel}>Availability</span>
+                  <span className={fieldLabel}>{t.profile.availability}</span>
                   <div className="flex items-center gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
                     <img
@@ -354,14 +378,18 @@ export default function PlayerProfileView({
                     />
                     {profile.dossier.availability ? (
                       <span className="text-xs text-white">
-                        {profile.dossier.availability}
+                        {formatAvailability(
+                          t,
+                          locale,
+                          profile.dossier.availability,
+                        )}
                       </span>
                     ) : (
                       <NotSetOrAdd
                         isOwner={isOwner}
                         href={editHref}
-                        action="Add play hours"
-                        label="Play hours not set"
+                        action={t.profile.addPlayHours}
+                        label={t.profile.playHoursNotSet}
                       />
                     )}
                   </div>
@@ -370,7 +398,7 @@ export default function PlayerProfileView({
             </div>
 
             <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-bg-card-alt p-5">
-              <h2 className={sectionHeading}>Connections</h2>
+              <h2 className={sectionHeading}>{t.profile.connections}</h2>
               {/* Every account you can link is listed: the linked ones first,
                   then the rest dimmed, so what's missing is visible too. */}
               <div className="flex flex-col gap-2">
@@ -394,7 +422,7 @@ export default function PlayerProfileView({
                       </span>
                     </div>
                     <span className="shrink-0 rounded-md bg-brand/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">
-                      Connected
+                      {t.profile.connected}
                     </span>
                   </div>
                 ))}
@@ -420,17 +448,17 @@ export default function PlayerProfileView({
                         <span className="text-[10px] font-bold uppercase tracking-tight text-text-muted">
                           {provider.label}
                         </span>
-                        <NotSet label="Not connected" />
+                        <NotSet label={t.profile.notConnected} />
                       </div>
                       {isOwner && (
                         // Linking isn't live yet, so this can't do anything.
                         <button
                           type="button"
                           disabled
-                          title="Linking accounts isn't live yet"
+                          title={t.profile.linkingNotLive}
                           className="shrink-0 cursor-not-allowed rounded-md border border-border-strong px-2.5 py-1 text-[11px] font-bold text-text-muted opacity-60"
                         >
-                          Connect
+                          {t.profile.connect}
                         </button>
                       )}
                     </div>
@@ -443,11 +471,11 @@ export default function PlayerProfileView({
               profiles only: mock ones have no sanctions to read. */}
           {profile.sanctions && (
             <section className="flex flex-col gap-3 rounded-2xl border border-border-default bg-bg-card-alt p-5">
-              <h2 className={sectionHeading}>Sanction history</h2>
+              <h2 className={sectionHeading}>{t.profile.sanctionHistory}</h2>
               {profile.sanctions.length === 0 ? (
                 <p className="flex items-center gap-2 text-xs text-text-subtle">
                   <span aria-hidden className="size-1.5 rounded-full bg-success" />
-                  No sanctions on record.
+                  {t.profile.noSanctions}
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2">
@@ -458,7 +486,9 @@ export default function PlayerProfileView({
                     >
                       <div className="flex min-w-0 flex-col gap-0.5">
                         <span className="text-xs font-bold text-white">
-                          {entry.type === "warning" ? "Warning" : "Suspension"}
+                          {entry.type === "warning"
+                            ? t.profile.warning
+                            : t.profile.suspension}
                           <span className="font-normal text-text-subtle"> · {entry.reason}</span>
                         </span>
                         <span className="text-[11px] text-text-muted">
@@ -467,7 +497,7 @@ export default function PlayerProfileView({
                       </div>
                       {entry.active && (
                         <span className="shrink-0 rounded-md bg-danger/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-danger">
-                          Active
+                          {t.profile.active}
                         </span>
                       )}
                     </li>
@@ -501,7 +531,7 @@ export default function PlayerProfileView({
                     href={editHref}
                     className="shrink-0 pr-3.5 text-[10px] font-bold uppercase tracking-wide text-brand hover:underline"
                   >
-                    Edit games
+                    {t.profile.editGames}
                   </Link>
                 )}
               </div>
@@ -510,13 +540,19 @@ export default function PlayerProfileView({
             <div className="p-6">
               {!activeGame ? (
                 <EmptyState
-                  title="No games added yet"
+                  title={t.profile.noGamesAdded}
                   description={
                     isOwner
-                      ? "Add the games you play, with your rank and the roles you take, so lobbies can find you."
-                      : `${profile.username} hasn't added any games yet.`
+                      ? t.profile.addGamesLongHint
+                      : format(t.profile.noGamesOther, {
+                          name: profile.username,
+                        })
                   }
-                  action={isOwner ? { label: "Add a game", href: editHref } : undefined}
+                  action={
+                    isOwner
+                      ? { label: t.profile.addAGame, href: editHref }
+                      : undefined
+                  }
                   size="sm"
                 />
               ) : (
@@ -531,13 +567,15 @@ export default function PlayerProfileView({
 
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h2 className={sectionHeading}>Recent match history</h2>
+              <h2 className={sectionHeading}>
+                {t.profile.recentMatchHistory}
+              </h2>
               {matches.length > 0 && (
                 <Link
                   href={`/profile/${profile.slug}/matches`}
                   className="text-[10px] font-bold uppercase tracking-wide text-brand hover:underline"
                 >
-                  View all matches
+                  {t.profile.viewAllMatches}
                 </Link>
               )}
             </div>
@@ -552,17 +590,19 @@ export default function PlayerProfileView({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default bg-bg-card-alt px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2.5 text-[11px] italic text-text-muted">
-            <span>Member since {profile.memberSince}</span>
+            <span>
+              {format(t.profile.memberSince, { date: profile.memberSince })}
+            </span>
             <span className="size-1 rounded-full bg-border-strong" />
             <span className={lastMatch ? "" : "opacity-60"}>
-              {lastMatch ?? "No matches yet"}
+              {lastMatch ?? t.profile.noMatchesYet}
             </span>
           </div>
           {profile.region !== "—" && (
             <div className="flex items-center gap-1.5 text-[11px] text-text-muted">
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/lfg-region.svg" alt="" className="size-2.5" />
-              {profile.region} region
+              {format(t.profile.regionSuffix, { region: profile.region })}
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@
 import { useNotifications } from "@/contexts/NotificationContext";
 import { useLobbyChat } from "@/lib/use-lobby-chat";
 import LobbyChat from "./LobbyChat";
+import { useT } from "@/i18n/client";
 
 /**
  * A real lobby's chat: the shared `LobbyChat` panel fed by the database and
@@ -20,7 +21,7 @@ export default function RealLobbyChat({
   closed = false,
   variant = "panel",
   expandHref,
-  disabledLabel = "Join the lobby to chat",
+  disabledLabel,
 }: {
   lobbyId: string;
   viewerId: string | null;
@@ -31,6 +32,7 @@ export default function RealLobbyChat({
   expandHref?: string;
   disabledLabel?: string;
 }) {
+  const t = useT();
   const { toast } = useNotifications();
   const { messages, send } = useLobbyChat({
     lobbyId,
@@ -44,7 +46,7 @@ export default function RealLobbyChat({
       messages={messages}
       currentUserId={viewerId ?? ""}
       disabled={!canChat || closed}
-      disabledLabel={disabledLabel}
+      disabledLabel={disabledLabel ?? t.lobby.chatJoinToChat}
       closed={closed}
       expandHref={canChat ? expandHref : undefined}
       onSend={async (body) => {
@@ -52,7 +54,11 @@ export default function RealLobbyChat({
         // The draft is already cleared by the time we know, so say so rather
         // than let it look sent.
         if (failure) {
-          toast({ tone: "danger", title: "Message not sent", body: failure });
+          toast({
+            tone: "danger",
+            title: t.lobby.messageNotSent,
+            body: failure,
+          });
         }
       }}
     />

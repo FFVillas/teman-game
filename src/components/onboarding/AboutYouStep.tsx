@@ -9,6 +9,7 @@ import {
   ScheduleFields,
   type Schedule,
 } from "@/components/profile/DossierFields";
+import { useT } from "@/i18n/client";
 
 export interface AboutYou {
   dobParts: DateParts;
@@ -36,18 +37,21 @@ export default function AboutYouStep({
   onChange: (patch: Partial<AboutYou>) => void;
   errors: { dateOfBirth?: string; schedule?: string };
 }) {
+  const t = useT();
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold text-white">About you</h2>
+        <h2 className="text-lg font-bold text-white">
+          {t.onboarding.aboutTitle}
+        </h2>
         <p className="text-sm text-text-muted">
-          Teammates use this to judge whether you fit before they invite you.
-          All of it is optional, and you can change it any time.
+          {t.onboarding.aboutDescription}
         </p>
       </div>
 
       <div className="flex flex-col gap-5">
-        <Field label="Date of birth">
+        <Field label={t.fields.dateOfBirth}>
           <DateOfBirthField
             parts={value.dobParts}
             onChange={(dobParts) => onChange({ dobParts })}
@@ -57,19 +61,19 @@ export default function AboutYouStep({
             <p className="text-[11px] text-danger">{errors.dateOfBirth}</p>
           ) : (
             <p className="text-[11px] text-text-muted">
-              Only your age is shown to other players, never the date.
+              {t.fields.dobPrivate}
             </p>
           )}
         </Field>
 
-        <Field label="Gender">
+        <Field label={t.fields.gender}>
           <GenderField
             value={value.gender}
             onChange={(gender) => onChange({ gender })}
           />
         </Field>
 
-        <Field label="Languages you play in">
+        <Field label={t.fields.languagesPlayed}>
           <LanguagesField
             languages={value.languages}
             onChange={(languages) => onChange({ languages })}
@@ -79,11 +83,10 @@ export default function AboutYouStep({
         <div className="flex flex-col gap-4 rounded-xl border border-border-default bg-bg-page p-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-xs font-bold text-white">
-              When do you usually play?
+              {t.onboarding.scheduleTitle}
             </span>
             <span className="text-[11px] text-text-muted">
-              Lobbies are short-lived, so overlapping hours matter more than
-              anything else here.
+              {t.onboarding.scheduleHint}
             </span>
           </div>
           <ScheduleFields

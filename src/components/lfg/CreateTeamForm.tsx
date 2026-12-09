@@ -9,7 +9,7 @@ import { regionsFor } from "@/data/game-regions";
 import { randomCoverKey } from "@/data/lfg-covers";
 import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
-import { createLobby, updateLobby } from "@/lib/lobbies";
+import { createLobby, updateLobby, lobbyErrorText } from "@/lib/lobbies";
 import { fetchTagCatalog } from "@/lib/tags";
 import type { GameInfo } from "@/lib/games";
 import {
@@ -23,8 +23,25 @@ import {
 import BackLink from "@/components/BackLink";
 import { LanguagesField } from "@/components/profile/DossierFields";
 import RankRangeFields from "./RankRangeFields";
+import { useT, useLocale } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import type { Locale } from "@/i18n/config";
 
-const vibeTagOptions = ["Competitive", "Chill", "Tactical", "Grinding", "Voice Comms"];
+/**
+ * Written to `lobbies.tags`, so `value` is the stored string and never
+ * changes with the reader's language — only `labelKey` does.
+ */
+const vibeTagOptions: {
+  value: string;
+  labelKey: keyof Dictionary["createLobby"];
+}[] = [
+  { value: "Competitive", labelKey: "vibeCompetitive" },
+  { value: "Chill", labelKey: "vibeChill" },
+  { value: "Tactical", labelKey: "vibeTactical" },
+  { value: "Grinding", labelKey: "vibeGrinding" },
+  { value: "Voice Comms", labelKey: "vibeVoiceComms" },
+];
 
 /**
  * A day ("2026-10-13", a calendar date in UTC+7) plus a clock time like
@@ -45,15 +62,34 @@ function jakartaDate(moment: Date | string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date(moment));
 }
 
-/** "Today", "Tomorrow", then "Thu 15": the label on a day chip. */
-function dayLabel(day: string, index: number): string {
-  if (index === 0) return "Today";
-  if (index === 1) return "Tomorrow";
+/** "Today", "Tomorrow", then "Thu 15" / "Kam 15": the label on a day chip. */
+function dayLabel(
+  t: Dictionary,
+  locale: Locale,
+  day: string,
+  index: number,
+): string {
+  if (index === 0) return t.createLobby.today;
+  if (index === 1) return t.createLobby.tomorrow;
   const [year, month, date] = day.split("-").map(Number);
-  const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" }).format(
-    new Date(Date.UTC(year, month - 1, date))
-  );
+  const weekday = new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, date)));
   return `${weekday} ${date}`;
+}
+
+/**
+ * The clock as the reader writes it. The option's *value* stays the 12-hour
+ * "08:00 PM" string that `parseTime` and `clockLabel` speak, so an Indonesian
+ * player picking "20.00" still stores and re-reads the same moment.
+ */
+function timeOptionLabel(locale: Locale, value: string): string {
+  if (locale !== "id") return value;
+  const [clock, period] = value.split(" ");
+  const [hourText, minuteText] = clock.split(":");
+  const hour = (Number(hourText) % 12) + (period === "PM" ? 12 : 0);
+  return `${String(hour).padStart(2, "0")}.${minuteText}`;
 }
 
 const timeOptions = (() => {
@@ -190,6 +226,8 @@ export default function CreateTeamForm({
   /** Set to edit an existing lobby instead of creating one. */
   edit?: EditLobbyInit;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const { toast } = useNotifications();
   const { user } = useAuth();
@@ -328,11 +366,11 @@ export default function CreateTeamForm({
     event.preventDefault();
     if (submitting) return;
     if (!user) {
-      setSubmitError("Log in to create a lobby.");
+      setSubmitError(t.createLobby.logInFirst);
       return;
     }
     if (!game || !activeMode) {
-      setSubmitError("Pick a game mode first.");
+      setSubmitError(t.createLobby.pickModeFirst);
       return;
     }
 
@@ -358,7 +396,7 @@ export default function CreateTeamForm({
       startsAt.getTime() < now.getTime() - 5 * 60_000 &&
       !(edit?.startsAt && jakartaDate(edit.startsAt) === scheduleDay && scheduleStart === clockLabel(edit.startsAt))
     ) {
-      setSubmitError("That start time has already passed. Pick a later time or another day.");
+      setSubmitError(t.createLobby.startTimePassed);
       return;
     }
 
@@ -399,13 +437,13 @@ export default function CreateTeamForm({
       });
       setSubmitting(false);
       if (failure) {
-        setSubmitError(failure);
+        setSubmitError(lobbyErrorText(t, failure));
         return;
       }
       toast({
         tone: "success",
-        title: "Lobby updated",
-        body: "Your changes have been saved.",
+        title: t.createLobby.lobbyUpdated,
+        body: t.createLobby.changesSaved,
       });
       router.push(leaveHref);
       router.refresh();
@@ -439,7 +477,7 @@ export default function CreateTeamForm({
     setSubmitting(false);
 
     if ("error" in result) {
-      setSubmitError(result.error);
+      setSubmitError(lobbyErrorText(t, result.error));
       return;
     }
     // No pop-up: the lobby list opens with it at the top as "Your lobby".
@@ -450,27 +488,29 @@ export default function CreateTeamForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <BackLink
-        label={edit ? "Back to lobby" : "Back to lobbies"}
+        label={
+          edit ? t.createLobby.backToLobby : t.createLobby.backToLobbies
+        }
         href={leaveHref}
       />
 
       <div className="overflow-hidden rounded-2xl border border-border-strong bg-bg-card-alt">
         <div className="flex flex-col gap-2 px-6 pb-6 pt-8 sm:px-10 sm:pt-10">
           <h1 className="text-2xl font-bold text-white sm:text-3xl">
-            {edit ? "Edit your lobby" : "Create a Lobby"}
+            {edit ? t.createLobby.editTitle : t.createLobby.createTitle}
           </h1>
           <p className="text-sm text-text-muted">
             {edit
               ? lockRest
-                ? "This lobby is playing, so its group size, rank range, roles and playtime are locked. The rest can still change."
-                : "The game mode can't change once a lobby exists. Everything else can."
+                ? t.createLobby.lockedHint
+                : t.createLobby.modeLockedHint
               : `Set up a lobby for your next ${gameName} match and choose who joins.`}
           </p>
         </div>
 
         <div className="flex flex-col gap-8 px-6 pb-8 sm:px-10 lg:flex-row">
           <div className="flex flex-1 flex-col gap-6">
-            <FormField label="Lobby Name">
+            <FormField label={t.createLobby.lobbyName}>
               <input
                 value={teamName}
                 onChange={(event) => setTeamName(event.target.value)}
@@ -481,7 +521,7 @@ export default function CreateTeamForm({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Lockable locked={lockMode}>
-                <FormField label="Game Mode">
+                <FormField label={t.createLobby.gameMode}>
                   <SelectField
                     value={modeLabel}
                     onChange={setModeLabel}
@@ -494,10 +534,10 @@ export default function CreateTeamForm({
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                      Rank Requirement
+                      {t.createLobby.rankRequirement}
                     </span>
                     <AnyToggle
-                      label="Any rank"
+                      label={t.createLobby.anyRank}
                       on={anyRank}
                       onChange={setAnyRank}
                     />
@@ -505,12 +545,12 @@ export default function CreateTeamForm({
 
                   {anyRank ? (
                     <p className="rounded-lg border border-dashed border-border-strong px-4 py-3 text-sm text-text-muted">
-                      Anyone can ask to join.
+                      {t.createLobby.anyoneCanJoin}
                     </p>
                   ) : (
                     <RankRangeFields
                       size="md"
-                      labelPrefix="Accepted rank"
+                      labelPrefix={t.createLobby.acceptedRank}
                       tiers={tiers}
                       value={rankRange}
                       onChange={setRankRange}
@@ -519,7 +559,9 @@ export default function CreateTeamForm({
 
                   {leaderOutsideRange && (
                     <p className="text-xs text-danger">
-                      Your own rank ({leaderRank}) is outside this range.
+                      {format(t.createLobby.ownRankOutside, {
+                        rank: leaderRank ?? "",
+                      })}
                     </p>
                   )}
                 </div>
@@ -527,17 +569,17 @@ export default function CreateTeamForm({
               )}
             </div>
 
-            <FormField label="Objective / Description">
+            <FormField label={t.createLobby.description}>
               <textarea
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                placeholder="Describe your goals, how you play, and who you're looking for..."
+                placeholder={t.createLobby.descriptionPlaceholder}
                 rows={5}
                 className={`${inputClass} h-[140px] resize-none`}
               />
             </FormField>
 
-            <FormField label="Discord voice link (optional)">
+            <FormField label={t.createLobby.voiceLink}>
               <input
                 type="url"
                 value={discordUrl}
@@ -555,7 +597,7 @@ export default function CreateTeamForm({
             */}
             <div className="flex flex-col gap-3">
               <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                How this lobby plays
+                {t.createLobby.howThisLobbyPlays}
               </span>
               <div className="flex flex-wrap gap-2">
                 {[1, 2, 3, 4, 5].map((value) => (
@@ -575,15 +617,15 @@ export default function CreateTeamForm({
                 ))}
               </div>
               <div className="flex justify-between text-[11px] text-text-muted">
-                <span>Very casual</span>
-                <span>Very competitive</span>
+                <span>{t.createLobby.veryCasual}</span>
+                <span>{t.createLobby.veryCompetitive}</span>
               </div>
             </div>
 
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                  Teammates you&apos;re looking for
+                  {t.createLobby.teammatesWanted}
                 </span>
                 <span className="text-xs font-bold text-text-muted">
                   {wantedTagIds.length}/3
@@ -615,16 +657,16 @@ export default function CreateTeamForm({
 
             <div className="flex flex-col gap-3">
               <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                Vibe Tags
+                {t.createLobby.vibeTags}
               </span>
               <div className="flex flex-wrap gap-2">
                 {vibeTagOptions.map((tag) => {
-                  const isSelected = vibeTags.includes(tag);
+                  const isSelected = vibeTags.includes(tag.value);
                   return (
                     <button
-                      key={tag}
+                      key={tag.value}
                       type="button"
-                      onClick={() => toggleVibeTag(tag)}
+                      onClick={() => toggleVibeTag(tag.value)}
                       aria-pressed={isSelected}
                       className={`rounded-full border px-4 py-1.5 text-xs transition-colors ${
                         isSelected
@@ -632,7 +674,7 @@ export default function CreateTeamForm({
                           : "border-border-strong text-text-muted hover:border-white/30"
                       }`}
                     >
-                      {tag}
+                      {t.createLobby[tag.labelKey]}
                     </button>
                   );
                 })}
@@ -650,11 +692,11 @@ export default function CreateTeamForm({
                   className="size-[18px] opacity-70"
                 />
                 <h2 className="text-base font-bold text-white">
-                  Lobby Settings
+                  {t.createLobby.lobbySettings}
                 </h2>
               </div>
 
-              <FormField label="Region">
+              <FormField label={t.createLobby.region}>
                 <SelectField
                   value={region}
                   onChange={setRegion}
@@ -666,10 +708,13 @@ export default function CreateTeamForm({
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                    Group Size
+                    {t.createLobby.groupSize}
                   </span>
                   <span className="text-xs font-bold text-white">
-                    {groupSize}/{maxGroupSize} Spots
+                    {format(t.createLobby.spots, {
+                      used: groupSize,
+                      max: maxGroupSize,
+                    })}
                   </span>
                 </div>
                 <div className="flex items-center justify-between rounded-lg border border-border-strong bg-bg-page py-1.5 pl-4 pr-1.5">
@@ -686,7 +731,7 @@ export default function CreateTeamForm({
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label="Decrease group size"
+                      aria-label={t.createLobby.decreaseGroupSize}
                       onClick={() =>
                         setGroupSize(Math.max(MIN_GROUP_SIZE, groupSize - 1))
                       }
@@ -702,7 +747,7 @@ export default function CreateTeamForm({
                     </button>
                     <button
                       type="button"
-                      aria-label="Increase group size"
+                      aria-label={t.createLobby.increaseGroupSize}
                       onClick={() =>
                         setGroupSize(Math.min(maxGroupSize, groupSize + 1))
                       }
@@ -721,7 +766,7 @@ export default function CreateTeamForm({
               </div>
               </Lockable>
 
-              <FormField label="Languages">
+              <FormField label={t.createLobby.languages}>
                 <LanguagesField
                   languages={languages}
                   onChange={setLanguages}
@@ -734,7 +779,7 @@ export default function CreateTeamForm({
               <Lockable locked={lockRest}>
               <div className="flex flex-col gap-3">
                 <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                  Playtime
+                  {t.createLobby.playtime}
                 </span>
                 <div className="flex gap-1 rounded-lg border border-border-strong bg-bg-page p-1">
                   <button
@@ -750,7 +795,7 @@ export default function CreateTeamForm({
                     {playtimeMode === "now" && (
                       <span className="size-1.5 rounded-full bg-[#10b981]" />
                     )}
-                    Looking Now
+                    {t.createLobby.lookingNow}
                   </button>
                   <button
                     type="button"
@@ -762,7 +807,7 @@ export default function CreateTeamForm({
                         : "text-text-muted"
                     }`}
                   >
-                    Schedule
+                    {t.createLobby.schedule}
                   </button>
                 </div>
 
@@ -783,7 +828,7 @@ export default function CreateTeamForm({
                                 : "border-border-strong text-text-muted hover:border-white/30"
                             }`}
                           >
-                            {dayLabel(day, index)}
+                            {dayLabel(t, locale, day, index)}
                           </button>
                         );
                       })}
@@ -799,7 +844,7 @@ export default function CreateTeamForm({
                         >
                           {timeOptions.map((time) => (
                             <option key={time} value={time}>
-                              {time}
+                              {timeOptionLabel(locale, time)}
                             </option>
                           ))}
                         </select>
@@ -810,7 +855,9 @@ export default function CreateTeamForm({
                           className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2"
                         />
                       </div>
-                      <span className="text-xs text-white">to</span>
+                      <span className="text-xs text-white">
+                        {t.createLobby.to}
+                      </span>
                       <div className="relative flex-1">
                         <select
                           value={scheduleEnd}
@@ -821,7 +868,7 @@ export default function CreateTeamForm({
                         >
                           {timeOptions.map((time) => (
                             <option key={time} value={time}>
-                              {time}
+                              {timeOptionLabel(locale, time)}
                             </option>
                           ))}
                         </select>
@@ -841,7 +888,7 @@ export default function CreateTeamForm({
                         className="size-2.5"
                       />
                       <span className="text-[11px] text-text-muted">
-                        Times are in your local time (UTC+7)
+                        {t.createLobby.timeZoneNote}
                       </span>
                     </div>
                   </>
@@ -854,10 +901,10 @@ export default function CreateTeamForm({
                 <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                      Seeking Roles
+                      {t.createLobby.seekingRoles}
                     </span>
                     <AnyToggle
-                      label="Any role"
+                      label={t.createLobby.anyRole}
                       on={anyRole}
                       onChange={setAnyRole}
                     />
@@ -908,10 +955,10 @@ export default function CreateTeamForm({
                   </div>
                   <div className="flex flex-col">
                     <span className="text-sm font-bold text-white">
-                      Mic Required
+                      {t.createLobby.micRequired}
                     </span>
                     <span className="text-xs text-text-muted">
-                      Voice comms needed
+                      {t.createLobby.micRequiredHint}
                     </span>
                   </div>
                 </div>
@@ -919,7 +966,7 @@ export default function CreateTeamForm({
                   type="button"
                   role="switch"
                   aria-checked={micRequired}
-                  aria-label="Toggle mic required"
+                  aria-label={t.createLobby.toggleMicRequired}
                   onClick={() => setMicRequired((value) => !value)}
                   className={`flex h-5 w-9 items-center rounded-full p-0.5 transition-colors ${
                     micRequired
@@ -946,14 +993,20 @@ export default function CreateTeamForm({
               href={leaveHref}
               className="text-sm font-bold text-text-muted transition-colors hover:text-white"
             >
-              Discard
+              {t.createLobby.discard}
             </Link>
             <button
               type="submit"
               disabled={submitting}
               className="rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? (edit ? "Saving…" : "Creating…") : edit ? "Save changes" : "Create Lobby"}
+              {submitting
+                ? edit
+                  ? t.createLobby.saving
+                  : t.createLobby.creating
+                : edit
+                  ? t.createLobby.saveChanges
+                  : t.createLobby.createLobby}
             </button>
           </div>
         </div>

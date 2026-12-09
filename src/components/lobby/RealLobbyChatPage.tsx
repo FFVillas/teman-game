@@ -50,7 +50,9 @@ export default async function RealLobbyChatPage({
             lobbyId={team.id}
             game={team.game}
             name={team.name}
-            status={team.started ? "Live" : team.status.isLive ? "Forming" : "Scheduled"}
+            status={
+              team.started ? "live" : team.status.isLive ? "forming" : "scheduled"
+            }
             slotsTotal={team.slotsTotal}
             members={members.map((member) => ({
               id: member.id,

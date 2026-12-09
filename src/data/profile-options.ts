@@ -112,17 +112,8 @@ export const timezoneOptions = [
 /** Indonesia's most common zone (WIB) — the audience this is built for. */
 export const DEFAULT_TIMEZONE = "UTC+07:00";
 
-export const monthNames = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+/**
+ * The month list is `fields.month1`…`month12` in the dictionary, assembled by
+ * `monthLabels()` in `profile/DossierFields.tsx`. It used to be a hardcoded
+ * English array here, which could only ever render one language.
+ */

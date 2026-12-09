@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { fieldBaseClass, fieldStateClass, fieldLabelClass } from "./fieldStyles";
+import { useT } from "@/i18n/client";
 
 interface AuthFieldProps {
   label: string;
@@ -27,6 +28,7 @@ export default function AuthField({
   hint,
   error,
 }: AuthFieldProps) {
+  const t = useT();
   const id = useId();
   const [revealed, setRevealed] = useState(false);
 
@@ -63,7 +65,7 @@ export default function AuthField({
           <button
             type="button"
             onClick={() => setRevealed((shown) => !shown)}
-            aria-label={revealed ? "Hide password" : "Show password"}
+            aria-label={revealed ? t.auth.hidePassword : t.auth.showPassword}
             className="absolute right-3 top-1/2 flex size-6 -translate-y-1/2 items-center justify-center rounded transition-opacity hover:opacity-70"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}

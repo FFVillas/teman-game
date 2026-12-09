@@ -13,6 +13,7 @@ import { useAdminData } from "@/contexts/AdminDataContext";
 import { describeSanction, suggestedSanction } from "@/lib/admin";
 import { AdminModal, NoteField } from "./AdminModal";
 import { Avatar, adminButton, adminFieldClass } from "./AdminUi";
+import { useT } from "@/i18n/client";
 
 const sanctionTypes: { type: SanctionType; hint: string }[] = [
   { type: "warning", hint: "Recorded, no restriction" },
@@ -35,6 +36,7 @@ export default function SanctionModal({
   onClose,
   onIssued,
 }: SanctionModalProps) {
+  const t = useT();
   const { sanctions, issueSanction } = useAdminData();
   const suggestion = suggestedSanction(player.id, sanctions);
 
@@ -42,7 +44,9 @@ export default function SanctionModal({
   const [durationDays, setDurationDays] = useState<number>(
     suggestion.durationDays ?? 7
   );
-  const [reason, setReason] = useState(defaultReason ?? reportReasons[0]);
+  const [reason, setReason] = useState(
+    defaultReason ?? reportReasons[0].value,
+  );
   const [note, setNote] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -174,8 +178,8 @@ export default function SanctionModal({
               className={`${adminFieldClass} h-10 appearance-none pr-9`}
             >
               {reportReasons.map((option) => (
-                <option key={option} value={option}>
-                  {option}
+                <option key={option.value} value={option.value}>
+                  {t.lobby[option.labelKey]}
                 </option>
               ))}
             </select>

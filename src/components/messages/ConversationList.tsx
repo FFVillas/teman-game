@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/EmptyState";
 import UserAvatar from "@/components/UserAvatar";
 import { useState } from "react";
 import { CURRENT_USER_ID, unreadCountFor, type Conversation } from "@/data/lfg-messages";
+import { useT } from "@/i18n/client";
 
 /** A lobby you're in, listed alongside DMs. Keyed as `lobby:<id>`. */
 export interface LobbyChatEntry {
@@ -41,6 +42,7 @@ export default function ConversationList({
   onSelect,
   hiddenOnMobile = false,
 }: ConversationListProps) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
 
@@ -71,8 +73,8 @@ export default function ConversationList({
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search chats..."
-            aria-label="Search conversations"
+            placeholder={t.messages.searchChats}
+            aria-label={t.messages.searchConversations}
             className="h-10 w-full rounded-lg border border-border-default bg-bg-page pl-9 pr-3 text-xs text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>
@@ -86,12 +88,12 @@ export default function ConversationList({
             icon="/icons/nav-chat.svg"
             title={
               conversations.length === 0 && lobbyChats.length === 0
-                ? "No conversations yet"
-                : "No results"
+                ? t.messages.noConversationsYet
+                : t.messages.noResults
             }
             description={
               conversations.length === 0 && lobbyChats.length === 0
-                ? "Message a friend or a player from a lobby to start one."
+                ? t.messages.startOneHint
                 : `Nothing found for "${query}".`
             }
           />
@@ -167,8 +169,8 @@ export default function ConversationList({
                   }`}
                 >
                   {lastMessage
-                    ? `${lastMessage.senderId === CURRENT_USER_ID ? "You: " : ""}${lastMessage.body}`
-                    : "Say hi \u{1F44B}"}
+                    ? `${lastMessage.senderId === CURRENT_USER_ID ? t.messages.youPrefix : ""}${lastMessage.body}`
+                    : t.messages.sayHi}
                 </span>
               </div>
               {unread > 0 && (

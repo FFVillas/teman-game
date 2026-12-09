@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { MessageParticipant } from "@/data/lfg-messages";
+import { useT } from "@/i18n/client";
 
 interface PlayerActionsPopupProps {
   onClose: () => void;
@@ -16,6 +17,7 @@ export default function PlayerActionsPopup({
   isFriend = false,
   target,
 }: PlayerActionsPopupProps) {
+  const t = useT();
   const messageIcon = (
     <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
       <path
@@ -41,7 +43,7 @@ export default function PlayerActionsPopup({
           className="flex w-full items-center gap-2.5 px-3 py-1 text-left text-xs text-white transition-colors hover:bg-white/5"
         >
           {messageIcon}
-          Message
+          {t.social.message}
         </Link>
       ) : (
         <button
@@ -51,7 +53,7 @@ export default function PlayerActionsPopup({
           className="flex w-full items-center gap-2.5 px-3 py-1 text-left text-xs text-white transition-colors hover:bg-white/5"
         >
           {messageIcon}
-          Message
+          {t.social.message}
         </button>
       )}
 
@@ -71,7 +73,7 @@ export default function PlayerActionsPopup({
               strokeLinecap="round"
             />
           </svg>
-          Invite to Party
+          {t.social.inviteToPartyTitle}
         </button>
       ) : (
         <button
@@ -82,7 +84,7 @@ export default function PlayerActionsPopup({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
           <img src="/icons/social-add-friend.svg" alt="" className="size-3" />
-          Add Friend
+          {t.social.addFriendTitle}
         </button>
       )}
 
@@ -101,7 +103,7 @@ export default function PlayerActionsPopup({
             strokeLinejoin="round"
           />
         </svg>
-        Report
+        {t.social.report}
       </button>
     </div>
   );

@@ -14,6 +14,8 @@ import {
   lowRatingReasons,
   type LowRatingReason,
 } from "@/data/review-options";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 export interface LobbyReview {
   targetId: string;
@@ -62,6 +64,7 @@ export default function RatingModal({
   onSaveReview,
   onSaveReport,
 }: RatingModalProps) {
+  const t = useT();
   const [index, setIndex] = useState(0);
   const [reviews, setReviews] = useState<LobbyReview[]>([]);
   const [reports, setReports] = useState<ReportSubmission[]>([]);
@@ -151,7 +154,7 @@ export default function RatingModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Rate ${player.name}`}
+        aria-label={format(t.lobby.ratePlayerOf, { name: player.name })}
         className="flex max-h-[95dvh] w-full max-w-[520px] flex-col gap-5 overflow-y-auto rounded-2xl border border-border-strong bg-bg-card-alt p-6"
       >
         <div className="flex items-start gap-4">
@@ -184,7 +187,7 @@ export default function RatingModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t.common.close}
             className="shrink-0 text-2xl leading-none text-text-muted transition-colors hover:text-white"
           >
             ×
@@ -202,20 +205,25 @@ export default function RatingModal({
         ) : (
           <>
             <div className="flex flex-col gap-2">
-              <span className="text-sm text-text-muted">Rate the player</span>
+              <span className="text-sm text-text-muted">
+                {t.lobby.ratePlayer}
+              </span>
               <StarRating value={stars} onChange={pickStars} />
               <p className="text-[11px] leading-relaxed text-text-muted">
-                Ratings are anonymous. Their score updates once everyone has
-                rated, or after 48 hours.
+                {t.lobby.ratingsAnonymous}
               </p>
             </div>
 
             {needsReason && (
               <div className="flex flex-col gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-                  What went wrong? <span className="text-danger">*</span>
+                  {t.lobby.whatWentWrong} <span className="text-danger">*</span>
                 </span>
-                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Reason">
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="radiogroup"
+                  aria-label={t.lobby.reasonLabel}
+                >
                   {lowRatingReasons.map((option) => {
                     const isSelected = reason === option.value;
                     return (
@@ -231,20 +239,20 @@ export default function RatingModal({
                             : "border-border-strong text-text-muted hover:border-white/30"
                         }`}
                       >
-                        {option.label}
+                        {t.lobby[option.labelKey]}
                       </button>
                     );
                   })}
                 </div>
                 <p className="text-[11px] text-text-muted">
-                  Required for 1 or 2 stars. It doesn&apos;t change the score; moderators see it.
+                  {t.lobby.reasonRequired}
                 </p>
               </div>
             )}
 
             <div className="flex flex-col gap-2">
               <span className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-                Add tags
+                {t.lobby.addTags}
               </span>
               <div className="flex flex-wrap gap-2">
                 {tagOptions.map((tag) => {
@@ -273,7 +281,7 @@ export default function RatingModal({
               onClick={() => setReporting(true)}
               className="w-fit text-[11px] font-semibold text-text-muted underline-offset-2 transition-colors hover:text-danger hover:underline"
             >
-              Report this player instead
+              {t.lobby.reportInstead}
             </button>
           </>
         )}
@@ -298,7 +306,7 @@ export default function RatingModal({
                 disabled={saving}
                 className="text-xs font-semibold text-text-muted transition-colors hover:text-white disabled:opacity-40"
               >
-                Skip
+                {t.lobby.skip}
               </button>
               <button
                 type="button"
@@ -306,7 +314,7 @@ export default function RatingModal({
                 disabled={stars === 0 || (needsReason && !reason) || saving}
                 className="flex h-10 items-center justify-center rounded-lg bg-brand px-6 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                {saving ? "Saving…" : isLast ? "Finish" : "Next"}
+                {saving ? t.lobby.saving : isLast ? t.lobby.finish : t.lobby.next}
               </button>
             </div>
           </div>

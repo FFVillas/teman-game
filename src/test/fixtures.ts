@@ -59,7 +59,7 @@ export function testTeam(overrides: Partial<LfgTeam> = {}): LfgTeam {
     cover: "",
     mode: "casual",
     modeValue: "unrated",
-    status: { label: "Active Now", isLive: true },
+    status: { kind: "activeNow", isLive: true },
     region: "AP",
     members: [{ id: "leader", avatar: "" }],
     slotsFilled: 1,

@@ -8,8 +8,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { fetchIncomingRequests } from "@/lib/social";
 import { useFriendshipChanges } from "@/lib/use-friendship-changes";
+import { useT } from "@/i18n/client";
 
 export default function SocialSidebar() {
+  const t = useT();
   const pathname = usePathname();
   const { user, isReady } = useAuth();
   const [pendingCount, setPendingCount] = useState(0);
@@ -36,11 +38,41 @@ export default function SocialSidebar() {
   const navItems = [
     // `shortLabel` is what the narrow strip shows — "Pending Requests" and
     // "Recent Teammates" would each eat half a phone's width.
-    { label: "Friends", shortLabel: "Friends", href: "/social", icon: "/icons/social-friends.svg", badge: undefined as number | undefined },
-    { label: "Pending Requests", shortLabel: "Pending", href: "/social/pending", icon: "/icons/social-inbox.svg", badge: pendingCount },
-    { label: "Discover Players", shortLabel: "Discover", href: "/social/discover", icon: "/icons/social-compass.svg", badge: undefined },
-    { label: "Recent Teammates", shortLabel: "Recent", href: "/social/recent", icon: "/icons/social-recent-teammates.svg", badge: undefined },
-    { label: "Blocked", shortLabel: "Blocked", href: "/social/blocked", icon: "/icons/social-blocked.svg", badge: undefined },
+    {
+      label: t.social.friends,
+      shortLabel: t.social.friends,
+      href: "/social",
+      icon: "/icons/social-friends.svg",
+      badge: undefined as number | undefined,
+    },
+    {
+      label: t.social.pendingRequests,
+      shortLabel: t.social.pending,
+      href: "/social/pending",
+      icon: "/icons/social-inbox.svg",
+      badge: pendingCount,
+    },
+    {
+      label: t.social.discoverPlayers,
+      shortLabel: t.social.discover,
+      href: "/social/discover",
+      icon: "/icons/social-compass.svg",
+      badge: undefined,
+    },
+    {
+      label: t.social.recentTeammates,
+      shortLabel: t.social.recent,
+      href: "/social/recent",
+      icon: "/icons/social-recent-teammates.svg",
+      badge: undefined,
+    },
+    {
+      label: t.social.blocked,
+      shortLabel: t.social.blocked,
+      href: "/social/blocked",
+      icon: "/icons/social-blocked.svg",
+      badge: undefined,
+    },
   ];
 
   return (
@@ -52,7 +84,9 @@ export default function SocialSidebar() {
         left Pending, Discover, Recent and Blocked unreachable on a phone.
       */}
       <div className="flex flex-col gap-3 border-b border-border-default px-4 pb-3 pt-4 sm:hidden">
-        <h1 className="text-lg font-extrabold text-white">Social</h1>
+        <h1 className="text-lg font-extrabold text-white">
+          {t.social.social}
+        </h1>
         <nav className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
           {navItems.map((item) => {
             const active = pathname === item.href;
@@ -83,7 +117,9 @@ export default function SocialSidebar() {
 
       <aside className="hidden min-h-0 w-[260px] shrink-0 flex-col border-r border-border-default sm:flex">
       <div className="px-6 py-5">
-        <h1 className="text-xl font-extrabold text-white">Social</h1>
+        <h1 className="text-xl font-extrabold text-white">
+          {t.social.social}
+        </h1>
       </div>
 
       <div className="px-4">
@@ -96,7 +132,7 @@ export default function SocialSidebar() {
           />
           <input
             type="text"
-            placeholder="Find a conversation..."
+            placeholder={t.social.findConversation}
             className="h-10 w-full rounded-lg border border-border-default bg-bg-page pl-9 pr-3 text-xs text-white placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-brand"
           />
         </div>

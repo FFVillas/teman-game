@@ -75,7 +75,6 @@ export default async function LfgGamePage({ params, searchParams }: LfgGamePageP
           <LfgHero
             gameIcon={navLinkFor(slug)?.icon ?? ""}
             gameName={meta.name}
-            description={description}
           />
 
           <ActiveLobbyBanner

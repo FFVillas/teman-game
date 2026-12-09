@@ -9,6 +9,8 @@ import {
   type ReportTarget,
   type ReportSubmission,
 } from "@/data/lfg-lobby";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 const MIN_DETAIL_LENGTH = 20;
 
@@ -34,10 +36,11 @@ export default function ReportForm({
   game,
   lobbyId,
   context,
-  cancelLabel = "Cancel",
+  cancelLabel,
   onCancel,
   onSubmit,
 }: ReportFormProps) {
+  const t = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [reason, setReason] = useState("");
@@ -55,7 +58,7 @@ export default function ReportForm({
     if (!picked) return;
 
     if (picked.size > EVIDENCE_MAX_BYTES) {
-      setErrors((prev) => ({ ...prev, file: "That file is over the 5MB limit." }));
+      setErrors((prev) => ({ ...prev, file: t.lobby.fileTooLarge }));
       setFile(undefined);
       event.target.value = "";
       return;
@@ -66,9 +69,11 @@ export default function ReportForm({
 
   function handleSubmit() {
     const nextErrors: typeof errors = {};
-    if (!reason) nextErrors.reason = "Pick a reason.";
+    if (!reason) nextErrors.reason = t.lobby.pickReason;
     if (details.trim().length < MIN_DETAIL_LENGTH) {
-      nextErrors.details = `Give the moderator a bit more to go on — at least ${MIN_DETAIL_LENGTH} characters.`;
+      nextErrors.details = format(t.lobby.detailsTooShort, {
+        min: MIN_DETAIL_LENGTH,
+      });
     }
 
     setErrors((prev) => ({ ...prev, ...nextErrors }));
@@ -92,11 +97,11 @@ export default function ReportForm({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h3 className="text-base font-bold text-white">Report player</h3>
+        <h3 className="text-base font-bold text-white">
+          {t.lobby.reportPlayer}
+        </h3>
         <p className="text-[11px] leading-relaxed text-text-muted">
-          Help keep the community safe by reporting violations of the Code of
-          Conduct. Reports go to a moderator — they don&apos;t change this
-          player&apos;s rating on their own.
+          {t.lobby.reportIntro}
         </p>
       </div>
 
@@ -125,13 +130,13 @@ export default function ReportForm({
           </div>
         </div>
         <span className="shrink-0 rounded-md bg-danger/15 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-danger">
-          Reported user
+          {t.lobby.reportedUser}
         </span>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="report-reason" className={labelClass}>
-          Reason for report
+          {t.lobby.reasonForReport}
         </label>
         <div className="relative">
           <select
@@ -148,10 +153,10 @@ export default function ReportForm({
                 : "border-border-strong focus:ring-brand"
             }`}
           >
-            <option value="">Select a reason...</option>
+            <option value="">{t.lobby.selectReason}</option>
             {reportReasons.map((option) => (
-              <option key={option} value={option}>
-                {option}
+              <option key={option.value} value={option.value}>
+                {t.lobby[option.labelKey]}
               </option>
             ))}
           </select>
@@ -169,7 +174,7 @@ export default function ReportForm({
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor="report-details" className={labelClass}>
-          Additional details
+          {t.lobby.additionalDetails}
         </label>
         <textarea
           id="report-details"
@@ -179,7 +184,7 @@ export default function ReportForm({
             setErrors((prev) => ({ ...prev, details: undefined }));
           }}
           rows={4}
-          placeholder="What happened? Include roughly when it happened and anything a moderator would need to verify it."
+          placeholder={t.lobby.detailsPlaceholder}
           aria-invalid={errors.details ? true : undefined}
           className={`${controlClass} resize-none leading-relaxed ${
             errors.details
@@ -191,13 +196,16 @@ export default function ReportForm({
           <p className="text-[11px] text-danger">{errors.details}</p>
         ) : (
           <p className="text-[11px] text-text-muted">
-            {details.trim().length}/{MIN_DETAIL_LENGTH} characters minimum
+            {format(t.lobby.charactersMinimum, {
+              count: details.trim().length,
+              min: MIN_DETAIL_LENGTH,
+            })}
           </p>
         )}
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <span className={labelClass}>Attach evidence (optional)</span>
+        <span className={labelClass}>{t.lobby.attachEvidence}</span>
 
         <button
           type="button"
@@ -211,10 +219,10 @@ export default function ReportForm({
             className="size-4 opacity-50"
           />
           <span className="text-[11px] text-text-subtle">
-            {file ? file.name : "Click to upload a screenshot or clip"}
+            {file ? file.name : t.lobby.uploadPrompt}
           </span>
           <span className="text-[10px] text-text-muted">
-            Max size 5MB (PNG, JPG, MP4)
+            {t.lobby.uploadLimits}
           </span>
         </button>
         <input
@@ -223,15 +231,15 @@ export default function ReportForm({
           accept={EVIDENCE_ACCEPT}
           onChange={handleFile}
           className="hidden"
-          aria-label="Attach evidence"
+          aria-label={t.lobby.attachEvidenceLabel}
         />
         {errors.file && <p className="text-[11px] text-danger">{errors.file}</p>}
 
         <input
           value={evidenceUrl}
           onChange={(event) => setEvidenceUrl(event.target.value)}
-          placeholder="Or paste a video link (Twitch, YouTube, Streamable)"
-          aria-label="Evidence video link"
+          placeholder={t.lobby.videoLinkPlaceholder}
+          aria-label={t.lobby.videoLinkLabel}
           className={`${controlClass} border-border-strong focus:ring-brand`}
         />
       </div>
@@ -242,14 +250,14 @@ export default function ReportForm({
           onClick={onCancel}
           className="flex h-10 flex-1 items-center justify-center rounded-lg border border-border-strong text-xs font-semibold text-text-muted transition-colors hover:text-white"
         >
-          {cancelLabel}
+          {cancelLabel ?? t.common.cancel}
         </button>
         <button
           type="button"
           onClick={handleSubmit}
           className="flex h-10 flex-1 items-center justify-center rounded-lg bg-danger text-xs font-bold text-white transition-opacity hover:opacity-90"
         >
-          Submit report
+          {t.lobby.submitReport}
         </button>
       </div>
     </div>

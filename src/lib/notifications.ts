@@ -2,7 +2,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AppNotification, NotificationKind } from "@/data/notifications";
 import type { Toast, ToastAction, ToastTone } from "@/contexts/NotificationContext";
 import { avatarUrl } from "@/lib/avatar";
-import { formatAgo } from "@/lib/relative-time";
 
 /**
  * Reads and writes `public.notifications` — the real table behind the bell
@@ -38,7 +37,7 @@ function rowToNotification(row: NotificationRow): AppNotification {
     actorName: row.actor?.username,
     actorAvatar: row.actor ? avatarUrl(row.actor.avatar_path) : undefined,
     href: row.href ?? undefined,
-    createdAgo: formatAgo(row.created_at),
+    createdAt: row.created_at,
     read: row.read_at !== null,
     resolution: row.resolution ?? undefined,
     refId: row.ref_id ?? undefined,

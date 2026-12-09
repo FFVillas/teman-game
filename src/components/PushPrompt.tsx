@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { usePush } from "@/lib/push";
+import { useT } from "@/i18n/client";
 
 const DISMISSED_KEY = "temangame:push-prompt-dismissed";
 /** "Not now" keeps it away this long before asking once more. */
@@ -35,6 +36,7 @@ function dismissedRecently(): boolean {
  * app (Settings explains that one), not once permission was given or refused.
  */
 export default function PushPrompt() {
+  const t = useT();
   const { user, isReady, isAdmin } = useAuth();
   const pathname = usePathname();
   const { state, busy, turnOn } = usePush(createClient);
@@ -67,7 +69,7 @@ export default function PushPrompt() {
   return (
     <div
       role="dialog"
-      aria-label="Turn on notifications"
+      aria-label={t.push.turnOnNotifications}
       className="fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[420px] rounded-2xl border border-border-strong bg-bg-card-alt p-4 shadow-2xl shadow-black/60 sm:bottom-5"
     >
       <div className="flex items-start gap-3">
@@ -77,10 +79,9 @@ export default function PushPrompt() {
           </svg>
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-sm font-bold text-white">Get notified on this device?</p>
+          <p className="text-sm font-bold text-white">{t.push.promptTitle}</p>
           <p className="text-xs leading-relaxed text-text-muted">
-            Know when someone invites you, accepts your request or messages you, even with
-            TemanGame closed.
+            {t.push.promptBody}
           </p>
           <div className="mt-2 flex gap-2">
             <button
@@ -92,14 +93,14 @@ export default function PushPrompt() {
               }}
               className="flex h-9 items-center justify-center rounded-lg bg-brand px-4 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
             >
-              {busy ? "Turning on…" : "Turn on"}
+              {busy ? t.push.turningOn : t.push.turnOn}
             </button>
             <button
               type="button"
               onClick={dismiss}
               className="flex h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold text-text-muted transition-colors hover:text-white"
             >
-              Not now
+              {t.push.notNow}
             </button>
           </div>
         </div>

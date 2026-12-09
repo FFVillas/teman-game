@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeNextPath } from "@/lib/auth-redirect";
 import { ADMIN_HOME } from "@/data/admin-accounts";
+import { getDictionary } from "@/i18n/server";
 
 /**
  * Where Google and Discord land after a player approves the sign-in.
@@ -31,6 +32,9 @@ import { ADMIN_HOME } from "@/data/admin-accounts";
 export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const origin = resolveOrigin(request);
+  // The message travels to /login as plain text in `?error=`, so it has to be
+  // translated here — the component that shows it only receives a string.
+  const t = await getDictionary();
 
   const failure = (reason: string) =>
     NextResponse.redirect(
@@ -45,13 +49,13 @@ export async function GET(request: NextRequest) {
   if (providerError) return failure(providerError);
 
   const code = searchParams.get("code");
-  if (!code) return failure("That sign-in link was incomplete. Try again.");
+  if (!code) return failure(t.auth.oauth.incompleteLink);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) {
     return failure(
-      error?.message ?? "Couldn't finish signing you in. Try again.",
+      error?.message ?? t.auth.oauth.couldNotFinish,
     );
   }
 

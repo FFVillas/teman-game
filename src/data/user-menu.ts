@@ -1,5 +1,14 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
+
+/**
+ * The address is data; the wording is copy. So the link keeps its `href`
+ * here and points at the dictionary for its label, the same split the
+ * footer uses (`TranslatedLink` in `./footer.ts`). `labelKey` is typed
+ * against the dictionary, so renaming a key in `en.ts` breaks this file
+ * rather than rendering an empty menu item.
+ */
 export interface UserMenuLink {
-  label: string;
+  labelKey: keyof Dictionary["userMenu"];
   href: string;
 }
 
@@ -10,18 +19,18 @@ export interface UserMenuLink {
  * which carry unread counts and stay in the bar.
  */
 export const userMenuLinks: UserMenuLink[] = [
-  { label: "My profile", href: "/profile/me" },
-  { label: "Social", href: "/social" },
-  { label: "Settings", href: "/settings" },
-  { label: "Support", href: "/support" },
+  { labelKey: "myProfile", href: "/profile/me" },
+  { labelKey: "social", href: "/social" },
+  { labelKey: "settings", href: "/settings" },
+  { labelKey: "support", href: "/support" },
 ];
 
 /** Staff accounts have no player profile — their menu points at the console. */
 export const adminMenuLinks: UserMenuLink[] = [
-  { label: "Admin console", href: "/admin" },
+  { labelKey: "adminConsole", href: "/admin" },
 ];
 
 export const userMenuLegalLinks: UserMenuLink[] = [
-  { label: "Terms and Services", href: "/terms" },
-  { label: "Privacy Policy", href: "/privacy" },
+  { labelKey: "terms", href: "/terms" },
+  { labelKey: "privacy", href: "/privacy" },
 ];
