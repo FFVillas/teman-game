@@ -3,6 +3,7 @@
 import { useAdminData } from "@/contexts/AdminDataContext";
 import { lowRatingReasons } from "@/data/review-options";
 import { formatAgo } from "@/lib/admin";
+import { format } from "@/i18n/format";
 import { AdminCard } from "./AdminUi";
 import { useT } from "@/i18n/client";
 
@@ -25,10 +26,10 @@ export default function LowRatingsCard({ playerId, name }: { playerId: string; n
   for (const row of rows) counts.set(row.reason, (counts.get(row.reason) ?? 0) + 1);
 
   return (
-    <AdminCard title={`Low ratings ${name} received`}>
+    <AdminCard title={format(t.admin.lowRatingsReceived, { name })}>
       {rows.length === 0 ? (
         <p className="text-[11px] text-text-muted">
-          No 1–2 star ratings. Reasons appear here when teammates give one.
+          {t.admin.noLowRatings}
         </p>
       ) : (
         <div className="flex flex-col gap-3">
@@ -49,14 +50,14 @@ export default function LowRatingsCard({ playerId, name }: { playerId: string; n
                   {"★".repeat(row.stars)} {label(row.reason)}
                   <span className="text-text-muted">
                     {" "}
-                    · {lobbies.find((lobby) => lobby.id === row.lobbyId)?.name ?? "a past lobby"}
+                    · {lobbies.find((lobby) => lobby.id === row.lobbyId)?.name ?? t.admin.aPastLobby}
                   </span>
                 </span>
                 <span className="shrink-0 text-[11px] text-text-muted">{formatAgo(t, row.at)}</span>
               </li>
             ))}
           </ul>
-          <p className="text-[11px] text-text-muted">Raters stay anonymous, to staff as well.</p>
+          <p className="text-[11px] text-text-muted">{t.admin.ratersAnonymous}</p>
         </div>
       )}
     </AdminCard>

@@ -4,9 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAdminData } from "@/contexts/AdminDataContext";
 import type { AdminActionType } from "@/data/admin-moderation";
-import { adminActionLabels } from "@/data/admin-nav";
+import { adminActionKeys } from "@/data/admin-nav";
 import { adminAccounts, adminName } from "@/data/admin-accounts";
-import { actionTarget, formatDateTime } from "@/lib/admin";
+import { actionTarget, auditActionText, formatDateTime } from "@/lib/admin";
+import { useLocale, useT } from "@/i18n/client";
 import {
   AdminPageHeader,
   AdminTable,
@@ -19,6 +20,8 @@ import {
  * or undone — reversing a decision (lifting a sanction) is itself a new entry.
  */
 export default function AuditLog() {
+  const t = useT();
+  const locale = useLocale();
   const { actions, players, lobbies, reports } = useAdminData();
   const [type, setType] = useState<AdminActionType | "all">("all");
   const [adminId, setAdminId] = useState("all");
@@ -30,23 +33,23 @@ export default function AuditLog() {
 
   const selects = [
     {
-      label: "Filter by action",
+      label: t.admin.filterByAction,
       value: type,
       onChange: (value: string) => setType(value as AdminActionType | "all"),
       options: [
-        { value: "all", label: "All actions" },
-        ...(Object.keys(adminActionLabels) as AdminActionType[]).map((key) => ({
+        { value: "all", label: t.admin.allActions },
+        ...(Object.keys(adminActionKeys) as AdminActionType[]).map((key) => ({
           value: key,
-          label: adminActionLabels[key],
+          label: t.admin[adminActionKeys[key]],
         })),
       ],
     },
     {
-      label: "Filter by admin",
+      label: t.admin.filterByAdmin,
       value: adminId,
       onChange: setAdminId,
       options: [
-        { value: "all", label: "All admins" },
+        { value: "all", label: t.admin.allAdmins },
         ...adminAccounts.map((account) => ({ value: account.id, label: account.name })),
       ],
     },
@@ -55,8 +58,8 @@ export default function AuditLog() {
   return (
     <>
       <AdminPageHeader
-        title="Audit log"
-        description="Every moderation decision, who made it and why. Entries can't be edited or deleted."
+        title={t.admin.auditLog}
+        description={t.admin.auditLogHint}
       />
 
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -84,22 +87,31 @@ export default function AuditLog() {
         ))}
       </div>
 
-      <AdminTable head={["When", "Admin", "Action", "Target", "Reason"]} minWidth="min-w-[860px]">
+      <AdminTable
+        head={[
+          t.admin.when,
+          t.admin.adminColumn,
+          t.admin.action,
+          t.admin.target,
+          t.admin.reason,
+        ]}
+        minWidth="min-w-[860px]"
+      >
         {visible.length === 0 ? (
-          <EmptyRow colSpan={5} label="No entries match." />
+          <EmptyRow colSpan={5} label={t.admin.noEntriesMatch} />
         ) : (
           visible.map((action) => {
-            const target = actionTarget(action, { players, lobbies, reports });
+            const target = actionTarget(t, action, { players, lobbies, reports });
             return (
               <tr key={action.id} className="align-top">
                 <td className="whitespace-nowrap px-4 py-3 text-text-muted">
-                  {formatDateTime(action.at)}
+                  {formatDateTime(locale, action.at)}
                 </td>
                 <td className="px-4 py-3 font-semibold text-white">
                   {adminName(action.adminId)}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-text-subtle">
-                  {action.summary}
+                  {auditActionText(t, action)}
                 </td>
                 <td className="px-4 py-3">
                   <Link href={target.href} className="font-semibold text-brand hover:opacity-80">
@@ -109,7 +121,7 @@ export default function AuditLog() {
                   </Link>
                 </td>
                 <td className="max-w-[340px] px-4 py-3 leading-relaxed text-text-muted">
-                  {action.reason || "—"}
+                  {action.reason || t.time.none}
                 </td>
               </tr>
             );

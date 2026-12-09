@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
 import { getMessaging } from "firebase-admin/messaging";
 import { createClient } from "@supabase/supabase-js";
+import type { NotificationKind, NotificationParams } from "@/data/notifications";
+import { defaultLocale, type Locale } from "@/i18n/config";
+import { dictionaryFor } from "@/i18n/server";
+import { notificationBody, notificationTitleText } from "@/lib/notification-text";
 
 /**
  * Sends one notification to a player's devices through Firebase Cloud
@@ -23,12 +27,23 @@ export const runtime = "nodejs";
 interface PushRequest {
   id: string;
   kind: string;
+  /** The English the trigger stored; used only when `params` is empty. */
   title: string;
   body?: string | null;
+  /** Values for the sentence, for a notification written after 20261209000000. */
+  params?: NotificationParams | null;
   href: string;
   /** One per conversation for chat pushes, so a new one replaces the last. */
   tag?: string | null;
-  tokens: string[];
+  /**
+   * A bell notification arrives as one group per language, because the words
+   * are chosen here rather than on the screen that receives them. Chat pushes
+   * still send a flat `tokens` list: their title is a person's or a lobby's
+   * name and their body is what someone typed, so there is nothing to
+   * translate.
+   */
+  groups?: { locale: Locale; tokens: string[] }[];
+  tokens?: string[];
 }
 
 // FCM answers these for a token that will never work again.
@@ -58,33 +73,59 @@ export async function POST(request: NextRequest) {
   }
 
   const push = (await request.json()) as PushRequest;
-  if (!Array.isArray(push.tokens) || push.tokens.length === 0) {
+  const groups =
+    push.groups && push.groups.length > 0
+      ? push.groups
+      : [{ locale: defaultLocale, tokens: push.tokens ?? [] }];
+  if (groups.every((group) => group.tokens.length === 0)) {
     return NextResponse.json({ sent: 0, failed: 0 });
   }
 
-  // Data only: the service worker (public/sw.js) draws the notification
-  // itself, so it looks the same in every browser and opens the right page.
-  const result = await getMessaging(app).sendEachForMulticast({
-    tokens: push.tokens.slice(0, 500),
-    data: {
-      id: push.id,
-      kind: push.kind,
-      title: push.title,
-      body: push.body ?? "",
-      href: push.href,
-      tag: push.tag ?? push.id,
-    },
-    webpush: {
-      // Deliver now rather than when the phone next wakes on its own.
-      headers: { Urgency: "high", TTL: String(60 * 60 * 24) },
-    },
-  });
+  const dead: string[] = [];
+  let sent = 0;
+  let failed = 0;
 
-  const dead = result.responses.flatMap((response, index) =>
-    !response.success && response.error && DEAD_TOKEN_CODES.has(response.error.code)
-      ? [push.tokens[index]]
-      : [],
-  );
+  for (const group of groups) {
+    if (group.tokens.length === 0) continue;
+    const tokens = group.tokens.slice(0, 500);
+    // The same words the bell shows, composed here because the device this
+    // reaches may have the app closed. `notification-text.ts` holds the one
+    // copy of that logic.
+    const t = dictionaryFor(group.locale) ?? dictionaryFor(defaultLocale);
+    const params = push.params ?? {};
+    const kind = push.kind as NotificationKind;
+    const title = notificationTitleText(t, kind, params, push.title);
+    const body =
+      notificationBody(t, { kind, params, body: push.body ?? "" }) ||
+      push.body ||
+      "";
+
+    // Data only: the service worker (public/sw.js) draws the notification
+    // itself, so it looks the same in every browser and opens the right page.
+    const result = await getMessaging(app).sendEachForMulticast({
+      tokens,
+      data: {
+        id: push.id,
+        kind: push.kind,
+        title,
+        body,
+        href: push.href,
+        tag: push.tag ?? push.id,
+      },
+      webpush: {
+        // Deliver now rather than when the phone next wakes on its own.
+        headers: { Urgency: "high", TTL: String(60 * 60 * 24) },
+      },
+    });
+
+    sent += result.successCount;
+    failed += result.failureCount;
+    result.responses.forEach((response, index) => {
+      if (!response.success && response.error && DEAD_TOKEN_CODES.has(response.error.code)) {
+        dead.push(tokens[index]);
+      }
+    });
+  }
   if (dead.length > 0) {
     const supabase = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -94,9 +135,5 @@ export async function POST(request: NextRequest) {
     await supabase.rpc("forget_push_tokens", { p_secret: secret, p_tokens: dead });
   }
 
-  return NextResponse.json({
-    sent: result.successCount,
-    failed: result.failureCount,
-    forgotten: dead.length,
-  });
+  return NextResponse.json({ sent, failed, forgotten: dead.length });
 }

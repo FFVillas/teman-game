@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { systemMessageText } from "@/data/lfg-lobby";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useAdminData } from "@/contexts/AdminDataContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import { reasonSeverity } from "@/data/admin-moderation";
+import { reasonSeverity, reportReasonLabel } from "@/data/admin-moderation";
 import {
   accountStatusMeta,
   lobbyStatusMeta,
-  reportSourceLabels,
+  reportSourceKeys,
   reportStatusMeta,
 } from "@/data/admin-nav";
 import { adminName } from "@/data/admin-accounts";
@@ -36,7 +37,8 @@ import { ReasonModal } from "./AdminModal";
 import SanctionModal from "./SanctionModal";
 import EvidenceFile from "./EvidenceFile";
 import LowRatingsCard from "./LowRatingsCard";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /**
  * One report, with everything needed to decide it on a single screen: what
@@ -45,6 +47,7 @@ import { useT } from "@/i18n/client";
  */
 export default function ReportCase({ reportId }: { reportId: string }) {
   const t = useT();
+  const locale = useLocale();
   const { user } = useAuth();
   const { toast } = useNotifications();
   const data = useAdminData();
@@ -84,33 +87,48 @@ export default function ReportCase({ reportId }: { reportId: string }) {
 
   async function handleClaim() {
     const failure = await claimReport(report!.id);
-    if (failure) return toast({ tone: "danger", title: "Couldn't claim it", body: failure });
-    toast({ tone: "info", title: "Case claimed", body: "Other admins will see you're on it." });
+    if (failure) return toast({ tone: "danger", title: t.admin.claimFailed, body: failure });
+    toast({
+      tone: "info",
+      title: t.admin.caseClaimed,
+      body: t.admin.otherAdminsSeeOnIt,
+    });
   }
 
   async function handleDismiss(note: string) {
     const failure = await dismissReport(report!.id, note);
-    if (failure) return toast({ tone: "danger", title: "Couldn't dismiss it", body: failure });
+    if (failure) return toast({ tone: "danger", title: t.admin.dismissFailed, body: failure });
     setModal(null);
-    toast({ tone: "info", title: "Report dismissed", body: "No action taken against the player." });
+    toast({
+      tone: "info",
+      title: t.admin.reportDismissed,
+      body: t.admin.noActionTaken,
+    });
   }
 
   return (
     <>
       <AdminPageHeader
-        back={{ label: "All reports", href: "/admin/reports" }}
-        title={report.reason}
+        back={{ label: t.admin.allReports, href: "/admin/reports" }}
+        title={reportReasonLabel(t, report.reason)}
         meta={
           <>
-            <AdminBadge tone={status.tone}>{status.label}</AdminBadge>
+            <AdminBadge tone={status.tone}>{t.admin[status.labelKey]}</AdminBadge>
             {reasonSeverity(report.reason) === "high" && (
-              <AdminBadge tone="danger">High severity</AdminBadge>
+              <AdminBadge tone="danger">{t.admin.highSeverity}</AdminBadge>
             )}
             <span className="text-[11px] text-text-muted">
-              {report.id} · filed {formatAgo(t, report.createdAt)} from{" "}
-              {reportSourceLabels[report.source].toLowerCase()}
+              {format(t.admin.filedFrom, {
+                id: report.id,
+                when: formatAgo(t, report.createdAt),
+                source: t.admin[reportSourceKeys[report.source]].toLowerCase(),
+              })}
               {report.assignedTo && unresolved && (
-                <> · claimed by {adminName(report.assignedTo)}</>
+                <>
+                  {format(t.admin.claimedBy, {
+                    admin: adminName(report.assignedTo),
+                  })}
+                </>
               )}
             </span>
           </>
@@ -120,7 +138,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
             <>
               {report.status === "pending" && (
                 <button type="button" onClick={handleClaim} className={adminButton.secondary}>
-                  Claim case
+                  {t.admin.claimCase}
                 </button>
               )}
               <button
@@ -128,7 +146,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                 onClick={() => setModal("dismiss")}
                 className={adminButton.secondary}
               >
-                Dismiss
+                {t.admin.dismiss}
               </button>
               <button
                 type="button"
@@ -136,7 +154,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                 className={adminButton.primary}
                 disabled={!target}
               >
-                Take action
+                {t.admin.takeAction}
               </button>
             </>
           )
@@ -145,27 +163,28 @@ export default function ReportCase({ reportId }: { reportId: string }) {
 
       {claimedByOther && (
         <p className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-xs text-warning">
-          {adminName(report.assignedTo)} claimed this case. Check with them
-          before deciding it yourself.
+          {format(t.admin.claimedByOther, {
+            admin: adminName(report.assignedTo),
+          })}
         </p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <AdminCard title="What the reporter said">
+          <AdminCard title={t.admin.whatReporterSaid}>
             <p className="text-sm leading-relaxed text-text-subtle">
               &ldquo;{report.details}&rdquo;
             </p>
             {report.evidenceFileName ? (
               <EvidenceFile reportId={report.id} fileName={report.evidenceFileName} />
             ) : (
-              <p className="text-[11px] text-text-muted">No evidence attached.</p>
+              <p className="text-[11px] text-text-muted">{t.admin.noEvidence}</p>
             )}
           </AdminCard>
 
           {lobby && (
             <AdminCard
-              title="Lobby chat"
+              title={t.admin.lobbyChat}
               action={
                 <Link
                   href={`/admin/lobbies/${lobby.id}`}
@@ -173,13 +192,13 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                 >
                   {lobby.name}
                   <AdminBadge tone={lobbyStatusMeta[lobby.status].tone}>
-                    {lobbyStatusMeta[lobby.status].label}
+                    {t.admin[lobbyStatusMeta[lobby.status].labelKey]}
                   </AdminBadge>
                 </Link>
               }
             >
               {lobby.messages.length === 0 ? (
-                <p className="text-xs text-text-muted">No messages in this lobby.</p>
+                <p className="text-xs text-text-muted">{t.admin.noMessagesInLobby}</p>
               ) : (
                 <>
                   <ol className="flex flex-col gap-1.5">
@@ -190,7 +209,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                             key={message.id}
                             className="py-0.5 text-center text-[11px] text-text-muted"
                           >
-                            {message.body} · {message.sentAt}
+                            {systemMessageText(t, message)} · {message.sentAt}
                           </li>
                         );
                       }
@@ -220,7 +239,9 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                   </ol>
                   {target && (
                     <p className="text-[11px] text-text-muted">
-                      Messages from {target.username} are highlighted.
+                      {format(t.admin.messagesHighlighted, {
+                        name: target.username,
+                      })}
                     </p>
                   )}
                 </>
@@ -228,10 +249,14 @@ export default function ReportCase({ reportId }: { reportId: string }) {
             </AdminCard>
           )}
 
-          <AdminCard title={`Other reports against ${target?.username ?? "this player"}`}>
+          <AdminCard
+            title={format(t.admin.otherReportsAgainst, {
+              name: target?.username ?? t.admin.thisPlayer,
+            })}
+          >
             {otherReports.length === 0 ? (
               <p className="text-xs text-text-muted">
-                This is the only report against them.
+                {t.admin.onlyReport}
               </p>
             ) : (
               <>
@@ -247,7 +272,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                             type="checkbox"
                             checked={alsoClose.includes(other.id)}
                             onChange={() => toggleAlsoClose(other.id)}
-                            aria-label={`Include ${other.id} in this decision`}
+                            aria-label={format(t.admin.includeInDecision, { report: other.id })}
                             className="size-4 accent-brand"
                           />
                         )}
@@ -256,20 +281,25 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                           className="flex min-w-0 flex-1 flex-col gap-0.5 hover:opacity-80"
                         >
                           <span className="truncate text-xs font-bold text-white">
-                            {other.reason}
+                            {reportReasonLabel(t, other.reason)}
                           </span>
                           <span className="truncate text-[11px] text-text-muted">
-                            by {otherReporter?.username} · {formatAgo(t, other.createdAt)}
+                            {format(t.admin.byName, {
+                              name: otherReporter?.username ?? "",
+                            })}{" "}
+                            · {formatAgo(t, other.createdAt)}
                           </span>
                         </Link>
-                        <AdminBadge tone={otherStatus.tone}>{otherStatus.label}</AdminBadge>
+                        <AdminBadge tone={otherStatus.tone}>
+                          {t.admin[otherStatus.labelKey]}
+                        </AdminBadge>
                       </li>
                     );
                   })}
                 </ul>
                 {unresolved && otherReports.some(isUnresolved) && (
                   <p className="text-[11px] text-text-muted">
-                    Tick unresolved reports to close them with the same decision.
+                    {t.admin.tickToClose}
                   </p>
                 )}
               </>
@@ -281,7 +311,7 @@ export default function ReportCase({ reportId }: { reportId: string }) {
 
         <div className="flex flex-col gap-4">
           {target && (
-            <AdminCard title="Reported player">
+            <AdminCard title={t.admin.reportedPlayer}>
               <div className="flex items-center gap-3">
                 <Avatar src={target.avatar} name={target.username} size="lg" />
                 <div className="flex min-w-0 flex-col gap-1">
@@ -289,36 +319,38 @@ export default function ReportCase({ reportId }: { reportId: string }) {
                     {target.username}
                   </span>
                   <AdminBadge tone={accountStatusMeta[accountStatus(target.id, sanctions)].tone}>
-                    {accountStatusMeta[accountStatus(target.id, sanctions)].label}
+                    {t.admin[accountStatusMeta[accountStatus(target.id, sanctions)].labelKey]}
                   </AdminBadge>
                 </div>
               </div>
               <dl className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-3 text-xs">
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-[10px] uppercase tracking-wide text-text-muted">Reputation</dt>
+                  <dt className="text-[10px] uppercase tracking-wide text-text-muted">{t.admin.reputation}</dt>
                   <dd className="font-bold text-white">
-                    {target.reputation?.toFixed(1) ?? "—"}
-                    <span className="font-normal text-text-muted"> · {target.reviewCount} reviews</span>
+                    {target.reputation?.toFixed(1) ?? t.time.none}
+                    <span className="font-normal text-text-muted">
+                      {format(t.admin.reviewsCount, { count: target.reviewCount })}
+                    </span>
                   </dd>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-[10px] uppercase tracking-wide text-text-muted">Joined</dt>
-                  <dd className="font-bold text-white">{formatDate(target.joinedAt)}</dd>
+                  <dt className="text-[10px] uppercase tracking-wide text-text-muted">{t.admin.joined}</dt>
+                  <dd className="font-bold text-white">{formatDate(locale, target.joinedAt)}</dd>
                 </div>
               </dl>
 
               <div className="flex flex-col gap-2 border-t border-border-subtle pt-3">
                 <span className="text-[10px] uppercase tracking-wide text-text-muted">
-                  Sanction history
+                  {t.admin.sanctionHistory}
                 </span>
                 {targetSanctions.length === 0 ? (
-                  <span className="text-xs text-text-muted">None</span>
+                  <span className="text-xs text-text-muted">{t.admin.none}</span>
                 ) : (
                   <ul className="flex flex-col gap-1.5">
                     {targetSanctions.map((sanction) => (
                       <li key={sanction.id} className="flex items-baseline justify-between gap-2 text-xs">
                         <span className={sanction.liftedAt ? "text-text-muted line-through" : "text-text-subtle"}>
-                          {describeSanction(sanction)}
+                          {describeSanction(t, sanction)}
                         </span>
                         <span className="text-[11px] text-text-muted">
                           {formatAgo(t, sanction.issuedAt)}
@@ -330,13 +362,13 @@ export default function ReportCase({ reportId }: { reportId: string }) {
               </div>
 
               <Link href={`/admin/players/${target.id}`} className={adminButton.secondary}>
-                Open player record
+                {t.admin.openPlayerRecord}
               </Link>
             </AdminCard>
           )}
 
           {reporter && credibility && (
-            <AdminCard title="Reporter">
+            <AdminCard title={t.admin.reporter}>
               <div className="flex items-center gap-3">
                 <Avatar src={reporter.avatar} name={reporter.username} />
                 <Link
@@ -348,9 +380,9 @@ export default function ReportCase({ reportId }: { reportId: string }) {
               </div>
               <dl className="grid grid-cols-3 gap-2 text-center">
                 {[
-                  { label: "Filed", value: credibility.filed },
-                  { label: "Actioned", value: credibility.upheld },
-                  { label: "Dismissed", value: credibility.dismissed },
+                  { label: t.admin.filed, value: credibility.filed },
+                  { label: t.admin.actioned, value: credibility.upheld },
+                  { label: t.admin.dismissed, value: credibility.dismissed },
                 ].map((stat) => (
                   <div key={stat.label} className="flex flex-col rounded-lg bg-bg-page py-2">
                     <dd className="text-sm font-bold text-white">{stat.value}</dd>
@@ -360,26 +392,25 @@ export default function ReportCase({ reportId }: { reportId: string }) {
               </dl>
               {credibility.flagged && (
                 <p className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] leading-relaxed text-warning">
-                  Most of this player&apos;s decided reports were dismissed.
-                  Weigh the evidence, not the report count.
+                  {t.admin.mostDismissed}
                 </p>
               )}
             </AdminCard>
           )}
 
           {report.resolution && (
-            <AdminCard title="Decision">
+            <AdminCard title={t.admin.decision}>
               <div className="flex flex-col gap-1">
                 <span className="text-sm font-bold text-white">
                   {report.resolution.outcome === "rejected"
-                    ? "Dismissed, no action"
+                    ? t.admin.dismissedNoAction
                     : linkedSanction
-                      ? describeSanction(linkedSanction)
-                      : "Sanction issued"}
+                      ? describeSanction(t, linkedSanction)
+                      : t.admin.sanctionIssued}
                 </span>
                 <span className="text-[11px] text-text-muted">
                   {adminName(report.resolution.resolvedBy)} ·{" "}
-                  {formatDateTime(report.resolution.resolvedAt)}
+                  {formatDateTime(locale, report.resolution.resolvedAt)}
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-text-subtle">
@@ -392,11 +423,11 @@ export default function ReportCase({ reportId }: { reportId: string }) {
 
       {modal === "dismiss" && (
         <ReasonModal
-          title="Dismiss report"
-          description="The report is closed with no action against the player. The reporter is told it was reviewed."
-          label="Why no action"
-          placeholder="e.g. Chat log shows no rule broken; disagreement over strategy."
-          confirmLabel="Dismiss report"
+          title={t.admin.dismissReport}
+          description={t.admin.dismissBody}
+          label={t.admin.whyNoAction}
+          placeholder={t.admin.dismissPlaceholder}
+          confirmLabel={t.admin.dismissReport}
           onConfirm={handleDismiss}
           onClose={() => setModal(null)}
         />

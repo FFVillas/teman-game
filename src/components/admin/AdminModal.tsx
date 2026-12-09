@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { MIN_ADMIN_NOTE_LENGTH } from "@/data/admin-moderation";
 import { adminButton, adminFieldClass } from "./AdminUi";
+import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 /**
  * Dialog frame for every moderation action. Same overlay/Escape/scroll-lock
@@ -75,6 +77,7 @@ export function NoteField({
   hint?: string;
   showError: boolean;
 }) {
+  const t = useT();
   const tooShort = value.trim().length < MIN_ADMIN_NOTE_LENGTH;
   return (
     <label className="flex flex-col gap-1.5">
@@ -94,7 +97,7 @@ export function NoteField({
         className={`text-[11px] ${showError && tooShort ? "text-danger" : "text-text-muted"}`}
       >
         {showError && tooShort
-          ? `Write at least ${MIN_ADMIN_NOTE_LENGTH} characters so the decision can be understood later.`
+          ? format(t.admin.noteTooShort, { count: MIN_ADMIN_NOTE_LENGTH })
           : hint}
       </span>
     </label>
@@ -109,9 +112,9 @@ export function NoteField({
 export function ReasonModal({
   title,
   description,
-  label = "Reason",
+  label,
   placeholder,
-  hint = "Saved to the audit log.",
+  hint,
   confirmLabel,
   tone = "primary",
   onConfirm,
@@ -127,6 +130,7 @@ export function ReasonModal({
   onConfirm: (reason: string) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const [reason, setReason] = useState("");
   const [attempted, setAttempted] = useState(false);
 
@@ -141,16 +145,16 @@ export function ReasonModal({
     <AdminModal title={title} description={description} onClose={onClose}>
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <NoteField
-          label={label}
+          label={label ?? t.admin.reason}
           value={reason}
           onChange={setReason}
           placeholder={placeholder}
-          hint={hint}
+          hint={hint ?? t.admin.savedToAuditLog}
           showError={attempted}
         />
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={adminButton.secondary}>
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"

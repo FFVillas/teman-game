@@ -5,7 +5,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useAdminData } from "@/contexts/AdminDataContext";
 import { useNotifications } from "@/contexts/NotificationContext";
-import type { AdminReport, Sanction } from "@/data/admin-moderation";
+import {
+  reportReasonLabel,
+  type AdminReport,
+  type Sanction,
+} from "@/data/admin-moderation";
 import {
   accountStatusMeta,
   lobbyStatusMeta,
@@ -35,7 +39,8 @@ import {
 import { ReasonModal } from "./AdminModal";
 import SanctionModal from "./SanctionModal";
 import LowRatingsCard from "./LowRatingsCard";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 function ReportList({
   reports,
@@ -62,13 +67,13 @@ function ReportList({
             >
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate text-xs font-bold text-white">
-                  {report.reason}
+                  {reportReasonLabel(t, report.reason)}
                 </span>
                 <span className="truncate text-[11px] text-text-muted">
                   {personLabel(report)} · {formatAgo(t, report.createdAt)}
                 </span>
               </div>
-              <AdminBadge tone={status.tone}>{status.label}</AdminBadge>
+              <AdminBadge tone={status.tone}>{t.admin[status.labelKey]}</AdminBadge>
             </Link>
           </li>
         );
@@ -79,6 +84,7 @@ function ReportList({
 
 export default function PlayerRecord({ playerId }: { playerId: string }) {
   const t = useT();
+  const locale = useLocale();
   const { toast } = useNotifications();
   const { players, reports, sanctions, lobbies, liftSanction } = useAdminData();
   const [sanctioning, setSanctioning] = useState(false);
@@ -108,14 +114,14 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
   async function handleLift(reason: string) {
     if (!lifting) return;
     const failure = await liftSanction(lifting.id, reason);
-    if (failure) return toast({ tone: "danger", title: "Couldn't lift it", body: failure });
+    if (failure) return toast({ tone: "danger", title: t.admin.liftFailed, body: failure });
     setLifting(null);
   }
 
   return (
     <>
       <AdminPageHeader
-        back={{ label: "All players", href: "/admin/players" }}
+        back={{ label: t.admin.allPlayers, href: "/admin/players" }}
         title={
           <span className="flex items-center gap-3">
             <Avatar src={player.avatar} name={player.username} size="lg" dimmed={status === "suspended"} />
@@ -124,9 +130,10 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
         }
         meta={
           <>
-            <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
+            <AdminBadge tone={statusMeta.tone}>{t.admin[statusMeta.labelKey]}</AdminBadge>
             <span className="text-[11px] text-text-muted">
-              {player.email} · {player.region} · joined {formatDate(player.joinedAt)}
+              {player.email} · {player.region} ·{" "}
+              {format(t.admin.joinedOn, { when: formatDate(locale, player.joinedAt) })}
             </span>
           </>
         }
@@ -138,7 +145,7 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
               rel="noreferrer"
               className={adminButton.secondary}
             >
-              Public profile
+              {t.admin.publicProfile}
               {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
               <img src="/icons/admin-external.svg" alt="" className="size-3 opacity-70" />
             </a>
@@ -148,7 +155,7 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                 onClick={() => setLifting(restriction)}
                 className={adminButton.secondary}
               >
-                Lift suspension
+                {t.admin.liftSuspension}
               </button>
             )}
             <button
@@ -156,7 +163,7 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
               onClick={() => setSanctioning(true)}
               className={adminButton.primary}
             >
-              Issue sanction
+              {t.admin.issueSanction}
             </button>
           </>
         }
@@ -164,16 +171,19 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
 
       {restriction && (
         <p className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
-          {`Suspended until ${formatDateTime(restriction.expiresAt!)} for ${restriction.reason.toLowerCase()}.`}{" "}
-          They can&apos;t log in or join lobbies.
+          {format(t.admin.suspendedUntil, {
+            when: formatDateTime(locale, restriction.expiresAt!),
+            reason: reportReasonLabel(t, restriction.reason).toLowerCase(),
+          })}{" "}
+          {t.admin.cantLogInOrJoin}
         </p>
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="flex min-w-0 flex-col gap-4">
-          <AdminCard title="Sanction history">
+          <AdminCard title={t.admin.sanctionHistory}>
             {history.length === 0 ? (
-              <p className="text-xs text-text-muted">No sanctions on record.</p>
+              <p className="text-xs text-text-muted">{t.admin.noSanctions}</p>
             ) : (
               <ol className="flex flex-col gap-2">
                 {history.map((sanction) => (
@@ -186,10 +196,10 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                         <span
                           className={`text-xs font-bold ${sanction.liftedAt ? "text-text-muted line-through" : "text-white"}`}
                         >
-                          {describeSanction(sanction)}
+                          {describeSanction(t, sanction)}
                         </span>
-                        {isRestricting(sanction) && <AdminBadge tone="danger">In effect</AdminBadge>}
-                        {sanction.liftedAt && <AdminBadge tone="muted">Lifted</AdminBadge>}
+                        {isRestricting(sanction) && <AdminBadge tone="danger">{t.admin.inEffect}</AdminBadge>}
+                        {sanction.liftedAt && <AdminBadge tone="muted">{t.admin.lifted}</AdminBadge>}
                       </div>
                       {canLift(sanction) && (
                         <button
@@ -197,16 +207,21 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                           onClick={() => setLifting(sanction)}
                           className="text-[11px] font-semibold text-brand transition-opacity hover:opacity-80"
                         >
-                          Lift
+                          {t.admin.lift}
                         </button>
                       )}
                     </div>
                     <span className="text-[11px] text-text-subtle">{sanction.reason}</span>
                     <p className="text-xs leading-relaxed text-text-muted">{sanction.note}</p>
                     <span className="text-[11px] text-text-muted">
-                      {adminName(sanction.issuedBy)} · {formatDateTime(sanction.issuedAt)}
+                      {adminName(sanction.issuedBy)} ·{" "}
+                      {formatDateTime(locale, sanction.issuedAt)}
                       {sanction.expiresAt && !sanction.liftedAt && (
-                        <> · ends {formatDateTime(sanction.expiresAt)}</>
+                        <>
+                          {format(t.admin.endsAt, {
+                            when: formatDateTime(locale, sanction.expiresAt),
+                          })}
+                        </>
                       )}
                       {sanction.reportIds.length > 0 && (
                         <>
@@ -224,8 +239,11 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                     </span>
                     {sanction.liftedAt && (
                       <span className="text-[11px] text-text-muted">
-                        Lifted by {adminName(sanction.liftedBy)} ·{" "}
-                        {formatDateTime(sanction.liftedAt)} — {sanction.liftReason}
+                        {format(t.admin.liftedByLine, {
+                          admin: adminName(sanction.liftedBy),
+                          when: formatDateTime(locale, sanction.liftedAt),
+                          reason: sanction.liftReason ?? "",
+                        })}
                       </span>
                     )}
                   </li>
@@ -234,25 +252,35 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
             )}
           </AdminCard>
 
-          <AdminCard title={`Reports against ${player.username}`}>
+          <AdminCard
+            title={format(t.admin.reportsAgainst, { name: player.username })}
+          >
             <ReportList
               reports={received}
-              emptyLabel="Nobody has reported this player."
-              personLabel={(report) => `by ${nameOf(report.reporterId)}`}
+              emptyLabel={t.admin.nobodyReported}
+              personLabel={(report) =>
+                format(t.admin.byName, { name: nameOf(report.reporterId) })
+              }
             />
           </AdminCard>
 
-          <AdminCard title={`Reports filed by ${player.username}`}>
+          <AdminCard
+            title={format(t.admin.reportsFiledBy, { name: player.username })}
+          >
             {credibility.flagged && (
               <p className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-[11px] text-warning">
-                {credibility.dismissed} of {credibility.dismissed + credibility.upheld} decided
-                reports were dismissed.
+                {format(t.admin.dismissedOfDecided, {
+                  dismissed: credibility.dismissed,
+                  decided: credibility.dismissed + credibility.upheld,
+                })}
               </p>
             )}
             <ReportList
               reports={filed}
-              emptyLabel="This player hasn't filed any reports."
-              personLabel={(report) => `against ${nameOf(report.targetId)}`}
+              emptyLabel={t.admin.hasntFiled}
+              personLabel={(report) =>
+                format(t.admin.againstName, { name: nameOf(report.targetId) })
+              }
             />
           </AdminCard>
 
@@ -260,19 +288,22 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
         </div>
 
         <div className="flex flex-col gap-4">
-          <AdminCard title="Account">
+          <AdminCard title={t.admin.account}>
             <dl className="flex flex-col gap-2.5 text-xs">
               {[
                 {
-                  label: "Reputation",
+                  label: t.admin.reputation,
                   value: player.reputation
-                    ? `${player.reputation.toFixed(1)} from ${player.reviewCount} reviews`
-                    : "No reviews yet",
+                    ? format(t.admin.reputationFrom, {
+                        value: player.reputation.toFixed(1),
+                        count: player.reviewCount,
+                      })
+                    : t.admin.noReviewsYet,
                 },
-                { label: "Main game", value: player.mainGame },
-                { label: "Rank", value: player.rank?.name ?? "Not set" },
-                { label: "Region", value: player.region },
-                { label: "Last active", value: formatAgo(t, player.lastActiveAt) },
+                { label: t.admin.mainGame, value: player.mainGame },
+                { label: t.admin.rank, value: player.rank?.name ?? t.admin.notSet },
+                { label: t.admin.region, value: player.region },
+                { label: t.admin.lastActive, value: formatAgo(t, player.lastActiveAt) },
               ].map((row) => (
                 <div key={row.label} className="flex justify-between gap-3">
                   <dt className="text-text-muted">{row.label}</dt>
@@ -282,9 +313,9 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
             </dl>
           </AdminCard>
 
-          <AdminCard title="Lobbies">
+          <AdminCard title={t.admin.lobbies}>
             {playerLobbies.length === 0 ? (
-              <p className="text-xs text-text-muted">No lobbies on record.</p>
+              <p className="text-xs text-text-muted">{t.admin.noLobbies}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {playerLobbies.map((lobby) => (
@@ -296,12 +327,15 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate text-xs font-bold text-white">{lobby.name}</span>
                         <span className="text-[11px] text-text-muted">
-                          {lobby.leaderId === player.id ? "Leader" : "Member"} ·{" "}
+                          {lobby.leaderId === player.id
+                            ? t.admin.leader
+                            : t.admin.member}{" "}
+                          ·{" "}
                           {formatAgo(t, lobby.createdAt)}
                         </span>
                       </span>
                       <AdminBadge tone={lobbyStatusMeta[lobby.status].tone}>
-                        {lobbyStatusMeta[lobby.status].label}
+                        {t.admin[lobbyStatusMeta[lobby.status].labelKey]}
                       </AdminBadge>
                     </Link>
                   </li>
@@ -318,14 +352,16 @@ export default function PlayerRecord({ playerId }: { playerId: string }) {
 
       {lifting && (
         <ReasonModal
-          title={`Lift ${describeSanction(lifting).toLowerCase()}`}
+          title={format(t.admin.liftX, {
+            sanction: describeSanction(t, lifting).toLowerCase(),
+          })}
           description={
             lifting.type === "warning"
-              ? "The warning stays on record, marked as lifted, and no longer counts toward their standing."
-              : "Access is restored immediately. The sanction stays on record, marked as lifted."
+              ? t.admin.liftWarningBody
+              : t.admin.liftSuspensionBody
           }
-          placeholder="e.g. Appeal accepted — new evidence shows the clip was edited."
-          confirmLabel="Lift sanction"
+          placeholder={t.admin.liftPlaceholder}
+          confirmLabel={t.admin.liftSanction}
           onConfirm={handleLift}
           onClose={() => setLifting(null)}
         />

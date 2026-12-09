@@ -7,6 +7,7 @@ import {
   useNotifications,
   TOAST_MS,
   type Toast,
+  type ToastAction,
   type ToastTone,
 } from "@/contexts/NotificationContext";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/lobbies";
 import { answerFriendRequestFrom } from "@/lib/social";
 import { createClient } from "@/lib/supabase/client";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { useT } from "@/i18n/client";
 
 // The icon circle is a solid colour per tone: green for done, blue for
@@ -75,6 +77,7 @@ export function ToastCard({
   onAnswer?: (accept: boolean) => void;
   busy?: boolean;
 }) {
+  const t = useT();
   const tone = toneStyles[toast.tone];
   const answerable = Boolean(toast.action && onAnswer);
 
@@ -127,7 +130,7 @@ export function ToastCard({
         <button
           type="button"
           onClick={() => onDismiss(toast.id)}
-          aria-label="Dismiss"
+          aria-label={t.notifications.dismiss}
           className="relative z-10 shrink-0 text-base leading-none text-text-muted transition-colors hover:text-white"
         >
           &times;
@@ -143,7 +146,7 @@ export function ToastCard({
             onClick={() => onAnswer?.(true)}
             className="flex h-8 items-center justify-center rounded-lg bg-brand px-4 text-[11px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Accept
+            {t.notifications.accept}
           </button>
           <button
             type="button"
@@ -151,7 +154,7 @@ export function ToastCard({
             onClick={() => onAnswer?.(false)}
             className="flex h-8 items-center justify-center rounded-lg border border-border-strong px-4 text-[11px] font-semibold text-text-muted transition-colors hover:border-danger hover:text-danger disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Decline
+            {t.notifications.decline}
           </button>
         </div>
       )}
@@ -165,11 +168,11 @@ export function ToastCard({
   );
 }
 
-const failureTitle = {
-  lobby_invite: "Couldn't answer this invitation",
-  join_request: "Couldn't answer this request",
-  friend_request: "Couldn't answer this friend request",
-} as const;
+const failureTitleKeys = {
+  lobby_invite: "answerInviteFailed",
+  join_request: "answerRequestFailed",
+  friend_request: "answerFriendFailed",
+} as const satisfies Record<ToastAction["kind"], keyof Dictionary["notifications"]>;
 
 /**
  * Fixed toast stack, mounted once in the root layout. Two sources feed it:
@@ -203,16 +206,20 @@ export default function ToastHost() {
       code = await respondToApplication(supabase, action.refId, accept);
     } else if (action.kind === "friend_request" && action.actorId) {
       const ok = await answerFriendRequestFrom(supabase, action.actorId, user.id, accept);
-      failure = ok ? null : "That request is no longer there.";
+      failure = ok ? null : t.notifications.requestGone;
     } else {
-      failure = "Open it from your notifications instead.";
+      failure = t.notifications.openFromNotifications;
     }
     if (code) failure = lobbyErrorText(t, code);
 
     setBusyId(null);
     dismissToast(toast.id);
     if (failure) {
-      showToast({ tone: "danger", title: failureTitle[action.kind], body: failure });
+      showToast({
+        tone: "danger",
+        title: t.notifications[failureTitleKeys[action.kind]],
+        body: failure,
+      });
       return;
     }
     // No confirmation pop-up: the notification list shows the outcome.

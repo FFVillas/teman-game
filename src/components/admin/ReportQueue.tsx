@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import { useAdminData } from "@/contexts/AdminDataContext";
 import {
   reasonSeverity,
+  reportReasonLabel,
   reportReasons,
   type ReportStatus,
 } from "@/data/admin-moderation";
-import { reportSourceLabels, reportStatusMeta } from "@/data/admin-nav";
+import { reportSourceKeys, reportStatusMeta } from "@/data/admin-nav";
 import { adminName } from "@/data/admin-accounts";
 import { formatAgo, isUnresolved, sortReportQueue } from "@/lib/admin";
 import {
@@ -23,6 +24,7 @@ import {
   adminRowClass,
 } from "./AdminUi";
 import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 type Tab = "unresolved" | ReportStatus | "all";
 
@@ -41,14 +43,26 @@ export default function ReportQueue() {
   const tabs: { value: Tab; label: string; count: number }[] = [
     {
       value: "unresolved",
-      label: "Unresolved",
+      label: t.admin.unresolved,
       count: reports.filter(isUnresolved).length,
     },
-    { value: "pending", label: "Open", count: count((s) => s === "pending") },
-    { value: "in_review", label: "In review", count: count((s) => s === "in_review") },
-    { value: "resolved", label: "Actioned", count: count((s) => s === "resolved") },
-    { value: "rejected", label: "Dismissed", count: count((s) => s === "rejected") },
-    { value: "all", label: "All", count: reports.length },
+    { value: "pending", label: t.admin.open, count: count((s) => s === "pending") },
+    {
+      value: "in_review",
+      label: t.admin.inReview,
+      count: count((s) => s === "in_review"),
+    },
+    {
+      value: "resolved",
+      label: t.admin.actioned,
+      count: count((s) => s === "resolved"),
+    },
+    {
+      value: "rejected",
+      label: t.admin.dismissed,
+      count: count((s) => s === "rejected"),
+    },
+    { value: "all", label: t.admin.all, count: reports.length },
   ];
 
   const visible = useMemo(() => {
@@ -81,8 +95,8 @@ export default function ReportQueue() {
   return (
     <>
       <AdminPageHeader
-        title="Reports"
-        description="High-severity reports come first, then whoever has waited longest."
+        title={t.admin.reports}
+        description={t.admin.reportsHint}
       />
 
       <div className="flex flex-col gap-3">
@@ -91,16 +105,16 @@ export default function ReportQueue() {
           <AdminSearch
             value={query}
             onChange={setQuery}
-            placeholder="Search player or report ID"
+            placeholder={t.admin.searchReport}
           />
           <div className="relative sm:w-60">
             <select
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              aria-label="Filter by reason"
+              aria-label={t.admin.filterByReason}
               className={`${adminFieldClass} h-8 appearance-none pr-9`}
             >
-              <option value="all">All reasons</option>
+              <option value="all">{t.admin.allReasons}</option>
               {reportReasons.map((option) => (
                 <option key={option.value} value={option.value}>
                   {t.lobby[option.labelKey]}
@@ -118,10 +132,17 @@ export default function ReportQueue() {
       </div>
 
       <AdminTable
-        head={["Report", "Reported player", "Reporter", "Context", "Filed", "Status"]}
+        head={[
+          t.admin.report,
+          t.admin.reportedPlayer,
+          t.admin.reporter,
+          t.admin.context,
+          t.admin.filed,
+          t.admin.status,
+        ]}
       >
         {visible.length === 0 ? (
-          <EmptyRow colSpan={6} label="No reports match these filters." />
+          <EmptyRow colSpan={6} label={t.admin.noReportsMatch} />
         ) : (
           visible.map((report) => {
             const target = playerById(report.targetId);
@@ -136,15 +157,15 @@ export default function ReportQueue() {
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2">
                       <AdminRowLink href={`/admin/reports/${report.id}`}>
-                        {report.reason}
+                        {reportReasonLabel(t, report.reason)}
                       </AdminRowLink>
                       {reasonSeverity(report.reason) === "high" && (
-                        <AdminBadge tone="danger">High</AdminBadge>
+                        <AdminBadge tone="danger">{t.admin.high}</AdminBadge>
                       )}
                     </div>
                     <span className="text-[11px] text-text-muted">
                       {report.id}
-                      {report.evidenceFileName && " · has evidence"}
+                      {report.evidenceFileName && t.admin.hasEvidence}
                     </span>
                   </div>
                 </td>
@@ -157,7 +178,7 @@ export default function ReportQueue() {
                       </span>
                       {others > 0 && (
                         <span className="whitespace-nowrap text-[11px] text-warning">
-                          +{others} more open
+                          {format(t.admin.moreOpen, { count: others })}
                         </span>
                       )}
                     </div>
@@ -169,7 +190,7 @@ export default function ReportQueue() {
                 <td className="px-4 py-3">
                   <div className="flex flex-col">
                     <span className="text-text-subtle">
-                      {reportSourceLabels[report.source]}
+                      {t.admin[reportSourceKeys[report.source]]}
                     </span>
                     {lobby && (
                       <span className="max-w-[160px] truncate text-[11px] text-text-muted">
@@ -183,7 +204,7 @@ export default function ReportQueue() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-col gap-1">
-                    <AdminBadge tone={status.tone}>{status.label}</AdminBadge>
+                    <AdminBadge tone={status.tone}>{t.admin[status.labelKey]}</AdminBadge>
                     {report.status === "in_review" && report.assignedTo && (
                       <span className="text-[11px] text-text-muted">
                         {adminName(report.assignedTo)}

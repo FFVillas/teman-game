@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { evidenceLink } from "@/lib/admin-data";
+import { useT } from "@/i18n/client";
 
 /**
  * A report's evidence file. It lives in the private `report-evidence` bucket,
  * so opening it asks for a link that works for five minutes.
  */
 export default function EvidenceFile({ reportId, fileName }: { reportId: string; fileName: string }) {
+  const t = useT();
   const [state, setState] = useState<"idle" | "opening" | "missing">("idle");
 
   async function open() {
@@ -32,7 +34,7 @@ export default function EvidenceFile({ reportId, fileName }: { reportId: string;
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-xs font-semibold text-white">{fileName}</span>
         <span className="text-[11px] text-text-muted">
-          {state === "missing" ? "The file couldn't be opened." : "Private: only you and the reporter can open it."}
+          {state === "missing" ? t.admin.fileCouldntOpen : t.admin.privateEvidence}
         </span>
       </div>
       <button
@@ -41,7 +43,7 @@ export default function EvidenceFile({ reportId, fileName }: { reportId: string;
         disabled={state === "opening"}
         className="shrink-0 rounded-lg border border-border-strong px-3 py-1.5 text-[11px] font-semibold text-text-subtle transition-colors hover:text-white disabled:opacity-60"
       >
-        {state === "opening" ? "Opening…" : "Open"}
+        {state === "opening" ? t.admin.opening : t.admin.openFile}
       </button>
     </div>
   );

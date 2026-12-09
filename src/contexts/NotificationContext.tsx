@@ -12,7 +12,11 @@ import {
 import { useAuth } from "./AuthContext";
 import { useT } from "@/i18n/client";
 import { createClient } from "@/lib/supabase/client";
-import type { AppNotification, NotificationKind } from "@/data/notifications";
+import type {
+  AppNotification,
+  NotificationKind,
+  NotificationParams,
+} from "@/data/notifications";
 import {
   useRealtimeChanges,
   useRealtimeDeletes,
@@ -85,6 +89,7 @@ interface NotificationContextValue {
       title: string;
       body?: string;
       href?: string;
+      params?: NotificationParams;
     }
   ) => void;
   dismissToast: (id: string) => void;

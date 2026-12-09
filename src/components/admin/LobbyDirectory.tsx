@@ -17,6 +17,7 @@ import {
   adminRowClass,
 } from "./AdminUi";
 import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 import { coverPosition } from "@/data/lfg-covers";
 
 type Tab = AdminLobbyStatus | "all";
@@ -36,10 +37,13 @@ export default function LobbyDirectory() {
 
   const statuses: AdminLobbyStatus[] = ["live", "forming", "completed", "closed"];
   const tabs = [
-    { value: "all" as Tab, label: "All", count: lobbies.length },
+    { value: "all" as Tab, label: t.admin.all, count: lobbies.length },
     ...statuses.map((status) => ({
       value: status as Tab,
-      label: status === "closed" ? "Closed" : lobbyStatusMeta[status].label,
+      label:
+        status === "closed"
+          ? t.admin.closed
+          : t.admin[lobbyStatusMeta[status].labelKey],
       count: lobbies.filter((lobby) => lobby.status === status).length,
     })),
   ];
@@ -64,18 +68,27 @@ export default function LobbyDirectory() {
   return (
     <>
       <AdminPageHeader
-        title="Lobbies"
-        description="Every lobby, running or finished. Close one that breaks the rules."
+        title={t.admin.lobbies}
+        description={t.admin.lobbiesHint}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <StatusTabs tabs={tabs} value={tab} onChange={setTab} />
-        <AdminSearch value={query} onChange={setQuery} placeholder="Search lobby or leader" />
+        <AdminSearch value={query} onChange={setQuery} placeholder={t.admin.searchLobby} />
       </div>
 
-      <AdminTable head={["Lobby", "Leader", "Members", "Reports", "Created", "Status"]}>
+      <AdminTable
+        head={[
+          t.admin.lobby,
+          t.admin.leader,
+          t.admin.members,
+          t.admin.reports,
+          t.admin.created,
+          t.admin.status,
+        ]}
+      >
         {visible.length === 0 ? (
-          <EmptyRow colSpan={6} label="No lobbies match." />
+          <EmptyRow colSpan={6} label={t.admin.noLobbiesMatch} />
         ) : (
           visible.map((lobby) => {
             const leader = players.find((p) => p.id === lobby.leaderId);
@@ -116,7 +129,9 @@ export default function LobbyDirectory() {
                 </td>
                 <td className="px-4 py-3">
                   {unresolved > 0 ? (
-                    <span className="whitespace-nowrap font-semibold text-warning">{unresolved} unresolved</span>
+                    <span className="whitespace-nowrap font-semibold text-warning">
+                      {format(t.admin.countUnresolved, { count: unresolved })}
+                    </span>
                   ) : (
                     <span className="text-text-muted">{linked.length}</span>
                   )}
@@ -125,7 +140,7 @@ export default function LobbyDirectory() {
                   {formatAgo(t, lobby.createdAt)}
                 </td>
                 <td className="px-4 py-3">
-                  <AdminBadge tone={status.tone}>{status.label}</AdminBadge>
+                  <AdminBadge tone={status.tone}>{t.admin[status.labelKey]}</AdminBadge>
                 </td>
               </tr>
             );

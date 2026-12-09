@@ -24,6 +24,7 @@ import {
   adminRowClass,
 } from "./AdminUi";
 import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 
 type Tab = AccountStatus | "all";
 
@@ -51,10 +52,10 @@ export default function PlayerDirectory() {
 
   const statuses: AccountStatus[] = ["active", "warned", "suspended"];
   const tabs = [
-    { value: "all" as Tab, label: "All", count: rows.length },
+    { value: "all" as Tab, label: t.admin.all, count: rows.length },
     ...statuses.map((status) => ({
       value: status as Tab,
-      label: accountStatusMeta[status].label,
+      label: t.admin[accountStatusMeta[status].labelKey],
       count: rows.filter((row) => row.status === status).length,
     })),
   ];
@@ -78,20 +79,27 @@ export default function PlayerDirectory() {
   return (
     <>
       <AdminPageHeader
-        title="Players"
-        description="Account standing, report history and sanctions for every player."
+        title={t.admin.players}
+        description={t.admin.playersHint}
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <StatusTabs tabs={tabs} value={tab} onChange={setTab} />
-        <AdminSearch value={query} onChange={setQuery} placeholder="Search name or email" />
+        <AdminSearch value={query} onChange={setQuery} placeholder={t.admin.searchPlayer} />
       </div>
 
       <AdminTable
-        head={["Player", "Status", "Reputation", "Reports", "Sanctions", "Last active"]}
+        head={[
+          t.admin.player,
+          t.admin.status,
+          t.admin.reputation,
+          t.admin.reports,
+          t.admin.sanctions,
+          t.admin.lastActive,
+        ]}
       >
         {visible.length === 0 ? (
-          <EmptyRow colSpan={6} label="No players match." />
+          <EmptyRow colSpan={6} label={t.admin.noPlayersMatch} />
         ) : (
           visible.map(({ player, status, restriction, openReports, totalReports, sanctionCount }) => (
             <tr key={player.id} className={adminRowClass}>
@@ -111,28 +119,32 @@ export default function PlayerDirectory() {
               <td className="px-4 py-3">
                 <div className="flex flex-col gap-1">
                   <AdminBadge tone={accountStatusMeta[status].tone}>
-                    {accountStatusMeta[status].label}
+                    {t.admin[accountStatusMeta[status].labelKey]}
                   </AdminBadge>
                   {restriction?.expiresAt && (
                     <span className="text-[11px] text-text-muted">
-                      ends {formatAgo(t, restriction.expiresAt)}
+                      {format(t.admin.endsIn, {
+                        when: formatAgo(t, restriction.expiresAt),
+                      })}
                     </span>
                   )}
                 </div>
               </td>
               <td className="px-4 py-3">
                 <span className="font-bold text-white">
-                  {player.reputation?.toFixed(1) ?? "—"}
+                  {player.reputation?.toFixed(1) ?? t.time.none}
                 </span>
                 <span className="text-text-muted"> · {player.reviewCount}</span>
               </td>
               <td className="px-4 py-3">
                 {openReports > 0 ? (
                   <span className="whitespace-nowrap font-semibold text-warning">
-                    {openReports} unresolved
+                    {format(t.admin.countUnresolved, { count: openReports })}
                   </span>
                 ) : (
-                  <span className="text-text-muted">{totalReports} total</span>
+                  <span className="text-text-muted">
+                    {format(t.admin.countTotal, { count: totalReports })}
+                  </span>
                 )}
               </td>
               <td className="px-4 py-3 text-text-muted">{sanctionCount}</td>

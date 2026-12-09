@@ -34,3 +34,16 @@ export function formatAgo(
 
   return format(future ? ahead : past, { count });
 }
+
+/**
+ * The same span with no "ago": "3h" / "3 jam". The admin console's
+ * "Longest waiting" tile wants the duration alone, and stripping " ago" off
+ * `formatAgo` only ever worked in English.
+ */
+export function formatElapsed(t: Dictionary, iso: string, now = Date.now()): string {
+  const minutes = Math.round(Math.abs(now - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return t.time.justNow;
+  if (minutes < 60) return format(t.time.minutes, { count: minutes });
+  if (minutes < 60 * 24) return format(t.time.hours, { count: Math.round(minutes / 60) });
+  return format(t.time.days, { count: Math.round(minutes / (60 * 24)) });
+}

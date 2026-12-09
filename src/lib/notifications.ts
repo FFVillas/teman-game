@@ -1,6 +1,11 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { AppNotification, NotificationKind } from "@/data/notifications";
+import type {
+  AppNotification,
+  NotificationKind,
+  NotificationParams,
+} from "@/data/notifications";
+import { notificationBody, notificationTitleText } from "@/data/notifications";
 import type { Toast, ToastAction, ToastTone } from "@/contexts/NotificationContext";
 import { avatarUrl } from "@/lib/avatar";
 
@@ -23,11 +28,12 @@ interface NotificationRow {
   resolution: "accepted" | "declined" | null;
   ref_id: string | null;
   created_at: string;
+  params: NotificationParams | null;
   actor: { username: string; avatar_path: string | null } | null;
 }
 
 const COLUMNS =
-  "id, kind, title, body, href, read_at, resolution, ref_id, created_at, actor:profiles!notifications_actor_id_fkey (username, avatar_path)";
+  "id, kind, title, body, params, href, read_at, resolution, ref_id, created_at, actor:profiles!notifications_actor_id_fkey (username, avatar_path)";
 
 function rowToNotification(row: NotificationRow): AppNotification {
   return {
@@ -35,6 +41,7 @@ function rowToNotification(row: NotificationRow): AppNotification {
     kind: row.kind,
     title: row.title,
     body: row.body ?? "",
+    params: row.params ?? {},
     actorName: row.actor?.username,
     actorAvatar: row.actor ? avatarUrl(row.actor.avatar_path) : undefined,
     href: row.href ?? undefined,
@@ -51,6 +58,7 @@ export interface NotificationInsert {
   kind: NotificationKind;
   title: string;
   body: string | null;
+  params: NotificationParams | null;
   href: string | null;
   actor_id: string | null;
   ref_id: string | null;
@@ -90,10 +98,16 @@ export function incomingToast(row: NotificationInsert, t: Dictionary): Omit<Toas
   const answerable =
     answerableKinds.includes(row.kind) &&
     (row.kind === "friend_request" ? Boolean(row.actor_id) : Boolean(row.ref_id));
+  const params = row.params ?? {};
+  const body = notificationBody(t, {
+    kind: row.kind,
+    params,
+    body: row.body ?? "",
+  });
   return {
     tone: incomingTone[row.kind] ?? "info",
-    title: row.title,
-    body: row.body ?? t.incoming[defaultBody[row.kind] ?? "openToSeeMore"],
+    title: notificationTitleText(t, row.kind, params, row.title),
+    body: body || t.incoming[defaultBody[row.kind] ?? "openToSeeMore"],
     href: row.href ?? undefined,
     duration: answerable ? ACTION_TOAST_MS : undefined,
     action: answerable
@@ -177,9 +191,15 @@ export async function notifyUser(
   targetUserId: string,
   input: {
     kind: CrossPlayerNotificationKind;
+    /**
+     * English, and stored as a fallback only. The reader's own language is
+     * unknown here, so the sentence is composed on their screen from `params`
+     * — see `notificationTitle` in `@/data/notifications`.
+     */
     title: string;
     body?: string;
     href?: string;
+    params?: NotificationParams;
   },
 ): Promise<void> {
   await supabase.rpc("notify_user", {
@@ -188,6 +208,7 @@ export async function notifyUser(
     p_title: input.title,
     p_body: input.body ?? null,
     p_href: input.href ?? null,
+    p_params: input.params ?? {},
   });
 }
 

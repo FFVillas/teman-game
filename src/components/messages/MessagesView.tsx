@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { systemMessageText } from "@/data/lfg-lobby";
 import { useSearchParams } from "next/navigation";
 import ConversationList, { type LobbyChatEntry } from "./ConversationList";
 import MessageThread from "./MessageThread";
@@ -172,7 +173,7 @@ export default function MessagesView() {
         preview: !chat.last
           ? t.messages.noMessagesYet
           : chat.last.kind === "system"
-            ? chat.last.body
+            ? systemMessageText(t, chat.last)
             : chat.last.mine
               ? `${t.messages.youPrefix}${chat.last.body}`
               : format(t.messages.senderLine, {

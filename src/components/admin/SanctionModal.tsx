@@ -4,20 +4,29 @@ import { useState, type FormEvent } from "react";
 import {
   MIN_ADMIN_NOTE_LENGTH,
   reportReasons,
-  sanctionLabels,
   suspensionDurations,
   type AdminPlayer,
   type SanctionType,
 } from "@/data/admin-moderation";
 import { useAdminData } from "@/contexts/AdminDataContext";
-import { describeSanction, suggestedSanction } from "@/lib/admin";
+import {
+  describeSanction,
+  suggestedSanction,
+  suggestionReasonText,
+} from "@/lib/admin";
 import { AdminModal, NoteField } from "./AdminModal";
 import { Avatar, adminButton, adminFieldClass } from "./AdminUi";
 import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 
-const sanctionTypes: { type: SanctionType; hint: string }[] = [
-  { type: "warning", hint: "Recorded, no restriction" },
-  { type: "suspension", hint: "Can't log in until it ends" },
+const sanctionTypes: {
+  type: SanctionType;
+  labelKey: keyof Dictionary["admin"];
+  hintKey: keyof Dictionary["admin"];
+}[] = [
+  { type: "warning", labelKey: "sanctionWarning", hintKey: "recordedNoRestriction" },
+  { type: "suspension", labelKey: "sanctionSuspension", hintKey: "cantLogIn" },
 ];
 
 interface SanctionModalProps {
@@ -52,12 +61,13 @@ export default function SanctionModal({
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
+  const dayWord = durationDays === 1 ? t.admin.day : t.admin.days;
   const confirmLabel =
     type === "warning"
-      ? "Issue warning"
+      ? t.admin.issueWarning
       : type === "suspension"
-        ? `Suspend for ${durationDays} day${durationDays === 1 ? "" : "s"}`
-        : "Ban permanently";
+        ? format(t.admin.suspendFor, { count: durationDays, dayWord })
+        : t.admin.banPermanently;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -85,11 +95,16 @@ export default function SanctionModal({
 
   return (
     <AdminModal
-      title="Take action"
+      title={t.admin.takeAction}
       description={
-        reportIds.length > 0
-          ? `This closes ${reportIds.length} report${reportIds.length === 1 ? "" : "s"} against ${player.username} as actioned.`
-          : `Issued directly from ${player.username}'s record, not tied to a report.`
+        reportIds.length === 0
+          ? format(t.admin.issuedDirectly, { name: player.username })
+          : reportIds.length === 1
+            ? format(t.admin.closesReportsOne, { name: player.username })
+            : format(t.admin.closesReports, {
+                count: reportIds.length,
+                name: player.username,
+              })
       }
       onClose={onClose}
     >
@@ -101,14 +116,17 @@ export default function SanctionModal({
               {player.username}
             </span>
             <span className="text-[11px] text-text-muted">
-              Suggested: {describeSanction(suggestion)} · {suggestion.because}
+              {format(t.admin.suggested, {
+                sanction: describeSanction(t, suggestion),
+                because: suggestionReasonText(t, suggestion.because),
+              })}
             </span>
           </div>
         </div>
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="pb-1.5 text-[11px] font-bold uppercase tracking-widest text-text-muted">
-            Sanction
+            {t.admin.sanction}
           </legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {sanctionTypes.map((option) => {
@@ -130,9 +148,9 @@ export default function SanctionModal({
                       selected ? "text-white" : "text-text-subtle"
                     }`}
                   >
-                    {sanctionLabels[option.type]}
+                    {t.admin[option.labelKey]}
                   </span>
-                  <span className="text-[10px] text-text-muted">{option.hint}</span>
+                  <span className="text-[10px] text-text-muted">{t.admin[option.hintKey]}</span>
                 </button>
               );
             })}
@@ -142,7 +160,7 @@ export default function SanctionModal({
         {type === "suspension" && (
           <fieldset className="flex flex-col gap-1.5">
             <legend className="pb-1.5 text-[11px] font-bold uppercase tracking-widest text-text-muted">
-              Duration
+              {t.admin.duration}
             </legend>
             <div className="flex flex-wrap gap-1.5">
               {suspensionDurations.map((days) => {
@@ -159,7 +177,10 @@ export default function SanctionModal({
                         : "border-border-default text-text-muted hover:text-white"
                     }`}
                   >
-                    {days} day{days === 1 ? "" : "s"}
+                    {format(t.admin.dayCount, {
+                      count: days,
+                      dayWord: days === 1 ? t.admin.day : t.admin.days,
+                    })}
                   </button>
                 );
               })}
@@ -169,7 +190,7 @@ export default function SanctionModal({
 
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] font-bold uppercase tracking-widest text-text-muted">
-            Rule broken
+            {t.admin.ruleBroken}
           </span>
           <div className="relative">
             <select
@@ -191,16 +212,16 @@ export default function SanctionModal({
             />
           </div>
           <span className="text-[11px] text-text-muted">
-            The player sees this rule, never who reported them.
+            {t.admin.playerSeesRule}
           </span>
         </label>
 
         <NoteField
-          label="Internal note"
+          label={t.admin.internalNote}
           value={note}
           onChange={setNote}
-          placeholder="What you checked and why this sanction fits, e.g. chat log lines, evidence reviewed."
-          hint="Only admins see this. Saved to the audit log."
+          placeholder={t.admin.notePlaceholder}
+          hint={t.admin.onlyAdminsSee}
           showError={attempted}
         />
 
@@ -208,14 +229,14 @@ export default function SanctionModal({
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className={adminButton.secondary}>
-            Cancel
+            {t.common.cancel}
           </button>
           <button
             type="submit"
             disabled={saving}
             className={adminButton.primary}
           >
-            {saving ? "Saving…" : confirmLabel}
+            {saving ? t.admin.saving : confirmLabel}
           </button>
         </div>
       </form>

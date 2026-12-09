@@ -10,15 +10,17 @@ import {
   type RestrictionNotice,
 } from "@/data/account-restriction";
 import { formatAgo, formatDateTime } from "@/lib/admin";
+import { reportReasonLabel } from "@/data/lfg-lobby";
 import { createClient } from "@/lib/supabase/client";
 import { signOutIfSuspended } from "@/lib/suspension";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
 
 const secondaryButton =
   "flex h-11 items-center justify-center rounded-lg border border-border-strong text-sm font-semibold text-text-subtle transition-colors hover:border-white/30 hover:text-white";
 
 export default function AccountRestricted() {
   const t = useT();
+  const locale = useLocale();
   // undefined = not read yet, null = nothing stored.
   const [notice, setNotice] = useState<RestrictionNotice | null | undefined>();
 
@@ -64,16 +66,16 @@ export default function AccountRestricted() {
   }
 
   const details = [
-    { label: t.restricted.ruleBroken, value: notice.reason },
+    { label: t.restricted.ruleBroken, value: reportReasonLabel(t, notice.reason) },
     {
       label: t.restricted.started,
-      value: formatDateTime(notice.issuedAt),
+      value: formatDateTime(locale, notice.issuedAt),
     },
     ...(notice.expiresAt
       ? [
           {
             label: t.restricted.ends,
-            value: `${formatDateTime(notice.expiresAt)} (${formatAgo(t, notice.expiresAt)})`,
+            value: `${formatDateTime(locale, notice.expiresAt)} (${formatAgo(t, notice.expiresAt)})`,
           },
         ]
       : []),

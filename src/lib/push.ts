@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Messaging } from "firebase/messaging";
+import {
+  defaultLocale,
+  isLocale,
+  LOCALE_COOKIE,
+  type Locale,
+} from "@/i18n/config";
 
 /**
  * Push notifications on this device, through Firebase Cloud Messaging.
@@ -145,6 +151,21 @@ async function currentToken(): Promise<string | null> {
 }
 
 /** Asks for permission and stores this device. Returns the new state. */
+/**
+ * The language this device reads the app in, stored with its push token: a
+ * push is drawn by the service worker from words chosen on the server, so the
+ * device has to say which language it wants. Read straight from the cookie
+ * rather than taken as an argument, because every caller here is outside
+ * React's tree at least some of the time (`refreshPush` runs on start-up).
+ */
+function deviceLocale(): Locale {
+  const match = document.cookie.match(
+    new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`),
+  );
+  const value = match ? decodeURIComponent(match[1]) : undefined;
+  return isLocale(value) ? value : defaultLocale;
+}
+
 export async function enablePush(supabase: SupabaseClient): Promise<PushState> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") return readState();
@@ -154,6 +175,7 @@ export async function enablePush(supabase: SupabaseClient): Promise<PushState> {
   const { error } = await supabase.rpc("register_push_token", {
     p_token: token,
     p_device: deviceLabel(),
+    p_locale: deviceLocale(),
   });
   if (error) throw error;
   storeToken(token);
@@ -185,7 +207,11 @@ export async function refreshPush(supabase: SupabaseClient): Promise<void> {
   if (previous && previous !== token) {
     await supabase.rpc("unregister_push_token", { p_token: previous });
   }
-  await supabase.rpc("register_push_token", { p_token: token, p_device: deviceLabel() });
+  await supabase.rpc("register_push_token", {
+    p_token: token,
+    p_device: deviceLabel(),
+    p_locale: deviceLocale(),
+  });
   storeToken(token);
 }
 

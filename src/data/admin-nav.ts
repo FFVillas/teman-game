@@ -1,3 +1,4 @@
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import type {
   AccountStatus,
   AdminActionType,
@@ -6,8 +7,10 @@ import type {
   ReportStatus,
 } from "./admin-moderation";
 
+type AdminKey = keyof Dictionary["admin"];
+
 export interface AdminNavItem {
-  label: string;
+  labelKey: AdminKey;
   href: string;
   icon: string;
   /** Shows the unresolved report count next to the label. */
@@ -15,16 +18,16 @@ export interface AdminNavItem {
 }
 
 export const adminNavItems: AdminNavItem[] = [
-  { label: "Overview", href: "/admin", icon: "/icons/admin-overview.svg" },
+  { labelKey: "overview", href: "/admin", icon: "/icons/admin-overview.svg" },
   {
-    label: "Reports",
+    labelKey: "reports",
     href: "/admin/reports",
     icon: "/icons/admin-reports.svg",
     badge: "openReports",
   },
-  { label: "Players", href: "/admin/players", icon: "/icons/admin-players.svg" },
-  { label: "Lobbies", href: "/admin/lobbies", icon: "/icons/admin-lobbies.svg" },
-  { label: "Audit log", href: "/admin/audit-log", icon: "/icons/admin-audit.svg" },
+  { labelKey: "players", href: "/admin/players", icon: "/icons/admin-players.svg" },
+  { labelKey: "lobbies", href: "/admin/lobbies", icon: "/icons/admin-lobbies.svg" },
+  { labelKey: "auditLog", href: "/admin/audit-log", icon: "/icons/admin-audit.svg" },
 ];
 
 /** Badge tone → utility classes. Colours come from theme tokens. */
@@ -38,56 +41,63 @@ export const adminToneClasses: Record<AdminTone, string> = {
   muted: "border-border-strong bg-white/5 text-text-muted",
 };
 
+/**
+ * A status is a stored code; these give it a tone and the dictionary key for
+ * its word, so the words are chosen where the reader's language is known.
+ */
 export const reportStatusMeta: Record<
   ReportStatus,
-  { label: string; tone: AdminTone }
+  { labelKey: AdminKey; tone: AdminTone }
 > = {
-  pending: { label: "Pending", tone: "brand" },
-  in_review: { label: "In review", tone: "warning" },
-  resolved: { label: "Actioned", tone: "success" },
-  rejected: { label: "Rejected", tone: "muted" },
+  pending: { labelKey: "statusPending", tone: "brand" },
+  in_review: { labelKey: "statusInReview", tone: "warning" },
+  resolved: { labelKey: "statusActioned", tone: "success" },
+  rejected: { labelKey: "statusRejected", tone: "muted" },
 };
 
 export const accountStatusMeta: Record<
   AccountStatus,
-  { label: string; tone: AdminTone }
+  { labelKey: AdminKey; tone: AdminTone }
 > = {
-  active: { label: "Active", tone: "success" },
-  warned: { label: "Warned", tone: "warning" },
-  suspended: { label: "Suspended", tone: "danger" },
+  active: { labelKey: "accountActive", tone: "success" },
+  warned: { labelKey: "accountWarned", tone: "warning" },
+  suspended: { labelKey: "accountSuspended", tone: "danger" },
 };
 
 export const lobbyStatusMeta: Record<
   AdminLobbyStatus,
-  { label: string; tone: AdminTone }
+  { labelKey: AdminKey; tone: AdminTone }
 > = {
-  forming: { label: "Forming", tone: "brand" },
-  live: { label: "Live", tone: "success" },
-  completed: { label: "Completed", tone: "muted" },
-  closed: { label: "Closed by admin", tone: "danger" },
+  forming: { labelKey: "lobbyForming", tone: "brand" },
+  live: { labelKey: "lobbyLive", tone: "success" },
+  completed: { labelKey: "lobbyCompleted", tone: "muted" },
+  closed: { labelKey: "lobbyClosedByAdmin", tone: "danger" },
 };
 
-export const reportSourceLabels: Record<ReportSource, string> = {
-  lobby: "Lobby",
-  profile: "Profile",
-  match: "Match history",
+export const reportSourceKeys: Record<ReportSource, AdminKey> = {
+  lobby: "sourceLobby",
+  profile: "sourceProfile",
+  match: "sourceMatch",
 };
 
-export const adminActionLabels: Record<AdminActionType, string> = {
-  report_claimed: "Claimed report",
-  report_dismissed: "Dismissed report",
-  sanction_issued: "Issued sanction",
-  sanction_lifted: "Lifted sanction",
-  lobby_closed: "Closed lobby",
-  member_removed: "Removed member",
+export const adminActionKeys: Record<AdminActionType, AdminKey> = {
+  report_claimed: "actionClaimed",
+  report_dismissed: "actionDismissed",
+  sanction_issued: "actionSanctionIssued",
+  sanction_lifted: "actionSanctionLifted",
+  lobby_closed: "actionLobbyClosed",
+  member_removed: "actionMemberRemoved",
 };
 
-/** Sentence form for activity feeds: "<admin> <verb> <target>". */
-export const adminActionVerbs: Record<AdminActionType, string> = {
-  report_claimed: "claimed",
-  report_dismissed: "rejected",
-  sanction_issued: "sanctioned",
-  sanction_lifted: "lifted a sanction on",
-  lobby_closed: "closed",
-  member_removed: "removed a member from",
+/**
+ * The whole activity-feed sentence, not a verb to glue between two names:
+ * `{admin}` and `{target}` move with the language, a joined verb cannot.
+ */
+export const adminActionSentenceKeys: Record<AdminActionType, AdminKey> = {
+  report_claimed: "feedClaimed",
+  report_dismissed: "feedDismissed",
+  sanction_issued: "feedSanctioned",
+  sanction_lifted: "feedLifted",
+  lobby_closed: "feedClosed",
+  member_removed: "feedRemoved",
 };

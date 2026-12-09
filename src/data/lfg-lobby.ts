@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
 import type { LfgRank } from "./lfg-ranks";
 import type { LfgRole } from "./lfg-roles";
 
@@ -75,6 +76,35 @@ export interface LobbyMessage {
   sentAt: string;
   /** Lifecycle events rendered inline (member joined, lobby started, …). */
   isSystem?: boolean;
+  /**
+   * Which lifecycle event a system line reports, and the name it mentions.
+   * The sentence itself lives in the dictionary — `systemMessageText` words
+   * it where the reader's language is known. Absent on a player's message,
+   * and on system lines written before
+   * `20261209000000_notification_params.sql`, which fall back to `body`.
+   */
+  event?: LobbySystemEvent;
+  eventName?: string;
+}
+
+export type LobbySystemEvent = "joined" | "left" | "started" | "reopened";
+
+const systemEventKeys: Record<LobbySystemEvent, keyof Dictionary["notifications"]> = {
+  joined: "systemJoined",
+  left: "systemLeft",
+  started: "systemStarted",
+  reopened: "systemReopened",
+};
+
+/** The words for a system line; an older row shows the English it stored. */
+export function systemMessageText(
+  t: Dictionary,
+  message: Pick<LobbyMessage, "body" | "event" | "eventName">,
+): string {
+  if (!message.event) return message.body;
+  return format(t.notifications[systemEventKeys[message.event]], {
+    name: message.eventName ?? t.notifications.someone,
+  });
 }
 
 

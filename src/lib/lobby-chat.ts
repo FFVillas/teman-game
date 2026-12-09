@@ -1,6 +1,6 @@
 import type { Dictionary } from "@/i18n/dictionaries/en";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { LobbyMessage } from "@/data/lfg-lobby";
+import type { LobbyMessage, LobbySystemEvent } from "@/data/lfg-lobby";
 import { coverSrc } from "@/data/lfg-covers";
 import { avatarUrl } from "@/lib/avatar";
 
@@ -15,7 +15,7 @@ import { avatarUrl } from "@/lib/avatar";
  */
 
 const COLUMNS =
-  "id, lobby_id, sender_id, kind, body, created_at, sender:profiles!lobby_messages_sender_id_fkey (username, avatar_path)";
+  "id, lobby_id, sender_id, kind, body, event, params, created_at, sender:profiles!lobby_messages_sender_id_fkey (username, avatar_path)";
 
 interface MessageRow {
   id: string;
@@ -23,6 +23,8 @@ interface MessageRow {
   sender_id: string | null;
   kind: "message" | "system";
   body: string;
+  event: LobbySystemEvent | null;
+  params: { name?: string } | null;
   created_at: string;
   sender: { username: string; avatar_path: string | null } | null;
 }
@@ -44,6 +46,8 @@ function toMessage(row: MessageRow): LobbyMessage {
     avatar: row.sender ? avatarUrl(row.sender.avatar_path) : undefined,
     profileSlug: row.sender?.username,
     body: row.body,
+    event: row.event ?? undefined,
+    eventName: row.params?.name,
     sentAt: formatSentAt(row.created_at),
     isSystem,
   };
@@ -109,6 +113,9 @@ export async function sendLobbyMessage(
 export interface LobbyChatLast {
   kind: "message" | "system";
   body: string;
+  /** Set on a system line, so the preview can word it. See `LobbyMessage`. */
+  event?: LobbySystemEvent;
+  eventName?: string;
   /** The reader sent it. */
   mine: boolean;
   /** Null when the sender's profile can't be read any more. */
@@ -192,6 +199,8 @@ export async function fetchMyLobbyChats(
           ? {
               kind: last.kind,
               body: last.body,
+              event: last.event ?? undefined,
+              eventName: last.params?.name,
               mine: last.sender_id === userId,
               senderName: last.sender?.username ?? null,
             }

@@ -9,6 +9,7 @@ import { useAdminData } from "@/contexts/AdminDataContext";
 import { adminNavItems } from "@/data/admin-nav";
 import { adminAccounts } from "@/data/admin-accounts";
 import { isUnresolved } from "@/lib/admin";
+import { useT } from "@/i18n/client";
 
 function isActive(pathname: string, href: string) {
   return href === "/admin" ? pathname === href : pathname.startsWith(href);
@@ -20,6 +21,7 @@ function isActive(pathname: string, href: string) {
  * and the content area is free for dense tables.
  */
 export default function AdminShell({ children }: { children: ReactNode }) {
+  const t = useT();
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -55,7 +57,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             alt=""
             className={`size-4 ${active ? "opacity-100" : "opacity-60"}`}
           />
-          <span className="flex-1">{item.label}</span>
+          <span className="flex-1">{t.admin[item.labelKey]}</span>
           {item.badge === "openReports" && openReports > 0 && (
             <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
               {openReports}
@@ -103,7 +105,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
             <img src="/icons/admin-logout.svg" alt="" className="size-3.5 opacity-70" />
-            Log out
+            {t.admin.logOut}
           </button>
         </div>
       </aside>
@@ -122,7 +124,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             onClick={handleLogout}
             className="text-xs font-semibold text-text-muted transition-colors hover:text-danger"
           >
-            Log out
+            {t.admin.logOut}
           </button>
         </div>
         <nav className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">{navLinks("bar")}</nav>

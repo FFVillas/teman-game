@@ -10,6 +10,8 @@ import {
 } from "@/i18n/config";
 import { useLocale, useT } from "@/i18n/client";
 import { setLocale } from "@/i18n/actions";
+import { refreshPush } from "@/lib/push";
+import { createClient } from "@/lib/supabase/client";
 
 /**
  * Switches the language and remembers it on this device.
@@ -53,6 +55,11 @@ export default function LanguagePicker({
     if (locale === active) return;
     startTransition(async () => {
       await setLocale(locale);
+      // A push is worded on the server from the language this device
+      // registered, and `router.refresh()` is a soft refresh — `PwaSetup`
+      // does not remount, so re-register the token here or the next push
+      // arrives in the old language.
+      await refreshPush(createClient()).catch(() => {});
       router.refresh();
     });
   }

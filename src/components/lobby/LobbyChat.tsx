@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import type { LobbyMessage } from "@/data/lfg-lobby";
+import { systemMessageText } from "@/data/lfg-lobby";
 import PlayerAvatar from "@/components/lfg/PlayerAvatar";
 import { useT } from "@/i18n/client";
 
@@ -116,7 +117,7 @@ export default function LobbyChat({
                     key={message.id}
                     className="text-center text-[11px] italic text-text-muted"
                   >
-                    {message.body}
+                    {systemMessageText(t, message)}
                   </p>
                 );
               }

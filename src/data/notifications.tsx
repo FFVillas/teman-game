@@ -11,6 +11,10 @@
  * that will sit in front of it.
  */
 
+import type { ReactNode } from "react";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { formatNodes } from "@/i18n/nodes";
+import { fallbackActor, titleKeys } from "@/lib/notification-text";
 import { gameBySlug } from "@/data/games";
 import { navLinkFor } from "@/data/nav-links";
 
@@ -25,11 +29,32 @@ export type NotificationKind =
   | "review_received"
   | "removed_from_lobby";
 
+/**
+ * The values the sentence for this kind needs, written by the database
+ * triggers (`20261209000000_notification_params.sql`). The sentence itself
+ * lives in the dictionary, so it is composed where the reader's language is
+ * known — see `notificationTitle` below.
+ */
+export interface NotificationParams {
+  lobby?: string;
+  actor?: string;
+  role?: string;
+  rank?: string;
+  message?: string;
+  game?: string;
+  mode?: string;
+}
+
 export interface AppNotification {
   id: string;
   kind: NotificationKind;
+  /**
+   * The English sentence the trigger stored. A fallback only: rows written
+   * before 20261209000000 have no `params`, and this is all they have.
+   */
   title: string;
   body: string;
+  params: NotificationParams;
   /** Who triggered it, when there is a person behind it. */
   actorName?: string;
   actorAvatar?: string;
@@ -101,63 +126,33 @@ export const notificationStyles: Record<
 };
 
 /**
- * Where the lobby's name sits in a title, per kind. The titles are written by
- * the database triggers (`lobby_notifications.sql`, `lobby_invites.sql`) as
- * plain text, so the list finds the name by the wording around it: keep these
- * in step with those triggers. A title that doesn't match just has no
- * emphasised lobby name, which is a safe failure.
+ * The title as nodes, with the lobby's and the person's name a step heavier.
+ *
+ * This replaces a regular expression that pulled the lobby's name back out of
+ * the English sentence the trigger had stored. A placeholder moves with the
+ * language and a pattern cannot, so the names come from `params` now and the
+ * dictionary decides where in the sentence they sit. Rows written before
+ * `20261209000000_notification_params.sql` have no params: those fall back to
+ * the stored English title, unemphasised.
  */
-const lobbyNamePosition: Partial<
-  Record<NotificationKind, { pattern: RegExp; at: "start" | "end" }>
-> = {
-  lobby_invite: { pattern: /^.+? invited you to (.+)$/, at: "end" },
-  join_request: { pattern: /^.+? wants to join (.+)$/, at: "end" },
-  application_accepted: { pattern: /^You're in (.+)$/, at: "end" },
-  application_declined: { pattern: /^.+? declined your application to (.+)$/, at: "end" },
-  lobby_started: { pattern: /^(.+) has started$/, at: "start" },
-  rating_due: { pattern: /^Rate your teammates from (.+)$/, at: "end" },
-  removed_from_lobby: { pattern: /^You were removed from (.+)$/, at: "end" },
-};
+export function notificationTitle(
+  t: Dictionary,
+  notification: AppNotification,
+): ReactNode {
+  const template = titleKeys[notification.kind];
+  const { lobby, actor } = notification.params;
+  if (!template || (!lobby && !actor)) return notification.title;
 
-export interface TitleSegment {
-  text: string;
-  /** A player's or lobby's name: drawn a step heavier than the rest. */
-  name: boolean;
+  const bold = (text: string) => (
+    <span className="font-medium text-white">{text}</span>
+  );
+  return formatNodes(t.notifications[template], {
+    lobby: lobby ? bold(lobby) : t.notifications.thisLobby,
+    actor: actor ? bold(actor) : t.notifications[fallbackActor[notification.kind] ?? "someone"],
+  });
 }
 
-/**
- * A title split into plain text and names (the person behind it, and the
- * lobby), so the list can set names in a heavier weight than the sentence
- * around them.
- */
-export function titleSegments(notification: AppNotification): TitleSegment[] {
-  const { title, actorName, kind } = notification;
-  // [start, end) ranges to emphasise.
-  const ranges: Array<[number, number]> = [];
-
-  if (actorName && title.startsWith(actorName)) {
-    ranges.push([0, actorName.length]);
-  }
-
-  const lobby = lobbyNamePosition[kind];
-  const lobbyName = lobby?.pattern.exec(title)?.[1];
-  if (lobby && lobbyName) {
-    ranges.push(
-      lobby.at === "end"
-        ? [title.length - lobbyName.length, title.length]
-        : [0, lobbyName.length],
-    );
-  }
-
-  ranges.sort((a, b) => a[0] - b[0]);
-  const segments: TitleSegment[] = [];
-  let cursor = 0;
-  for (const [start, end] of ranges) {
-    if (start < cursor) continue; // overlapping: the earlier one already covers it
-    if (start > cursor) segments.push({ text: title.slice(cursor, start), name: false });
-    segments.push({ text: title.slice(start, end), name: true });
-    cursor = end;
-  }
-  if (cursor < title.length) segments.push({ text: title.slice(cursor), name: false });
-  return segments;
-}
+export {
+  notificationBody,
+  notificationTitleText,
+} from "@/lib/notification-text";

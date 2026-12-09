@@ -1,6 +1,11 @@
 import type { LfgRank } from "./lfg-ranks";
 import type { LfgMode } from "./lfg-teams";
-import { reportReasons, type LobbyMessage, type LobbyStatus } from "./lfg-lobby";
+import {
+  reportReasonLabel,
+  reportReasons,
+  type LobbyMessage,
+  type LobbyStatus,
+} from "./lfg-lobby";
 
 /**
  * Everything the admin console reads and writes. Shapes mirror the tables
@@ -174,16 +179,11 @@ export function reasonSeverity(reason: string): ReportSeverity {
   return highSeverityReasons.has(reason) ? "high" : "normal";
 }
 
-export { reportReasons };
+export { reportReasonLabel, reportReasons };
 
 /** A warning keeps an account "warned" for this long. */
 export const WARNING_WINDOW_DAYS = 90;
 
 export const suspensionDurations = [1, 3, 7, 30] as const;
-
-export const sanctionLabels: Record<SanctionType, string> = {
-  warning: "Warning",
-  suspension: "Suspension",
-};
 
 export const MIN_ADMIN_NOTE_LENGTH = 10;

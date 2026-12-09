@@ -66,7 +66,10 @@ export default function RatingFriendButton({
     setRelation("sent");
     notifyPlayer(targetId, {
       kind: "friend_request",
+      // English, stored only as a fallback: the recipient's screen composes
+      // this sentence in their own language from `params`.
       title: `${user.name} sent you a friend request`,
+      params: { actor: user.name },
       href: "/social/pending",
     });
   }

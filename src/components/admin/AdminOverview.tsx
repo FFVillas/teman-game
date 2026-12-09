@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { useAdminData } from "@/contexts/AdminDataContext";
 import { reasonSeverity } from "@/data/admin-moderation";
-import { adminActionVerbs, reportStatusMeta } from "@/data/admin-nav";
+import { reportReasonLabel } from "@/data/lfg-lobby";
+import { format } from "@/i18n/format";
+import { formatNodes } from "@/i18n/nodes";
+import { adminActionSentenceKeys, reportStatusMeta } from "@/data/admin-nav";
 import { adminName } from "@/data/admin-accounts";
 import {
   accountStatus,
   actionTarget,
   formatAgo,
+  formatElapsed,
   isUnresolved,
   sortReportQueue,
 } from "@/lib/admin";
@@ -62,47 +66,49 @@ export default function AdminOverview() {
   return (
     <>
       <AdminPageHeader
-        title={`Welcome back, ${user?.name ?? "admin"}`}
-        description="What needs a moderator right now."
+        title={format(t.admin.welcomeBack, { name: user?.name ?? t.admin.admin })}
+        description={t.admin.needsAttentionHint}
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Unresolved reports"
+          label={t.admin.unresolvedReports}
           value={unresolved.length}
-          hint={`${highSeverity} high severity`}
+          hint={format(t.admin.countHighSeverity, { count: highSeverity })}
           href="/admin/reports"
           tone={highSeverity > 0 ? "warning" : undefined}
         />
         <StatTile
-          label="Longest waiting"
-          value={oldest ? formatAgo(t, oldest.createdAt).replace(" ago", "") : "—"}
-          hint={oldest ? oldest.reason : "Queue is clear"}
+          label={t.admin.longestWaiting}
+          value={oldest ? formatElapsed(t, oldest.createdAt) : t.time.none}
+          hint={oldest ? reportReasonLabel(t, oldest.reason) : t.admin.queueIsClear}
           href={oldest ? `/admin/reports/${oldest.id}` : undefined}
         />
         <StatTile
-          label="Active lobbies"
+          label={t.admin.activeLobbies}
           value={activeLobbies.length}
-          hint={`${activeLobbies.filter((l) => l.status === "live").length} live now`}
+          hint={format(t.admin.liveNow, {
+            count: activeLobbies.filter((l) => l.status === "live").length,
+          })}
           href="/admin/lobbies"
         />
         <StatTile
-          label="Restricted accounts"
+          label={t.admin.restrictedAccounts}
           value={restricted}
-          hint="Currently suspended"
+          hint={t.admin.currentlySuspended}
           href="/admin/players"
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <AdminCard
-          title="Needs attention"
+          title={t.admin.needsAttention}
           action={
             <Link
               href="/admin/reports"
               className="text-xs font-semibold text-brand transition-opacity hover:opacity-80"
             >
-              Open queue
+              {t.admin.openQueue}
             </Link>
           }
         >
@@ -131,9 +137,9 @@ export default function AdminOverview() {
                         </span>
                       </div>
                       {reasonSeverity(report.reason) === "high" && (
-                        <AdminBadge tone="danger">High</AdminBadge>
+                        <AdminBadge tone="danger">{t.admin.high}</AdminBadge>
                       )}
-                      <AdminBadge tone={status.tone}>{status.label}</AdminBadge>
+                      <AdminBadge tone={status.tone}>{t.admin[status.labelKey]}</AdminBadge>
                     </Link>
                   </li>
                 );
@@ -143,10 +149,10 @@ export default function AdminOverview() {
         </AdminCard>
 
         <div className="flex flex-col gap-4">
-          <AdminCard title="Repeat reports">
+          <AdminCard title={t.admin.repeatReports}>
             {repeatTargets.length === 0 ? (
               <p className="text-xs text-text-muted">
-                No player has more than one unresolved report.
+                {t.admin.noRepeatReports}
               </p>
             ) : (
               <ul className="flex flex-col gap-2">
@@ -164,7 +170,7 @@ export default function AdminOverview() {
                           {player.username}
                         </span>
                         <span className="text-[11px] font-semibold text-warning">
-                          {count} unresolved
+                          {format(t.admin.countUnresolved, { count })}
                         </span>
                       </Link>
                     </li>
@@ -175,34 +181,40 @@ export default function AdminOverview() {
           </AdminCard>
 
           <AdminCard
-            title="Recent activity"
+            title={t.admin.recentActivity}
             action={
               <Link
                 href="/admin/audit-log"
                 className="text-xs font-semibold text-brand transition-opacity hover:opacity-80"
               >
-                Audit log
+                {t.admin.auditLog}
               </Link>
             }
           >
             <ul className="flex flex-col gap-3">
               {recentActions.map((action) => {
-                const target = actionTarget(action, { players, lobbies, reports });
+                const target = actionTarget(t, action, { players, lobbies, reports });
                 return (
                   <li key={action.id} className="flex flex-col gap-0.5">
                     <span className="text-xs leading-relaxed text-text-subtle">
-                      <span className="font-bold text-white">
-                        {adminName(action.adminId)}
-                      </span>{" "}
-                      {action.type === "sanction_issued"
-                        ? `issued a ${action.summary.toLowerCase()} to`
-                        : adminActionVerbs[action.type]}{" "}
-                      <Link
-                        href={target.href}
-                        className="font-semibold text-white hover:text-brand"
-                      >
-                        {target.label}
-                      </Link>
+                      {formatNodes(
+                        t.admin[adminActionSentenceKeys[action.type]],
+                        {
+                          admin: (
+                            <span className="font-bold text-white">
+                              {adminName(action.adminId)}
+                            </span>
+                          ),
+                          target: (
+                            <Link
+                              href={target.href}
+                              className="font-semibold text-white hover:text-brand"
+                            >
+                              {target.label}
+                            </Link>
+                          ),
+                        }
+                      )}
                     </span>
                     <span className="text-[11px] text-text-muted">
                       {formatAgo(t, action.at)}

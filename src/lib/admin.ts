@@ -1,7 +1,10 @@
+import { adminActionKeys } from "@/data/admin-nav";
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/dictionaries/en";
+import { format } from "@/i18n/format";
 import {
   WARNING_WINDOW_DAYS,
   reasonSeverity,
-  sanctionLabels,
   type AccountStatus,
   type AdminAction,
   type AdminData,
@@ -18,22 +21,30 @@ import {
 const DAY = 24 * 60 * 60 * 1000;
 
 // Shared with the notification list — same wording everywhere.
-export { formatAgo } from "./relative-time";
+export { formatAgo, formatElapsed } from "./relative-time";
+
+/**
+ * A date is not only words: "Okt" and "Oct" are different months to read, so
+ * `Intl` needs the locale as much as the dictionary does.
+ */
+function localeTag(locale: Locale): string {
+  return locale === "id" ? "id-ID" : "en-GB";
+}
 
 // ---------------------------------------------------------------------------
 // Time
 // ---------------------------------------------------------------------------
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+export function formatDate(locale: Locale, iso: string): string {
+  return new Date(iso).toLocaleDateString(localeTag(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
 }
 
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
+export function formatDateTime(locale: Locale, iso: string): string {
+  return new Date(iso).toLocaleString(localeTag(locale), {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -100,10 +111,16 @@ export function accountStatus(
  * suggestion — the admin always picks, and a severe first offence can skip
  * straight to a suspension.
  */
+/** Why a sanction is suggested — a code plus its count, never a sentence. */
+export type SuggestionReason =
+  | { kind: "suspensions"; count: number }
+  | { kind: "warnings"; count: number }
+  | { kind: "none" };
+
 export function suggestedSanction(
   playerId: string,
   sanctions: Sanction[]
-): { type: SanctionType; durationDays?: number; because: string } {
+): { type: SanctionType; durationDays?: number; because: SuggestionReason } {
   const history = sanctionsFor(playerId, sanctions).filter((s) => !s.liftedAt);
   const suspensions = history.filter((s) => s.type === "suspension").length;
   const warnings = history.filter((s) => s.type === "warning").length;
@@ -112,33 +129,69 @@ export function suggestedSanction(
     return {
       type: "suspension",
       durationDays: 30,
-      because: `${suspensions} previous suspension${suspensions === 1 ? "" : "s"}`,
+      because: { kind: "suspensions", count: suspensions },
     };
   }
   if (warnings > 0) {
     return {
       type: "suspension",
       durationDays: 7,
-      because: `${warnings} previous warning${warnings === 1 ? "" : "s"}`,
+      because: { kind: "warnings", count: warnings },
     };
   }
-  return { type: "warning", because: "No previous sanctions" };
+  return { type: "warning", because: { kind: "none" } };
+}
+
+export function suggestionReasonText(
+  t: Dictionary,
+  reason: SuggestionReason
+): string {
+  if (reason.kind === "none") return t.admin.becauseNone;
+  if (reason.kind === "suspensions") {
+    return reason.count === 1
+      ? t.admin.becauseSuspensionOne
+      : format(t.admin.becauseSuspensions, { count: reason.count });
+  }
+  return reason.count === 1
+    ? t.admin.becauseWarningOne
+    : format(t.admin.becauseWarnings, { count: reason.count });
 }
 
 export function describeSanction(
+  t: Dictionary,
   sanction: Pick<Sanction, "type" | "durationDays">
 ): string {
   if (sanction.type === "suspension" && sanction.durationDays) {
-    return `${sanction.durationDays}-day suspension`;
+    return format(t.admin.suspensionDays, { count: sanction.durationDays });
   }
-  return sanctionLabels[sanction.type];
+  return sanction.type === "suspension"
+    ? t.admin.sanctionSuspension
+    : t.admin.sanctionWarning;
 }
 
 // ---------------------------------------------------------------------------
 // Audit log
 // ---------------------------------------------------------------------------
 
+/**
+ * The words for an audit entry's action. The `summary` column is written in
+ * English by the migration's triggers (`admin_log`), so it is never shown;
+ * the action's own `type` carries the meaning, and for a suspension the one
+ * thing `type` loses — how many days — is read back as a numeral, not as
+ * wording. Change `20261119000200_admin_moderation.sql`'s `v_summary` and
+ * this has to change with it.
+ */
+export function auditActionText(t: Dictionary, action: AdminAction): string {
+  if (action.type === "sanction_issued") {
+    const days = /^(\d+)-day/.exec(action.summary)?.[1];
+    if (days) return format(t.admin.suspensionDays, { count: Number(days) });
+    return t.admin.sanctionWarning;
+  }
+  return t.admin[adminActionKeys[action.type]];
+}
+
 export function actionTarget(
+  t: Dictionary,
   action: AdminAction,
   data: Pick<AdminData, "players" | "lobbies" | "reports">
 ): { label: string; href: string } {
@@ -161,7 +214,9 @@ export function actionTarget(
     ? data.players.find((p) => p.id === report.targetId)
     : undefined;
   return {
-    label: target ? `the report on ${target.username}` : action.targetId,
+    label: target
+      ? format(t.admin.reportOn, { name: target.username })
+      : action.targetId,
     href: `/admin/reports/${action.targetId}`,
   };
 }

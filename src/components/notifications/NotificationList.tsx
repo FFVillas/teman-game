@@ -7,14 +7,17 @@ import {
   gameOfNotification,
   isActionable,
   notificationStyles,
-  titleSegments,
+  notificationBody,
+  notificationTitle,
   type AppNotification,
 } from "@/data/notifications";
 import { EmptyState } from "@/components/EmptyState";
 import UserAvatar from "@/components/UserAvatar";
 import { lobbyErrorText, respondToApplication, respondToInvite } from "@/lib/lobbies";
 import { createClient } from "@/lib/supabase/client";
+import type { Dictionary } from "@/i18n/dictionaries/en";
 import { useT } from "@/i18n/client";
+import { format } from "@/i18n/format";
 import { formatAgo } from "@/lib/relative-time";
 
 const toneSolid: Record<string, string> = {
@@ -26,10 +29,10 @@ const toneSolid: Record<string, string> = {
 
 type Filter = "all" | "unread" | "requests";
 
-const filterLabels: Record<Filter, string> = {
-  all: "All",
-  unread: "Unread",
-  requests: "Needs a reply",
+const filterKeys: Record<Filter, keyof Dictionary["notifications"]> = {
+  all: "filterAll",
+  unread: "filterUnread",
+  requests: "filterRequests",
 };
 
 function matchesFilter(notification: AppNotification, filter: Filter) {
@@ -53,6 +56,7 @@ function ActionButtons({
   onResolve: (resolution: "accepted" | "declined") => void;
   busy: boolean;
 }) {
+  const t = useT();
   const isInvite = notification.kind === "lobby_invite";
 
   return (
@@ -63,23 +67,27 @@ function ActionButtons({
         type="button"
         onClick={() => onResolve("accepted")}
         disabled={busy}
-        aria-label={isInvite ? "Accept invitation" : "Accept request"}
+        aria-label={
+          isInvite ? t.notifications.acceptInvite : t.notifications.acceptRequest
+        }
         className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-brand px-3 text-[11px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
         <img src="/icons/action-accept.svg" alt="" className="size-3" />
-        Accept
+        {t.notifications.accept}
       </button>
       <button
         type="button"
         onClick={() => onResolve("declined")}
         disabled={busy}
-        aria-label={isInvite ? "Decline invitation" : "Decline request"}
+        aria-label={
+          isInvite ? t.notifications.declineInvite : t.notifications.declineRequest
+        }
         className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-danger px-3 text-[11px] font-bold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
         <img src="/icons/action-decline.svg" alt="" className="size-3" />
-        Decline
+        {t.notifications.decline}
       </button>
     </div>
   );
@@ -114,8 +122,8 @@ export function Row({ notification }: { notification: AppNotification }) {
           tone: "danger",
           title:
             notification.kind === "lobby_invite"
-              ? "Couldn't answer this invitation"
-              : "Couldn't answer this request",
+              ? t.notifications.answerInviteFailed
+              : t.notifications.answerRequestFailed,
           body: lobbyErrorText(t, failure),
         });
         return;
@@ -125,6 +133,8 @@ export function Row({ notification }: { notification: AppNotification }) {
     // No pop-up on success: the row turns into "accepted" / "declined".
     resolve(notification.id, resolution);
   }
+
+  const body = notificationBody(t, notification);
 
   const inner = (
     <>
@@ -166,28 +176,20 @@ export function Row({ notification }: { notification: AppNotification }) {
                 className="mr-1.5 inline-block h-3.5 w-auto align-[-2px]"
               />
             )}
-            {titleSegments(notification).map((segment, index) =>
-              segment.name ? (
-                <span key={index} className="font-medium text-white">
-                  {segment.text}
-                </span>
-              ) : (
-                segment.text
-              ),
-            )}
+            {notificationTitle(t, notification)}
           </span>
           <span className="flex shrink-0 items-center gap-1.5 text-[11px] text-text-muted">
             {formatAgo(t, notification.createdAt)}
             {/* Unread is a small dot after the time. Only unread rows have one,
                 so a read row's time sits flush against the right edge. */}
             {!notification.read && (
-              <span aria-label="Unread" className="size-1.5 rounded-full bg-brand" />
+              <span aria-label={t.notifications.unread} className="size-1.5 rounded-full bg-brand" />
             )}
           </span>
         </div>
-        {notification.body && (
+        {body && (
           <span className="text-xs leading-relaxed text-text-muted">
-            {notification.body}
+            {body}
           </span>
         )}
         {actionable ? (
@@ -204,7 +206,9 @@ export function Row({ notification }: { notification: AppNotification }) {
                 : "bg-danger/10 text-danger"
             }`}
           >
-            {notification.resolution}
+            {notification.resolution === "accepted"
+              ? t.notifications.resolvedAccepted
+              : t.notifications.resolvedDeclined}
           </span>
         ) : null}
       </div>
@@ -230,6 +234,7 @@ export function Row({ notification }: { notification: AppNotification }) {
 
 export default function NotificationList() {
   const { notifications, unreadCount, markAllRead } = useNotifications();
+  const t = useT();
   const [filter, setFilter] = useState<Filter>("all");
 
   const counts: Record<Filter, number> = {
@@ -241,18 +246,16 @@ export default function NotificationList() {
 
   const emptyCopy: Record<Filter, { title: string; description: string }> = {
     all: {
-      title: "Nothing here yet",
-      description:
-        "Join requests, lobby invites, friend requests and answers to your applications land on this page.",
+      title: t.notifications.emptyAllTitle,
+      description: t.notifications.emptyAllBody,
     },
     unread: {
-      title: "You're all caught up",
-      description: "Every notification has been read.",
+      title: t.notifications.emptyUnreadTitle,
+      description: t.notifications.emptyUnreadBody,
     },
     requests: {
-      title: "Nothing waiting on you",
-      description:
-        "Join requests and lobby invites appear here until you accept or decline them.",
+      title: t.notifications.emptyRequestsTitle,
+      description: t.notifications.emptyRequestsBody,
     },
   };
 
@@ -261,12 +264,12 @@ export default function NotificationList() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-extrabold tracking-tight text-white">
-            Notifications
+            {t.notifications.heading}
           </h1>
           <p className="text-xs text-text-muted">
             {unreadCount > 0
-              ? `${unreadCount} unread`
-              : "You're all caught up."}
+              ? format(t.notifications.unreadCount, { count: unreadCount })
+              : t.notifications.allCaughtUp}
           </p>
         </div>
 
@@ -276,7 +279,7 @@ export default function NotificationList() {
             onClick={markAllRead}
             className="flex h-9 items-center justify-center rounded-lg border border-border-strong px-4 text-xs font-semibold text-text-muted transition-colors hover:text-white"
           >
-            Mark all as read
+            {t.notifications.markAllRead}
           </button>
         )}
       </div>
@@ -284,7 +287,7 @@ export default function NotificationList() {
       {/* Three filters rather than a long undifferentiated list: the one
           thing people come here to do is answer what's waiting on them. */}
       <div role="tablist" className="flex flex-wrap gap-1.5">
-        {(Object.keys(filterLabels) as Filter[]).map((key) => {
+        {(Object.keys(filterKeys) as Filter[]).map((key) => {
           const selected = key === filter;
           return (
             <button
@@ -299,7 +302,7 @@ export default function NotificationList() {
                   : "border-border-default text-text-muted hover:border-border-strong hover:text-white"
               }`}
             >
-              {filterLabels[key]}
+              {t.notifications[filterKeys[key]]}
               {counts[key] > 0 && (
                 <span
                   className={`text-[11px] ${selected ? "text-brand" : "text-text-muted"}`}
