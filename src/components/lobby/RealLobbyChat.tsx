@@ -57,7 +57,7 @@ export default function RealLobbyChat({
           toast({
             tone: "danger",
             title: t.lobby.messageNotSent,
-            body: failure,
+            body: t.chatErrors[failure],
           });
         }
       }}

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "./AuthContext";
+import { useT } from "@/i18n/client";
 import { createClient } from "@/lib/supabase/client";
 import type { AppNotification, NotificationKind } from "@/data/notifications";
 import {
@@ -114,6 +115,7 @@ export const TOAST_MS = 4500;
  */
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const { user, isReady } = useAuth();
+  const t = useT();
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
@@ -169,7 +171,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     onInsert: (row) => {
       if (!playerId) return;
       fetchNotifications(createClient()).then((rows) => setNotifications(rows));
-      pushToast(incomingToast(row));
+      pushToast(incomingToast(row, t));
     },
   });
 

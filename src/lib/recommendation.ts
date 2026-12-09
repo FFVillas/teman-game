@@ -2,7 +2,7 @@ import type { PersonalityTag } from "@/data/player-profiles";
 
 /**
  * The recommendation engine — Persamaan 3.1–3.15 of the proposal as revised
- * on 14 October 2026 (see docs/proposal-revision-2026-10.md).
+ * on 14 October 2026.
  *
  *   S_total = 0.40·P + 0.28·R + 0.32·T                                 (3.1)
  *   S_total = (0.40·P + 0.28·R) / 0.68   when |B| = 0                  (3.15)

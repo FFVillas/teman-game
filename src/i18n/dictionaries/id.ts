@@ -346,8 +346,6 @@ export const id: Dictionary = {
     heroDescription:
       "Jelajahi lobi terbuka yang sedang mencari pemain. Saring berdasarkan rank, role, region, dan mode; yang paling cocok dengan gaya main Anda muncul lebih dulu.",
     sortBy: "Urutkan:",
-    latestNews: "Berita Terbaru",
-    viewAllNews: "Lihat Semua Berita",
 
     statusEnded: "Selesai",
     statusClosed: "Ditutup",
@@ -712,6 +710,33 @@ export const id: Dictionary = {
       "Waktu mulai itu sudah terlewat. Pilih waktu yang lebih akhir atau hari lain.",
   },
 
+  incoming: {
+    applicationDeclined: "Anda masih bisa mencari lobi lain.",
+    friendRequest: "Ingin berteman dengan Anda.",
+    ratingDue: "Nilai rekan tim Anda untuk membangun reputasi mereka.",
+    reviewReceived: "Buka profil Anda untuk melihatnya.",
+    removedFromLobby: "Pembuat lobi mengeluarkan Anda dari lobi.",
+    openToSeeMore: "Buka untuk melihat selengkapnya.",
+  },
+  chatErrors: {
+    rateLimited: "Anda mengirim pesan terlalu cepat. Tunggu sebentar.",
+    closed: "Anda tidak bisa lagi mengobrol di lobi ini.",
+    offline: "Periksa koneksi Anda lalu coba lagi.",
+    signedOut: "Masuk dulu untuk mengobrol.",
+  },
+  saveErrors: {
+    avatarType: "Gunakan gambar JPG, PNG, atau WebP.",
+    avatarTooLarge: "Gambar terlalu besar. Pilih yang di bawah 10 MB.",
+    avatarUnreadable: "Gambar tidak bisa dibaca. Coba file lain.",
+    avatarTooSmall: "Gambar terlalu kecil. Minimal {size} × {size} piksel.",
+    avatarUnsupported: "Peramban Anda tidak bisa memproses gambar di sini.",
+    tagsFailed: "Tag gagal disimpan. Coba lagi.",
+    tagsTooFew: "Pilih minimal {min} tag kepribadian, atau tidak sama sekali.",
+    tagsTooMany: "Pilih maksimal {max} tag kepribadian.",
+    showAgeFailed: "Pengaturan tampilan umur gagal disimpan. Coba lagi.",
+    dobFailed: "Tanggal lahir gagal disimpan. Coba lagi.",
+    dobInvalid: "Masukkan tanggal lahir yang valid.",
+  },
   ratingErrors: {
     already_rated: "Anda sudah menilai pemain ini untuk lobi ini.",
     cannot_review:
@@ -1084,6 +1109,8 @@ export const id: Dictionary = {
     messagePlayer: "Kirim pesan ke {name}",
     lobbyChats: "Chat lobi",
     directMessages: "Pesan langsung",
+    someone: "Seseorang",
+    senderLine: "{name}: {body}",
   },
 
   settings: {
@@ -1201,6 +1228,108 @@ export const id: Dictionary = {
       "Di iPhone dan iPad, notifikasi berfungsi di aplikasi yang terpasang. Tambahkan TemanGame ke layar utama Anda (lihat Aplikasi di atas), buka dari sana, lalu nyalakan notifikasinya di sini.",
     turnOnFailed: "Notifikasi gagal dinyalakan. Coba lagi sebentar.",
     turnOffFailed: "Notifikasi gagal dimatikan. Coba lagi sebentar.",
+  },
+
+  landing: {
+    heroTitle: "Temukan rekan tim yang layak diajak main",
+    heroDescription:
+      "Pilih gim, gabung ke lobi yang cocok dengan gaya bermain Anda, dan lihat siapa calon rekan tim Anda sebelum pertandingan dimulai.",
+    pickYourGame: "Pilih gim Anda",
+    howItWorks: "Cara kerjanya",
+    step1Title: "Cari lobi",
+    step1Description:
+      "Telusuri lobi yang terbuka untuk gim Anda, dengan penyaring rank, role, region, dan mode.",
+    step2Title: "Lamar sesuai role Anda",
+    step2Description:
+      "Beri tahu pembuat lobi role yang akan Anda mainkan dan kenapa Anda cocok. Begitu diterima, Anda masuk ke lobi.",
+    step3Title: "Main, lalu saling menilai",
+    step3Description:
+      "Setelah bermain, semua pemain menilai rekan timnya — itulah yang membuat lobi berikutnya lebih baik dari sebelumnya.",
+    whyTitle: "Lebih baik daripada antre dan berharap",
+    whyDescription: "Matchmaking acak memberi Anda siapa pun yang tersedia. Di sini Anda yang memilih.",
+    value1Title: "Saring sesuai yang penting",
+    value1Description:
+      "Saring berdasarkan rank, role, dan region; lobi yang gaya bermainnya sama dengan Anda tampil lebih dulu.",
+    value2Title: "Kenali calon rekan Anda",
+    value2Description:
+      "Setiap pemain punya penilaian dan riwayat perilaku dari lobi sebelumnya. Cek dulu sebelum bergabung, bukan sesudahnya.",
+    value3Title: "Atur rencana lebih dulu",
+    value3Description:
+      "Sepakati role dan tujuan di chat lobi, lalu masuk voice bersama sebelum mulai antre.",
+    ctaTitle: "Siap menemukan tim Anda?",
+    ctaDescription: "Buat akun, atur gim dan role Anda, lalu gabung ke lobi pertama Anda.",
+    ctaSignedInTitle: "Siap untuk pertandingan berikutnya?",
+    ctaSignedInDescription: "Masuk ke lobi yang terbuka, atau buat lobi sendiri dan pilih siapa yang bergabung.",
+    ctaCreateAccount: "Buat akun",
+    ctaBrowseLobbies: "Lihat lobi",
+    comingSoonBadge: "SEGERA HADIR",
+    moreSoon: "Segera hadir",
+    moreSoonHint: "Gim lain sedang disiapkan",
+  },
+
+  support: {
+    title: "Bantuan",
+    lastUpdated: "Terakhir diperbarui 7 Oktober 2026",
+    intro:
+      "Jawaban untuk pertanyaan yang paling sering kami terima. Tidak menemukan yang Anda cari? Hubungi kami langsung di bagian bawah.",
+    accountSection: "Akun & Profil",
+    gamesQ: "Bagaimana cara mengatur gim dan rank saya?",
+    gamesA:
+      "Saat onboarding, atau kapan saja setelahnya lewat {path}. Anda bisa menambahkan beberapa gim, lalu memilih rank dan role untuk masing-masing.",
+    gamesPath: "Profil → Ubah profil → Gim",
+    pictureQ: "Bagaimana cara mengganti foto profil?",
+    pictureA:
+      "Lewat {path}, unggah foto baru lalu potong menjadi persegi. Foto lama dihapus otomatis.",
+    picturePath: "Profil → Ubah profil",
+    dobQ: "Apakah pemain lain bisa melihat tanggal lahir saya?",
+    dobA: "Tidak. Tanggal lahir Anda bersifat pribadi dan hanya Anda yang bisa melihatnya. Pemain lain hanya melihat umur Anda.",
+    lobbiesSection: "Lobi & Rekan Tim",
+    recommendQ: "Bagaimana TemanGame merekomendasikan rekan tim?",
+    recommendA:
+      "Pertama, TemanGame menyisakan lobi yang rentang rank-nya menerima Anda (dan role yang Anda pilih, jika ada). Lalu lobi yang paling cocok ditampilkan lebih dulu: gaya bermain yang dekat dengan Anda, anggota dengan reputasi baik, dan tag kepribadian yang dicari lobi.",
+    oneLobbyQ: "Bisakah saya berada di lebih dari satu lobi sekaligus?",
+    oneLobbyA:
+      "Anda hanya bisa berada di satu lobi aktif dalam satu waktu, tetapi bisa ikut beberapa lobi terjadwal untuk nanti.",
+    lobbyEndsQ: "Apa yang terjadi saat lobi berakhir?",
+    lobbyEndsA:
+      "Jika lobi berjalan minimal 15 menit, Anda bisa menilai rekan tim dari halaman lobi. Penilaian bersifat opsional dan masih bisa dilakukan nanti lewat riwayat pertandingan.",
+    friendsSection: "Teman",
+    addFriendQ: "Bagaimana cara menambah teman?",
+    addFriendA:
+      "Cari mereka di {discover} lalu kirim permintaan. Mereka akan menerima notifikasi dan bisa menerimanya di {pending}.",
+    discoverPath: "Sosial → Jelajahi Pemain",
+    pendingPath: "Sosial → Permintaan Tertunda",
+    blockQ: "Bagaimana cara memblokir seseorang?",
+    blockA:
+      "Gunakan tombol blokir di samping nama mereka pada daftar Teman atau Jelajahi. Mereka tidak akan diberi tahu bahwa Anda memblokirnya.",
+    safetySection: "Keamanan & Laporan",
+    reportQ: "Bagaimana cara melaporkan pemain?",
+    reportA: "Buka profilnya lalu gunakan tombol Laporkan. Anda juga bisa melaporkan rekan tim tepat setelah lobi berakhir.",
+    anonymousQ: "Apakah pemain itu akan tahu bahwa saya melaporkannya?",
+    anonymousA:
+      "Tidak. Jika tindakan diambil, mereka hanya melihat aturan yang dilanggar, tidak pernah siapa yang melaporkan.",
+    appealQ: "Saya rasa akun saya dikenai sanksi secara tidak adil. Apa yang harus saya lakukan?",
+    appealA: "Hubungi kami lewat kontak di bawah dengan menyertakan username Anda, dan kami akan meninjaunya.",
+    contactSection: "Hubungi Kami",
+    contactIntro: "Masih butuh bantuan? Hubungi kami langsung, kami siap membantu.",
+    email: "Email",
+    discordHint: "Gabung ke server komunitas kami",
+  },
+
+  restricted: {
+    suspendedTitle: "Akun Anda ditangguhkan",
+    suspendedSubtitle: "Moderator telah meninjau laporan tentang akun Anda.",
+    suspendedBadge: "Ditangguhkan",
+    ruleBroken: "Aturan yang dilanggar",
+    started: "Mulai",
+    ends: "Berakhir",
+    effectNoAccess: "Anda tidak bisa masuk, bergabung atau membuat lobi, maupun mengirim pesan.",
+    effectKept: "Profil, penilaian, dan riwayat pertandingan Anda tetap seperti semula.",
+    next: "Anda bisa masuk lagi begitu masa penangguhan berakhir.",
+    otherAccount: "Masuk dengan akun lain",
+    missingTitle: "Tidak ada yang ditampilkan",
+    missingSubtitle: "Halaman ini hanya muncul setelah akun yang dibatasi mencoba masuk.",
+    goToLogIn: "Ke halaman masuk",
   },
 
   footer: {

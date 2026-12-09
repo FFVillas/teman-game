@@ -14,8 +14,7 @@ import type { Dictionary } from "@/i18n/dictionaries/en";
  *  - CLOSENESS: who fits best? That is the rank-distance part of the
  *    recommendation score (`M_rank`) and is not in this file.
  *
- * Researched party rules and their confidence: docs/game-reference.md
- * ("Who can play together"). Those rules come from guides, not the games'
+ * The party rules come from guides, not the games'
  * own support pages, so treat the numbers below as the best current guess.
  */
 
@@ -143,8 +142,7 @@ const NO_RULE: PartyRule = { kind: "none" };
  * check in SQL (`lobby_join_bounds`) use the same data. Only ranked modes have
  * one, and Valorant's applies only below five slots.
  *
- * The rules themselves are approximations from guides (see
- * docs/game-reference.md): the game enforces the real one when the party
+ * The rules themselves are approximations from guides: the game enforces the real one when the party
  * queues, so a slightly loose guess only means a lobby shows up that the game
  * then refuses.
  */

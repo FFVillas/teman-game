@@ -1,12 +1,9 @@
+import type { SaveErrorCode } from "@/lib/save-errors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   personalityTagOptions,
   type PersonalityTag,
 } from "@/data/player-profiles";
-import {
-  MAX_PERSONALITY_TAGS,
-  MIN_PERSONALITY_TAGS,
-} from "@/data/profile-options";
 
 /**
  * Personality tags, backed by `tag` + `user_tag`
@@ -97,13 +94,13 @@ export async function fetchTagsByUser(
  * one row is therefore fine — which a diff would also have to rely on, with
  * more code.
  *
- * Returns null on success, or a message to show the player.
+ * Returns null on success, or why not (`saveErrorText` has the words).
  */
 export async function saveUserTags(
   supabase: SupabaseClient,
   userId: string,
   tags: readonly PersonalityTag[],
-): Promise<string | null> {
+): Promise<SaveErrorCode | null> {
   const catalog = await fetchTagCatalog(supabase);
   const idOf = new Map(catalog.map((entry) => [entry.name, entry.id]));
 
@@ -112,14 +109,14 @@ export async function saveUserTags(
     .filter((id): id is number => id !== undefined);
 
   if (ids.length !== tags.length) {
-    return "Couldn't save your tags. Try again.";
+    return "tagsFailed";
   }
 
   const { error: clearError } = await supabase
     .from("user_tag")
     .delete()
     .eq("user_id", userId);
-  if (clearError) return tagCountMessage(clearError) ?? "Couldn't save your tags. Try again.";
+  if (clearError) return tagCountMessage(clearError) ?? "tagsFailed";
 
   if (ids.length === 0) return null;
 
@@ -128,7 +125,7 @@ export async function saveUserTags(
     .insert(ids.map((tagId) => ({ user_id: userId, tag_id: tagId })));
 
   return error
-    ? (tagCountMessage(error) ?? "Couldn't save your tags. Try again.")
+    ? (tagCountMessage(error) ?? "tagsFailed")
     : null;
 }
 
@@ -139,13 +136,13 @@ export async function saveUserTags(
 function tagCountMessage(error: {
   code?: string;
   message?: string;
-}): string | null {
+}): SaveErrorCode | null {
   const text = error.message ?? "";
   if (text.includes("too_few_tags")) {
-    return `Pick at least ${MIN_PERSONALITY_TAGS} personality tags, or none at all.`;
+    return "tagsTooFew";
   }
   if (text.includes("too_many_tags")) {
-    return `Pick at most ${MAX_PERSONALITY_TAGS} personality tags.`;
+    return "tagsTooMany";
   }
   return null;
 }

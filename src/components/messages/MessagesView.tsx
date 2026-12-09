@@ -169,9 +169,18 @@ export default function MessagesView() {
         key: `lobby:${chat.lobbyId}`,
         name: chat.name,
         cover: chat.cover,
-        preview: chat.preview,
+        preview: !chat.last
+          ? t.messages.noMessagesYet
+          : chat.last.kind === "system"
+            ? chat.last.body
+            : chat.last.mine
+              ? `${t.messages.youPrefix}${chat.last.body}`
+              : format(t.messages.senderLine, {
+                  name: chat.last.senderName ?? t.messages.someone,
+                  body: chat.last.body,
+                }),
       })),
-    [lobbyChatList],
+    [lobbyChatList, t],
   );
 
   // Incoming messages only: your own sends are already on screen, so there

@@ -1,3 +1,4 @@
+import type { SaveErrorCode } from "@/lib/save-errors";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   personalityTagOptions,
@@ -127,17 +128,17 @@ export async function saveShowAge(
   supabase: SupabaseClient,
   userId: string,
   showAge: boolean,
-): Promise<string | null> {
+): Promise<SaveErrorCode | null> {
   const { error } = await supabase
     .from("profile_private")
     .update({ show_age: showAge })
     .eq("user_id", userId);
-  return error ? "Couldn't save whether your age is shown. Try again." : null;
+  return error ? "showAgeFailed" : null;
 }
 
 /**
  * Writes the signed-in user's date of birth ("YYYY-MM-DD", or null to clear
- * it). Returns an error message to show, or null on success.
+ * it). Returns why it failed (`saveErrorText`), or null on success.
  *
  * Update-then-insert rather than a single `upsert`, which fails with 42501
  * "permission denied for table profile_private". PostgREST compiles an
@@ -153,8 +154,8 @@ export async function saveDateOfBirth(
   supabase: SupabaseClient,
   userId: string,
   dateOfBirth: string | null,
-): Promise<string | null> {
-  const failed = "Couldn't save your date of birth. Try again.";
+): Promise<SaveErrorCode | null> {
+  const failed: SaveErrorCode = "dobFailed";
 
   const { data, error } = await supabase
     .from("profile_private")
@@ -184,9 +185,9 @@ export async function saveDateOfBirth(
 }
 
 /** The date-of-birth trigger raises check_violation for an impossible date. */
-function tooYoung(error: { code?: string; message?: string }): string | null {
+function tooYoung(error: { code?: string; message?: string }): SaveErrorCode | null {
   return error.code === "23514" || error.message?.includes("date of birth")
-    ? "Enter a valid date of birth."
+    ? "dobInvalid"
     : null;
 }
 

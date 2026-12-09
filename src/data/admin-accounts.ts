@@ -6,8 +6,7 @@
  * role: a moderator shouldn't be ruling on reports from the same account they
  * queue ranked with, next to people they may know. There is no admin
  * sign-up — real admin rows are added by hand directly in Supabase's SQL
- * editor, into their own `admins` table (not `user_role_mapping` — see
- * docs/thesis-spec.md's "Divergences from the proposal"). `LoginForm`
+ * editor, into their own `admins` table (not `user_role_mapping`). `LoginForm`
  * checks that real table now; `findAdminByEmail` here is unused by login
  * and only kept for the admin console's own mock UI needs.
  */

@@ -4,8 +4,7 @@ import { format } from "@/i18n/format";
 /**
  * What to ask a player for each game's account, and how to check it. The
  * formats come from guides and news pages, not the publishers' own
- * documentation, so check each one in the game before tightening a rule:
- * `docs/game-reference.md` ("Accounts") has the notes and sources.
+ * documentation, so check each one in the game before tightening a rule.
  *
  * Three possible fields, mapped to `user_game_mapping`:
  *  - `ign`  → `in_game_name`  (Riot ID, Steam name, or nickname)

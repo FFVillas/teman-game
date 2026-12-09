@@ -57,6 +57,7 @@ import {
 } from "./DossierFields";
 import GamesEditor, { type GameDraft } from "./GamesEditor";
 import { saveUserTags } from "@/lib/tags";
+import { AvatarError, saveErrorText } from "@/lib/save-errors";
 import { useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
 
@@ -212,7 +213,9 @@ export default function EditProfileForm({
       setErrors((prev) => ({
         ...prev,
         avatar:
-          error instanceof Error ? error.message : t.profile.avatarUnusable,
+          error instanceof AvatarError
+            ? saveErrorText(t, error.code)
+            : t.profile.avatarUnusable,
       }));
     }
   }
@@ -286,7 +289,7 @@ export default function EditProfileForm({
 
       if (dobError) {
         setSaving(false);
-        setErrors({ dateOfBirth: dobError });
+        setErrors({ dateOfBirth: saveErrorText(t, dobError) });
         return;
       }
     }
@@ -295,7 +298,7 @@ export default function EditProfileForm({
       const showAgeError = await saveShowAge(supabase, userId, showAge);
       if (showAgeError) {
         setSaving(false);
-        setErrors({ dateOfBirth: showAgeError });
+        setErrors({ dateOfBirth: saveErrorText(t, showAgeError) });
         return;
       }
     }
@@ -409,7 +412,7 @@ export default function EditProfileForm({
     const tagError = await saveUserTags(supabase, userId, tags);
     if (tagError) {
       setSaving(false);
-      setErrors({ tags: tagError });
+      setErrors({ tags: saveErrorText(t, tagError) });
       return;
     }
 

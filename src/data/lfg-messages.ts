@@ -1,6 +1,6 @@
 /**
  * Direct messages between the signed-in user and another player. Mirrors the
- * `direct_messages` entity in the thesis ERD — see docs/thesis-spec.md. Kept
+ * `direct_messages` entity in the thesis ERD. Kept
  * separate from `LobbyMessage` (lfg-lobby.ts), which is lobby-scoped group
  * chat rather than a 1:1 DM.
  *

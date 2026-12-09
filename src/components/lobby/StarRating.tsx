@@ -10,7 +10,7 @@ interface StarRatingProps {
 
 /**
  * 1–5 stars. The raw value is normalised to `R = stars / 5` before it feeds
- * the compatibility score — see docs/thesis-spec.md.
+ * the compatibility score.
  */
 export default function StarRating({ value, onChange }: StarRatingProps) {
   const t = useT();

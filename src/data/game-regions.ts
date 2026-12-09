@@ -6,8 +6,7 @@
  * never a country. Games that define their own regions use those exactly
  * (Valorant, League of Legends, PUBG Mobile); the others use shared names and
  * are limited to Asia, because the audience is Indonesia and the non-Asian
- * server lists could not be confirmed. See docs/game-reference.md ("Region
- * options") for the reasoning and the open questions.
+ * server lists could not be confirmed.
  *
  * Not yet a database table on purpose: whether it should become one
  * (`game_regions`) is still undecided, and this list is easy to move.

@@ -17,6 +17,7 @@ import { saveGameSetup, type GameInfo } from "@/lib/games";
 import { gameProfileProblem } from "@/lib/game-profile";
 import { saveDateOfBirth } from "@/lib/profiles";
 import { saveUserTags } from "@/lib/tags";
+import { saveErrorText } from "@/lib/save-errors";
 import type { PersonalityTag } from "@/data/player-profiles";
 import { emptyDateParts, joinDate } from "@/lib/age";
 import { validateDossier } from "@/components/profile/DossierFields";
@@ -185,7 +186,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     const tagError = await saveUserTags(supabase, userId, personalityTags);
     if (tagError) {
       setSaving(false);
-      setSaveError(tagError);
+      setSaveError(saveErrorText(t, tagError));
       return;
     }
 
@@ -197,7 +198,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
       const dobError = await saveDateOfBirth(supabase, userId, dateOfBirth);
       if (dobError) {
         setSaving(false);
-        setAboutErrors({ dateOfBirth: dobError });
+        setAboutErrors({ dateOfBirth: saveErrorText(t, dobError) });
         setStepIndex(steps.indexOf("about"));
         return;
       }

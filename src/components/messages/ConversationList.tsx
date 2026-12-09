@@ -103,7 +103,7 @@ export default function ConversationList({
         {/* Lobby group chats sit on top: they're temporary and time-bound,
             so they're what you most likely came here for. They drop off this
             list the moment the lobby ends. */}
-        {filteredLobbies.length > 0 && <SectionLabel>Lobby chats</SectionLabel>}
+        {filteredLobbies.length > 0 && <SectionLabel>{t.messages.lobbyChats}</SectionLabel>}
         {filteredLobbies.map(({ key, name, cover, preview }) => {
           const active = key === activeId;
           return (
@@ -136,7 +136,7 @@ export default function ConversationList({
         })}
 
         {filteredLobbies.length > 0 && filtered.length > 0 && (
-          <SectionLabel>Direct messages</SectionLabel>
+          <SectionLabel>{t.messages.directMessages}</SectionLabel>
         )}
 
         {filtered.map((conversation) => {

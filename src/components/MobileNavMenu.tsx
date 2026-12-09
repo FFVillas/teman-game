@@ -14,8 +14,8 @@ import { useT } from "@/i18n/client";
  * disappeared below 1024px, which left a phone with no way into any game but
  * the landing page's grid.
  *
- * Same anchored-dropdown shape as SortDropdown / LobbyActionsMenu (see
- * AGENTS.md), with one difference: the panel is pinned to the viewport edges
+ * Same anchored-dropdown shape as SortDropdown / LobbyActionsMenu, with one
+ * difference: the panel is pinned to the viewport edges
  * rather than the button, because a 375px screen has no room for a panel
  * hanging off a 32px trigger.
  */
