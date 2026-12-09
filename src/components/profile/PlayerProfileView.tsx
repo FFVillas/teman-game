@@ -8,8 +8,7 @@ import type { MatchRecord } from "@/data/match-history";
 import MatchHistoryList from "./MatchHistoryList";
 import ProfileFriendButton from "./ProfileFriendButton";
 import BackLink from "@/components/BackLink";
-import { EmptyState, NotSet, NotSetOrAdd } from "@/components/EmptyState";
-import { connectProviders } from "@/data/connect-providers";
+import { EmptyState, NotSetOrAdd } from "@/components/EmptyState";
 import { rankIconFor } from "@/data/rank-icons";
 import GameSummaryCard, { type GameSummary } from "./GameSummaryCard";
 import { profileCompleteness } from "@/lib/profile-completeness";
@@ -389,75 +388,6 @@ export default function PlayerProfileView({
                     )}
                   </div>
                 </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 rounded-2xl border border-border-default bg-bg-card-alt p-5">
-              <h2 className={sectionHeading}>{t.profile.connections}</h2>
-              {/* Every account you can link is listed: the linked ones first,
-                  then the rest dimmed, so what's missing is visible too. */}
-              <div className="flex flex-col gap-2">
-                {profile.connections.map((account) => (
-                  <div
-                    key={account.provider}
-                    className="flex items-center gap-3 rounded-lg border border-border-default bg-bg-page px-3 py-2.5"
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
-                    <img
-                      src={account.icon}
-                      alt=""
-                      className="h-5 w-6 object-contain"
-                    />
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[10px] font-bold uppercase tracking-tight text-text-muted">
-                        {account.label}
-                      </span>
-                      <span className="truncate text-xs font-bold text-white">
-                        {account.handle}
-                      </span>
-                    </div>
-                    <span className="shrink-0 rounded-md bg-brand/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-brand">
-                      {t.profile.connected}
-                    </span>
-                  </div>
-                ))}
-                {connectProviders
-                  .filter(
-                    (provider) =>
-                      !profile.connections.some(
-                        (account) => account.provider === provider.id
-                      )
-                  )
-                  .map((provider) => (
-                    <div
-                      key={provider.id}
-                      className="flex items-center gap-3 rounded-lg border border-dashed border-border-default px-3 py-2.5"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}
-                      <img
-                        src={provider.icon}
-                        alt=""
-                        className="h-5 w-6 object-contain opacity-40"
-                      />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-[10px] font-bold uppercase tracking-tight text-text-muted">
-                          {provider.label}
-                        </span>
-                        <NotSet label={t.profile.notConnected} />
-                      </div>
-                      {isOwner && (
-                        // Linking isn't live yet, so this can't do anything.
-                        <button
-                          type="button"
-                          disabled
-                          title={t.profile.linkingNotLive}
-                          className="shrink-0 cursor-not-allowed rounded-md border border-border-strong px-2.5 py-1 text-[11px] font-bold text-text-muted opacity-60"
-                        >
-                          {t.profile.connect}
-                        </button>
-                      )}
-                    </div>
-                  ))}
               </div>
             </div>
           </div>

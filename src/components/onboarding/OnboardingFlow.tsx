@@ -28,19 +28,17 @@ import RankRoleStep, {
   type GameProfile,
 } from "./RankRoleStep";
 import PlaystyleStep from "./PlaystyleStep";
-import ConnectStep, { type ConnectedProvider } from "./ConnectStep";
 import { useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
 import type { Dictionary } from "@/i18n/dictionaries/en";
 
-type StepId = "games" | "rank" | "about" | "playstyle" | "connect";
+type StepId = "games" | "rank" | "about" | "playstyle";
 
 const STEP_LABEL: Record<StepId, keyof Dictionary["onboarding"]> = {
   games: "stepGames",
   rank: "stepRank",
   about: "stepAbout",
   playstyle: "stepPlaystyle",
-  connect: "stepConnect",
 };
 
 const emptyAboutYou: AboutYou = {
@@ -72,7 +70,6 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
   // chose, and Pa carries the heaviest weight in Persamaan 3.1 (0.40).
   const [playstyle, setPlaystyle] = useState<number | null>(null);
   const [personalityTags, setPersonalityTags] = useState<PersonalityTag[]>([]);
-  const [connected, setConnected] = useState<Set<ConnectedProvider>>(new Set());
   const [stepIndex, setStepIndex] = useState(0);
 
   // The three compulsory answers come first — date of birth ("about"),
@@ -82,8 +79,8 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
   const steps: StepId[] = useMemo(
     () =>
       selectedGames.length > 0
-        ? ["about", "playstyle", "games", "rank", "connect"]
-        : ["about", "playstyle", "games", "connect"],
+        ? ["about", "playstyle", "games", "rank"]
+        : ["about", "playstyle", "games"],
     [selectedGames.length],
   );
   const step = steps[stepIndex];
@@ -121,20 +118,11 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
     });
   }
 
-  function toggleProvider(provider: ConnectedProvider) {
-    setConnected((prev) => {
-      const next = new Set(prev);
-      if (next.has(provider)) next.delete(provider);
-      else next.add(provider);
-      return next;
-    });
-  }
-
   /**
    * "Skip for now" only appears after the compulsory steps, so skipping means
    * "save what's required and finish". The step on screen records nothing:
    * skipping games drops the picked games, skipping rank keeps the games but
-   * not their details, skipping accounts drops nothing that is saved anyway.
+   * not their details.
    */
   function skip() {
     if (step === "games") finish({ games: [], details: {} });
@@ -206,8 +194,7 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
 
     // One game at a time. Saving a game is safe to repeat (update, else
     // insert, roles replaced as a set), so a retry after a partial failure
-    // simply redoes the lot. Connected accounts still have no table, so
-    // that step is not saved yet.
+    // simply redoes the lot.
     // Check every game's account fields first, so a typo in the last game
     // doesn't leave the earlier ones half saved.
     for (const slug of games) {
@@ -393,9 +380,6 @@ export default function OnboardingFlow({ catalog }: { catalog: GameInfo[] }) {
               tags={personalityTags}
               onToggleTag={toggleTag}
             />
-          )}
-          {step === "connect" && (
-            <ConnectStep connected={connected} onToggle={toggleProvider} />
           )}
 
           {saveError && (
