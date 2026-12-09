@@ -10,10 +10,13 @@ import { fetchGameCatalog, fetchPlayerGames } from "@/lib/games";
 import { fetchPlayerMatches } from "@/lib/matches";
 import { getDictionary, getLocale } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "My profile — TemanGame",
-  description: "Manage your player dossier, connections, and match history.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.myProfileTitle,
+    description: t.meta.myProfileDesc,
+  };
+}
 
 export default async function MyProfilePage() {
   const [supabase, userId, t, locale] = await Promise.all([

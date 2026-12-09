@@ -24,24 +24,26 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["400", "700", "800"],
 });
 
-export const metadata: Metadata = {
-  title: "TemanGame — Find Your Team",
-  description:
-    "Find teammates for competitive games by rank, role and playstyle, with a reputation you can check before you play.",
-  applicationName: "TemanGame",
-  // Installed on an iPhone home screen: own window, own name under the icon.
-  // "black" keeps iOS's status bar (clock, notch) as its own black strip above
-  // the page. "black-translucent" drew the page underneath it, so the navbar
-  // sat behind the clock and the notch.
-  appleWebApp: {
-    capable: true,
-    title: "TemanGame",
-    statusBarStyle: "black",
-  },
-  icons: {
-    apple: "/pwa/apple-touch-icon.png",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.rootTitle,
+    description: t.meta.rootDesc,
+    applicationName: "TemanGame",
+    // Installed on an iPhone home screen: own window, own name under the icon.
+    // "black" keeps iOS's status bar (clock, notch) as its own black strip above
+    // the page. "black-translucent" drew the page underneath it, so the navbar
+    // sat behind the clock and the notch.
+    appleWebApp: {
+      capable: true,
+      title: "TemanGame",
+      statusBarStyle: "black",
+    },
+    icons: {
+      apple: "/pwa/apple-touch-icon.png",
+    },
+  };
+}
 
 // The browser bar and the installed app's title bar take the page colour.
 // No `viewportFit: "cover"`: that lets the page run under the notch and the

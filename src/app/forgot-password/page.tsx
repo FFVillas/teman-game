@@ -4,9 +4,12 @@ import { getDictionary } from "@/i18n/server";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
 import { loginPanel } from "@/data/auth";
 
-export const metadata: Metadata = {
-  title: "Forgot password — TemanGame",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.forgotPasswordTitle,
+  };
+}
 
 export default async function ForgotPasswordPage() {
   const t = await getDictionary();

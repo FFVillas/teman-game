@@ -5,6 +5,8 @@ import Footer from "@/components/Footer";
 import ReportPlayerPanel from "@/components/profile/ReportPlayerPanel";
 import { isLobbyId } from "@/lib/lobbies";
 import { loadProfile } from "@/lib/profile-loader";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 interface ReportPageProps {
   params: Promise<{ username: string }>;
@@ -17,11 +19,12 @@ export async function generateMetadata({
 }: ReportPageProps): Promise<Metadata> {
   const { username } = await params;
   const profile = await loadProfile(username);
+  const t = await getDictionary();
 
   return {
     title: profile
-      ? `Report ${profile.username} — TemanGame`
-      : "Player Not Found — TemanGame",
+      ? format(t.meta.reportPlayerTitle, { name: profile.username })
+      : t.meta.playerNotFoundTitle,
   };
 }
 

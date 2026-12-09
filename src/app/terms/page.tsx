@@ -9,10 +9,13 @@ import {
 } from "@/components/legal/LegalDoc";
 import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Terms of Service — TemanGame",
-  description: "The rules for using TemanGame.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.termsTitle,
+    description: t.meta.termsDesc,
+  };
+}
 
 export default async function TermsOfServicePage() {
   const t = await getDictionary();

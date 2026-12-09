@@ -17,6 +17,7 @@ import { rankIconFor } from "@/data/rank-icons";
 import { avatarUrl } from "@/lib/avatar";
 import { fetchGameCatalog, type GameInfo } from "@/lib/games";
 import { setStaffNames } from "@/data/admin-accounts";
+import type { Locale } from "@/i18n/config";
 
 /**
  * The admin console's reads and writes against the real database. Reads load
@@ -115,12 +116,14 @@ function lobbyStatus(status: string): AdminLobbyStatus {
   return "forming"; // open, scheduled
 }
 
-const timeFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-});
+/** A chat line's timestamp for the console. Built per locale, then cached. */
+const timeFormats: Partial<Record<Locale, Intl.DateTimeFormat>> = {};
+function timeFormat(locale: Locale): Intl.DateTimeFormat {
+  return (timeFormats[locale] ??= new Intl.DateTimeFormat(
+    locale === "id" ? "id-ID" : "en-GB",
+    { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" },
+  ));
+}
 
 /** The file name from a `report-evidence` path, for the case page. */
 function evidenceName(path: string | null, url: string | null): string | undefined {
@@ -154,7 +157,10 @@ function toPlayer(
   };
 }
 
-export async function fetchAdminData(supabase: SupabaseClient): Promise<AdminData> {
+export async function fetchAdminData(
+  supabase: SupabaseClient,
+  locale: Locale,
+): Promise<AdminData> {
   const [catalog, profiles, staff, accounts, reports, sanctions, lobbies, actions, lowRatings] =
     await Promise.all([
       fetchGameCatalog(supabase),
@@ -234,7 +240,7 @@ export async function fetchAdminData(supabase: SupabaseClient): Promise<AdminDat
       avatar: author ? avatarUrl(author.avatar_path) : undefined,
       profileSlug: author?.username,
       body: m.body,
-      sentAt: timeFormat.format(new Date(m.created_at)),
+      sentAt: timeFormat(locale).format(new Date(m.created_at)),
       isSystem: m.kind === "system",
     };
     messagesByLobby.set(m.lobby_id, [...(messagesByLobby.get(m.lobby_id) ?? []), message]);

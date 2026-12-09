@@ -268,10 +268,9 @@ export function profileFromRow(
     // exist. `gameSetups` carries what the player typed in instead.
     gameStats: [],
     recentTeams: [],
-    memberSince: new Date(row.created_at).toLocaleDateString("en-US", {
-      month: "short",
-      year: "numeric",
-    }),
+    // The ISO instant, not "Nov 2026": the reader's language is unknown here.
+    // `PlayerProfileView` words it with `Intl` and the locale it has.
+    memberSince: row.created_at,
     lastMatch: "—",
     region: "—",
   };

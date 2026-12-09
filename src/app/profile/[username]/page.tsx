@@ -4,6 +4,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PlayerProfileView from "@/components/profile/PlayerProfileView";
 import { loadMatches, loadProfile } from "@/lib/profile-loader";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 interface ProfilePageProps {
   params: Promise<{ username: string }>;
@@ -14,13 +16,14 @@ export async function generateMetadata({
 }: ProfilePageProps): Promise<Metadata> {
   const { username } = await params;
   const profile = await loadProfile(username);
+  const t = await getDictionary();
 
   return {
     title: profile
-      ? `${profile.username} — TemanGame`
-      : "Player Not Found — TemanGame",
+      ? format(t.meta.profileTitle, { name: profile.username })
+      : t.meta.playerNotFoundTitle,
     description: profile
-      ? `View ${profile.username}'s player dossier, connections, and match history on TemanGame.`
+      ? format(t.meta.profileDesc, { name: profile.username })
       : undefined,
   };
 }

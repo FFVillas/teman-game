@@ -15,24 +15,27 @@ import { fetchGameCatalog } from "@/lib/games";
 import { fetchMyLobbies } from "@/lib/lobbies";
 import { isFiltered, parseLobbyFilters } from "@/lib/lobby-filters";
 import { recommendLobbies } from "@/lib/lobby-ranking";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 interface LfgGamePageProps {
   params: Promise<{ game: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const description =
-  "Browse open lobbies looking for players. Filter by rank, role, region and mode; the ones that fit how you play come first.";
-
 export async function generateMetadata({
   params,
 }: LfgGamePageProps): Promise<Metadata> {
   const { game: slug } = await params;
   const game = gameBySlug(slug);
+  const t = await getDictionary();
 
   return game
-    ? { title: `Find Your Next ${game.name} Team — TemanGame`, description }
-    : { title: "Game Not Found — TemanGame" };
+    ? {
+        title: format(t.meta.lfgGameTitle, { game: game.name }),
+        description: t.meta.lfgGameDesc,
+      }
+    : { title: t.meta.gameNotFoundTitle };
 }
 
 /**

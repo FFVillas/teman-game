@@ -6,10 +6,13 @@ import { LegalSection as Section } from "@/components/legal/LegalDoc";
 import { getDictionary } from "@/i18n/server";
 import { formatNodes } from "@/i18n/nodes";
 
-export const metadata: Metadata = {
-  title: "Support — TemanGame",
-  description: "Answers to common questions, and how to reach us.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.supportTitle,
+    description: t.meta.supportDesc,
+  };
+}
 
 function Faq({ q, children }: { q: string; children: React.ReactNode }) {
   return (

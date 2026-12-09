@@ -4,6 +4,7 @@ import RealLobbyPage, {
   realLobbyMetadata,
 } from "@/components/lobby/RealLobbyPage";
 import { isLobbyId } from "@/lib/lobbies";
+import { getDictionary } from "@/i18n/server";
 
 interface LobbyPageProps {
   params: Promise<{ game: string; id: string }>;
@@ -13,9 +14,9 @@ export async function generateMetadata({
   params,
 }: LobbyPageProps): Promise<Metadata> {
   const { id } = await params;
-  return isLobbyId(id)
-    ? realLobbyMetadata(id)
-    : { title: "Lobby not found — TemanGame" };
+  if (isLobbyId(id)) return realLobbyMetadata(id);
+  const t = await getDictionary();
+  return { title: t.meta.lobbyNotFoundTitle };
 }
 
 /**

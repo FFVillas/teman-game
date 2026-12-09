@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Offline — TemanGame",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.offlineTitle,
+  };
+}
 
 /**
  * Shown by the service worker (public/sw.js) when a page is opened with no

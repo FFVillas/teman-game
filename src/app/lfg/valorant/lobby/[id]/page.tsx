@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import RealLobbyPage, { realLobbyMetadata } from "@/components/lobby/RealLobbyPage";
 import { isLobbyId } from "@/lib/lobbies";
+import { getDictionary } from "@/i18n/server";
 
 export async function generateMetadata({
   params,
@@ -9,7 +10,9 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  return isLobbyId(id) ? realLobbyMetadata(id) : { title: "Lobby not found — TemanGame" };
+  if (isLobbyId(id)) return realLobbyMetadata(id);
+  const t = await getDictionary();
+  return { title: t.meta.lobbyNotFoundTitle };
 }
 
 /**

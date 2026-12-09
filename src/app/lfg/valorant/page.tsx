@@ -12,12 +12,15 @@ import { fetchGameCatalog } from "@/lib/games";
 import { fetchMyLobbies } from "@/lib/lobbies";
 import { isFiltered, parseLobbyFilters } from "@/lib/lobby-filters";
 import { recommendLobbies } from "@/lib/lobby-ranking";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Find Your Next Valorant Team — TemanGame",
-  description:
-    "Browse open lobbies looking for players. Filter by rank, role, region and mode; the ones that fit how you play come first.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.lfgValorantTitle,
+    description: t.meta.lfgValorantDesc,
+  };
+}
 
 // Valorant keeps its own static route (it is the same page as the other five
 // games' now that the news row is gone; see local-only/news). The others share

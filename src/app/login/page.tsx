@@ -5,11 +5,13 @@ import { getDictionary } from "@/i18n/server";
 import LoginForm from "@/components/auth/LoginForm";
 import { loginPanel } from "@/data/auth";
 
-export const metadata: Metadata = {
-  title: "Log in — TemanGame",
-  description:
-    "Log in to TemanGame to find teammates by rank, role, and playstyle — backed by a reputation system you can actually check.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.loginTitle,
+    description: t.meta.loginDesc,
+  };
+}
 
 export default async function LoginPage() {
   const t = await getDictionary();

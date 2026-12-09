@@ -3,10 +3,14 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Mascot from "@/components/Mascot";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Page not found — TemanGame",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.notFoundTitle,
+  };
+}
 
 /**
  * The 404. Twenty-one places call `notFound()` — a lobby that ended, a

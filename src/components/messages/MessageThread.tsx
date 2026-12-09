@@ -182,7 +182,9 @@ export default function MessageThread({
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder={`Message ${conversation.participant.name}...`}
+          placeholder={format(t.messages.messagePlayer, {
+            name: conversation.participant.name,
+          })}
           aria-label={format(t.messages.messagePlayer, {
             name: conversation.participant.name,
           })}

@@ -4,11 +4,15 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackLink from "@/components/BackLink";
 import MessagesView from "@/components/messages/MessagesView";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Messages — TemanGame",
-  description: "Direct messages with your friends and teammates.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.messagesTitle,
+    description: t.meta.messagesDesc,
+  };
+}
 
 export default function MessagesPage() {
   return (

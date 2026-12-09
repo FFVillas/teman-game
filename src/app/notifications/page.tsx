@@ -3,12 +3,15 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BackLink from "@/components/BackLink";
 import NotificationList from "@/components/notifications/NotificationList";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Notifications — TemanGame",
-  description:
-    "Join requests, lobby invites, reviews and moderation updates in one place.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.notificationsTitle,
+    description: t.meta.notificationsDesc,
+  };
+}
 
 export default function NotificationsPage() {
   return (

@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import LobbyRecord from "@/components/admin/LobbyRecord";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Lobby — TemanGame Admin" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.adminLobbyTitle,
+  };
+}
 
 export default async function AdminLobbyPage({
   params,

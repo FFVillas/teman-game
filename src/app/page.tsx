@@ -5,12 +5,15 @@ import Hero from "@/components/sections/Hero";
 import HowItWorks from "@/components/sections/HowItWorks";
 import WhyTemanGame from "@/components/sections/WhyTemanGame";
 import FinalCta from "@/components/sections/FinalCta";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "TemanGame — Find teammates worth playing with",
-  description:
-    "Pick your game, join a lobby that matches how you play, and see who you're teaming up with before the match starts.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.homeTitle,
+    description: t.meta.homeDesc,
+  };
+}
 
 export default function Home() {
   return (

@@ -20,7 +20,7 @@ import {
   markThreadRead,
   sendDirectMessage,
 } from "@/lib/direct-messages";
-import { useT } from "@/i18n/client";
+import { useLocale, useT } from "@/i18n/client";
 import { format } from "@/i18n/format";
 
 /**
@@ -30,6 +30,7 @@ import { format } from "@/i18n/format";
  */
 export default function MessagesView() {
   const t = useT();
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const { user, isReady } = useAuth();
   const { toast } = useNotifications();
@@ -73,7 +74,7 @@ export default function MessagesView() {
       }
 
       const supabase = createClient();
-      const threads = await fetchConversations(supabase, meId);
+      const threads = await fetchConversations(supabase, meId, locale);
       if (cancelled) return;
 
       let list = threads;
@@ -117,7 +118,7 @@ export default function MessagesView() {
       if (open?.startsWith("dm:")) {
         const partnerId = open.slice(3);
         const [messages] = await Promise.all([
-          fetchThread(supabase, meId, partnerId),
+          fetchThread(supabase, meId, partnerId, locale),
           markThreadRead(supabase, meId, partnerId),
         ]);
         if (cancelled) return;
@@ -139,7 +140,7 @@ export default function MessagesView() {
     return () => {
       cancelled = true;
     };
-  }, [isReady, meId, userParam, nameParam, lobbyParam]);
+  }, [isReady, meId, userParam, nameParam, lobbyParam, locale]);
 
   // Lobby group chats you're part of (as leader or accepted member), for as
   // long as the lobby is open. A pending application doesn't count, and an
@@ -197,11 +198,11 @@ export default function MessagesView() {
 
       // Re-read rather than patching the row in: the sender may be someone
       // with no conversation yet, and this keeps one code path for both.
-      fetchConversations(supabase, meId).then(async (threads) => {
+      fetchConversations(supabase, meId, locale).then(async (threads) => {
         let next = threads;
         if (activeIdRef.current === conversationId) {
           const [messages] = await Promise.all([
-            fetchThread(supabase, meId, row.sender_id),
+            fetchThread(supabase, meId, row.sender_id, locale),
             markThreadRead(supabase, meId, row.sender_id),
           ]);
           next = threads.map((thread) =>
@@ -234,7 +235,7 @@ export default function MessagesView() {
       // Opening a conversation reads it; load the full thread at the same
       // time, since the list only carries the latest message.
       const [messages] = await Promise.all([
-        fetchThread(supabase, meId, partnerId),
+        fetchThread(supabase, meId, partnerId, locale),
         markThreadRead(supabase, meId, partnerId),
       ]);
       setConversations((prev) =>
@@ -248,14 +249,14 @@ export default function MessagesView() {
         ),
       );
     },
-    [meId],
+    [meId, locale],
   );
 
   async function handleSend(body: string) {
     if (!active || !meId) return;
     const partnerId = active.participant.id;
 
-    const sent = await sendDirectMessage(createClient(), meId, partnerId, body);
+    const sent = await sendDirectMessage(createClient(), meId, partnerId, body, locale);
     if (!sent) {
       // Silence here would look like the message was sent — the draft is
       // already cleared by the composer.

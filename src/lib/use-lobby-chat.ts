@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LobbyMessage } from "@/data/lfg-lobby";
 import { createClient } from "@/lib/supabase/client";
 import { useRealtimeInserts } from "@/lib/realtime";
+import { useLocale } from "@/i18n/client";
 import {
   fetchLobbyMessage,
   fetchLobbyMessages,
@@ -26,6 +27,7 @@ export function useLobbyChat({
   meId: string | null;
   enabled: boolean;
 }) {
+  const locale = useLocale();
   const [messages, setMessages] = useState<LobbyMessage[]>([]);
   const [loaded, setLoaded] = useState(false);
   const seen = useRef(new Set<string>());
@@ -41,7 +43,7 @@ export function useLobbyChat({
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetchLobbyMessages(createClient(), lobbyId).then((rows) => {
+    fetchLobbyMessages(createClient(), lobbyId, locale).then((rows) => {
       if (cancelled) return;
       seen.current = new Set(rows.map((row) => row.id));
       setMessages(rows);
@@ -50,7 +52,7 @@ export function useLobbyChat({
     return () => {
       cancelled = true;
     };
-  }, [lobbyId, enabled]);
+  }, [lobbyId, enabled, locale]);
 
   useRealtimeInserts<{ id: string }>({
     table: "lobby_messages",
@@ -58,7 +60,7 @@ export function useLobbyChat({
     enabled,
     onInsert: (row) => {
       if (seen.current.has(row.id)) return;
-      fetchLobbyMessage(createClient(), row.id).then((message) => {
+      fetchLobbyMessage(createClient(), row.id, locale).then((message) => {
         if (message) append(message);
       });
     },
@@ -68,12 +70,12 @@ export function useLobbyChat({
   const send = useCallback(
     async (body: string): Promise<LobbyChatErrorCode | null> => {
       if (!meId) return "signedOut";
-      const result = await sendLobbyMessage(createClient(), lobbyId, meId, body);
+      const result = await sendLobbyMessage(createClient(), lobbyId, meId, body, locale);
       if ("error" in result) return result.error;
       append(result.message);
       return null;
     },
-    [lobbyId, meId, append],
+    [lobbyId, meId, append, locale],
   );
 
   // Not allowed in: nothing to show, and nothing is loading.

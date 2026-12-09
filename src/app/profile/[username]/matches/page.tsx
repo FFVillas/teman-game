@@ -18,11 +18,12 @@ export async function generateMetadata({
 }: MatchesPageProps): Promise<Metadata> {
   const { username } = await params;
   const profile = await loadProfile(username);
+  const t = await getDictionary();
 
   return {
     title: profile
-      ? `${profile.username}'s Matches — TemanGame`
-      : "Player Not Found — TemanGame",
+      ? format(t.meta.matchesTitle, { name: profile.username })
+      : t.meta.playerNotFoundTitle,
   };
 }
 

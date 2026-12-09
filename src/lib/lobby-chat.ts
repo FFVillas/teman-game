@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LobbyMessage, LobbySystemEvent } from "@/data/lfg-lobby";
 import { coverSrc } from "@/data/lfg-covers";
 import { avatarUrl } from "@/lib/avatar";
+import type { Locale } from "@/i18n/config";
 
 /**
  * Lobby chat, backed by `public.lobby_messages` (20261011000000).
@@ -29,15 +30,22 @@ interface MessageRow {
   sender: { username: string; avatar_path: string | null } | null;
 }
 
-/** "21:14" for today, "6 Oct · 21:14" before that. */
-function formatSentAt(iso: string): string {
+/**
+ * "21:14" for today, "6 Okt · 21:14" before that.
+ *
+ * Takes the locale: "Okt" and "Oct" are different months to read, so `Intl`
+ * needs it as much as the dictionary does. It is threaded down from the
+ * screen because the data layer cannot know the reader's language.
+ */
+function formatSentAt(iso: string, locale: Locale): string {
+  const tag = locale === "id" ? "id-ID" : "en-GB";
   const date = new Date(iso);
-  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const time = date.toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" });
   if (new Date().toDateString() === date.toDateString()) return time;
-  return `${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${time}`;
+  return `${date.toLocaleDateString(tag, { day: "numeric", month: "short" })} · ${time}`;
 }
 
-function toMessage(row: MessageRow): LobbyMessage {
+function toMessage(row: MessageRow, locale: Locale): LobbyMessage {
   const isSystem = row.kind === "system";
   return {
     id: row.id,
@@ -48,7 +56,7 @@ function toMessage(row: MessageRow): LobbyMessage {
     body: row.body,
     event: row.event ?? undefined,
     eventName: row.params?.name,
-    sentAt: formatSentAt(row.created_at),
+    sentAt: formatSentAt(row.created_at, locale),
     isSystem,
   };
 }
@@ -59,6 +67,7 @@ const MESSAGE_LIMIT = 200;
 export async function fetchLobbyMessages(
   supabase: SupabaseClient,
   lobbyId: string,
+  locale: Locale,
 ): Promise<LobbyMessage[]> {
   const { data, error } = await supabase
     .from("lobby_messages")
@@ -67,20 +76,21 @@ export async function fetchLobbyMessages(
     .order("created_at", { ascending: false })
     .limit(MESSAGE_LIMIT);
   if (error || !data) return [];
-  return (data as unknown as MessageRow[]).map(toMessage).reverse();
+  return (data as unknown as MessageRow[]).map((row) => toMessage(row, locale)).reverse();
 }
 
 /** One message by id; used when a realtime event announces a new row. */
 export async function fetchLobbyMessage(
   supabase: SupabaseClient,
   id: string,
+  locale: Locale,
 ): Promise<LobbyMessage | null> {
   const { data } = await supabase
     .from("lobby_messages")
     .select(COLUMNS)
     .eq("id", id)
     .maybeSingle();
-  return data ? toMessage(data as unknown as MessageRow) : null;
+  return data ? toMessage(data as unknown as MessageRow, locale) : null;
 }
 
 /** Why a line wasn't sent; the words are `t.chatErrors`. */
@@ -91,6 +101,7 @@ export async function sendLobbyMessage(
   lobbyId: string,
   meId: string,
   body: string,
+  locale: Locale,
 ): Promise<{ message: LobbyMessage } | { error: LobbyChatErrorCode }> {
   const { data, error } = await supabase
     .from("lobby_messages")
@@ -107,7 +118,7 @@ export async function sendLobbyMessage(
     }
     return { error: "offline" };
   }
-  return { message: toMessage(data as unknown as MessageRow) };
+  return { message: toMessage(data as unknown as MessageRow, locale) };
 }
 
 export interface LobbyChatLast {

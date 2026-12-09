@@ -4,11 +4,15 @@ import AdminGate from "@/components/admin/AdminGate";
 import AdminShell from "@/components/admin/AdminShell";
 import { AdminDataProvider } from "@/contexts/AdminDataContext";
 import { createClient, getUserId } from "@/lib/supabase/server";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Admin — TemanGame",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.adminTitle,
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * The server-side check: anyone who isn't a row in `admins` gets the ordinary

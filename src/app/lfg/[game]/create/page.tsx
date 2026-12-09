@@ -7,6 +7,8 @@ import { gameBySlug } from "@/data/games";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchGameCatalog, fetchMyPlaystyle, fetchMyRankName } from "@/lib/games";
 import { withNext } from "@/lib/auth-redirect";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 interface CreateTeamPageProps {
   params: Promise<{ game: string }>;
@@ -17,13 +19,14 @@ export async function generateMetadata({
 }: CreateTeamPageProps): Promise<Metadata> {
   const { game: slug } = await params;
   const game = gameBySlug(slug);
+  const t = await getDictionary();
 
   return game
     ? {
-        title: "Create a Lobby — TemanGame",
-        description: `Set up a lobby for your next ${game.name} match and choose who joins.`,
+        title: t.meta.createLobbyTitle,
+        description: format(t.meta.createLobbyGameDesc, { game: game.name }),
       }
-    : { title: "Game Not Found — TemanGame" };
+    : { title: t.meta.gameNotFoundTitle };
 }
 
 /** Create-a-team for every game except Valorant (see `app/lfg/valorant/create`). */

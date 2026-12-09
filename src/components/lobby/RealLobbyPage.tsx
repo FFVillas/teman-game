@@ -6,6 +6,8 @@ import RealLobbyDetail from "@/components/lobby/RealLobbyDetail";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchGameCatalog, fetchMyRankName } from "@/lib/games";
 import { fetchLobbyDetail } from "@/lib/lobbies";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 /**
  * A lobby from the database, for any game. Both lobby routes use this:
@@ -14,6 +16,7 @@ import { fetchLobbyDetail } from "@/lib/lobbies";
  * page depends on who they are (leader, member, applicant, visitor).
  */
 export async function realLobbyMetadata(id: string): Promise<Metadata> {
+  const t = await getDictionary();
   const supabase = await createClient();
   const { data } = await supabase
     .from("lobby")
@@ -21,8 +24,11 @@ export async function realLobbyMetadata(id: string): Promise<Metadata> {
     .eq("id", id)
     .maybeSingle();
   return data
-    ? { title: `${data.name} — TemanGame`, description: data.description ?? undefined }
-    : { title: "Lobby not found — TemanGame" };
+    ? {
+        title: format(t.meta.lobbyTitle, { lobby: data.name }),
+        description: data.description ?? undefined,
+      }
+    : { title: t.meta.lobbyNotFoundTitle };
 }
 
 export default async function RealLobbyPage({

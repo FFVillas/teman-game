@@ -12,12 +12,15 @@ import {
 } from "@/lib/profiles";
 import { withNext } from "@/lib/auth-redirect";
 import { fetchGameCatalog, fetchPlayerGameSetups } from "@/lib/games";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Edit Profile — TemanGame",
-  description:
-    "Update your dossier, personality tags, availability and connected accounts.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.editProfileTitle,
+    description: t.meta.editProfileDesc,
+  };
+}
 
 export default async function EditProfilePage() {
   const supabase = await createClient();

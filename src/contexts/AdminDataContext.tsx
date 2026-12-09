@@ -11,6 +11,7 @@ import {
 import type { AdminData, SanctionType } from "@/data/admin-moderation";
 import { createClient } from "@/lib/supabase/client";
 import { adminErrorMessage, fetchAdminData } from "@/lib/admin-data";
+import { useLocale } from "@/i18n/client";
 
 export interface IssueSanctionInput {
   playerId: string;
@@ -48,10 +49,11 @@ const AdminDataContext = createContext<AdminDataContextValue | undefined>(undefi
 export function AdminDataProvider({ children }: { children: ReactNode }) {
   const [data, setData] = useState<AdminData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const locale = useLocale();
 
   const reload = useCallback(async () => {
     try {
-      setData(await fetchAdminData(createClient()));
+      setData(await fetchAdminData(createClient(), locale));
       setLoadError(null);
     } catch (error) {
       // Loading isn't saving: say what failed, so a missing migration
@@ -63,7 +65,7 @@ export function AdminDataProvider({ children }: { children: ReactNode }) {
           : `Couldn't load moderation data. ${detail}`.trim(),
       );
     }
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the first load of external data

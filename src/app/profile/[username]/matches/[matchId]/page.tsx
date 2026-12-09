@@ -4,6 +4,8 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MatchDetailView from "@/components/profile/MatchDetailView";
 import { loadMatches, loadProfile } from "@/lib/profile-loader";
+import { getDictionary } from "@/i18n/server";
+import { format } from "@/i18n/format";
 
 interface MatchDetailPageProps {
   params: Promise<{ username: string; matchId: string }>;
@@ -21,11 +23,19 @@ export async function generateMetadata({
 }: MatchDetailPageProps): Promise<Metadata> {
   const { username, matchId } = await params;
   const found = await loadMatch(username, matchId);
+  const t = await getDictionary();
 
   return {
-    title: found ? `${found.match.lobbyName} — TemanGame` : "Match Not Found — TemanGame",
+    title: found
+      ? format(t.meta.lobbyTitle, { lobby: found.match.lobbyName })
+      : t.meta.matchNotFoundTitle,
+    // `lobbyType` is the mode's own name ("Competitive"), a proper noun, so
+    // it goes in as it is rather than being lowercased into the sentence.
     description: found
-      ? `Completed ${found.match.lobbyType.toLowerCase()} on ${found.match.endedOn}.`
+      ? format(t.meta.matchDesc, {
+          type: found.match.lobbyType,
+          date: found.match.endedOn,
+        })
       : undefined,
   };
 }

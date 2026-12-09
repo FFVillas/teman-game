@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import ReportCase from "@/components/admin/ReportCase";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Report — TemanGame Admin" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.adminReportTitle,
+  };
+}
 
 export default async function AdminReportPage({
   params,

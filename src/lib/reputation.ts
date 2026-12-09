@@ -1,3 +1,5 @@
+import type { Locale } from "@/i18n/config";
+
 /**
  * How reputation is shown (proposal 3.3.1.2). The score itself is computed in
  * the database; this only decides the wording around it.
@@ -21,18 +23,22 @@ export interface SanctionEntry {
   active: boolean;
 }
 
-const day = (iso: string) =>
-  new Intl.DateTimeFormat("en-GB", {
+const day = (iso: string, locale: Locale) =>
+  new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", {
     timeZone: "Asia/Jakarta",
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(new Date(iso));
 
-/** "12 Nov 2026" for a warning; "12 Nov 2026 – 19 Nov 2026" for a suspension. */
-export function sanctionDates(entry: SanctionEntry): string {
-  if (entry.type === "warning") return day(entry.issuedAt);
+/**
+ * "12 Nov 2026" for a warning; "12 Nov 2026 – 19 Nov 2026" for a suspension.
+ * Takes the locale because "Nov" and "Nov" happen to match but "Okt" and
+ * "Oct" do not — a month name is read, not just printed.
+ */
+export function sanctionDates(entry: SanctionEntry, locale: Locale): string {
+  if (entry.type === "warning") return day(entry.issuedAt, locale);
   return entry.expiresAt
-    ? `${day(entry.issuedAt)} – ${day(entry.expiresAt)}`
-    : `From ${day(entry.issuedAt)}, no end date`;
+    ? `${day(entry.issuedAt, locale)} – ${day(entry.expiresAt, locale)}`
+    : `From ${day(entry.issuedAt, locale)}, no end date`;
 }

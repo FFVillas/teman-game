@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import PlayerRecord from "@/components/admin/PlayerRecord";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Player — TemanGame Admin" };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.adminPlayerTitle,
+  };
+}
 
 export default async function AdminPlayerPage({
   params,

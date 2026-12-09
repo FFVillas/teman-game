@@ -6,11 +6,15 @@ import CreateTeamForm from "@/components/lfg/CreateTeamForm";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchGameCatalog, fetchMyPlaystyle, fetchMyRankName } from "@/lib/games";
 import { withNext } from "@/lib/auth-redirect";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Create a Lobby — TemanGame",
-  description: "Set up a lobby for your next Valorant match and choose who joins.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.createLobbyTitle,
+    description: t.meta.createLobbyDesc,
+  };
+}
 
 export default async function CreateTeamPage() {
   const supabase = await createClient();

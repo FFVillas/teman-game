@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Conversation, DirectMessage } from "@/data/lfg-messages";
 import { CURRENT_USER_ID } from "@/data/lfg-messages";
 import { avatarUrl } from "@/lib/avatar";
+import type { Locale } from "@/i18n/config";
 
 /**
  * 1:1 chat, backed by `public.direct_messages`.
@@ -34,24 +35,27 @@ const COLUMNS =
   "sender:profiles!direct_messages_sender_id_fkey (id, username, avatar_path), " +
   "receiver:profiles!direct_messages_receiver_id_fkey (id, username, avatar_path)";
 
-/** "21:14" for today, "6 Oct · 21:14" before that. */
-function formatSentAt(iso: string): string {
+/**
+ * "21:14" for today, "6 Okt · 21:14" before that.
+ *
+ * Takes the locale: "Okt" and "Oct" are different months to read, so `Intl`
+ * needs it as much as the dictionary does. It is threaded down from the
+ * screen because the data layer cannot know the reader's language.
+ */
+function formatSentAt(iso: string, locale: Locale): string {
+  const tag = locale === "id" ? "id-ID" : "en-GB";
   const date = new Date(iso);
-  const time = date.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const isToday = new Date().toDateString() === date.toDateString();
-  if (isToday) return time;
-  return `${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${time}`;
+  const time = date.toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" });
+  if (new Date().toDateString() === date.toDateString()) return time;
+  return `${date.toLocaleDateString(tag, { day: "numeric", month: "short" })} · ${time}`;
 }
 
-function toMessage(row: MessageRow, meId: string): DirectMessage {
+function toMessage(row: MessageRow, meId: string, locale: Locale): DirectMessage {
   return {
     id: row.id,
     senderId: row.sender_id === meId ? CURRENT_USER_ID : row.sender_id,
     body: row.body,
-    sentAt: formatSentAt(row.created_at),
+    sentAt: formatSentAt(row.created_at, locale),
     read: row.read_at !== null,
   };
 }
@@ -68,6 +72,7 @@ function toMessage(row: MessageRow, meId: string): DirectMessage {
 export async function fetchConversations(
   supabase: SupabaseClient,
   meId: string,
+  locale: Locale,
 ): Promise<Conversation[]> {
   const { data, error } = await supabase
     .from("direct_messages")
@@ -86,7 +91,7 @@ export async function fetchConversations(
     const existing = byPartner.get(partner.id);
     if (existing) {
       // Rows arrive newest first, so anything after the first is older.
-      existing.messages.unshift(toMessage(row, meId));
+      existing.messages.unshift(toMessage(row, meId, locale));
       continue;
     }
     byPartner.set(partner.id, {
@@ -96,7 +101,7 @@ export async function fetchConversations(
         name: partner.username,
         avatar: avatarUrl(partner.avatar_path),
       },
-      messages: [toMessage(row, meId)],
+      messages: [toMessage(row, meId, locale)],
     });
   }
 
@@ -108,6 +113,7 @@ export async function fetchThread(
   supabase: SupabaseClient,
   meId: string,
   partnerId: string,
+  locale: Locale,
 ): Promise<DirectMessage[]> {
   const { data, error } = await supabase
     .from("direct_messages")
@@ -119,7 +125,7 @@ export async function fetchThread(
     .order("created_at");
 
   if (error || !data) return [];
-  return (data as unknown as MessageRow[]).map((row) => toMessage(row, meId));
+  return (data as unknown as MessageRow[]).map((row) => toMessage(row, meId, locale));
 }
 
 export async function sendDirectMessage(
@@ -127,6 +133,7 @@ export async function sendDirectMessage(
   meId: string,
   partnerId: string,
   body: string,
+  locale: Locale,
 ): Promise<DirectMessage | null> {
   const { data, error } = await supabase
     .from("direct_messages")
@@ -135,7 +142,7 @@ export async function sendDirectMessage(
     .maybeSingle();
 
   if (error || !data) return null;
-  return toMessage(data as unknown as MessageRow, meId);
+  return toMessage(data as unknown as MessageRow, meId, locale);
 }
 
 /** Opening a conversation reads everything the other person sent. */

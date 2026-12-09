@@ -9,10 +9,13 @@ import { fetchFriends } from "@/lib/social";
 import { formatAgo } from "@/lib/relative-time";
 import { getDictionary, getLocale } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Recent Teammates — TemanGame",
-  description: "Players you've recently matched with in LFG lobbies.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.socialRecentTitle,
+    description: t.meta.socialRecentDesc,
+  };
+}
 
 /** How many people the page lists, newest match first. */
 const LIMIT = 30;

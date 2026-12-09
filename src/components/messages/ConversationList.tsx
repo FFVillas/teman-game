@@ -61,7 +61,7 @@ export default function ConversationList({
       } min-h-0 w-full shrink-0 flex-col border-border-default sm:flex sm:w-[280px] sm:border-r`}
     >
       <div className="flex flex-col gap-4 p-6 pb-4">
-        <h1 className="text-2xl font-extrabold text-white">Messages</h1>
+        <h1 className="text-2xl font-extrabold text-white">{t.messages.title}</h1>
 
         <div className="relative">
           {/* eslint-disable-next-line @next/next/no-img-element -- static SVG icon, no benefit from next/image optimization */}

@@ -9,11 +9,13 @@ import {
 } from "@/components/legal/LegalDoc";
 import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy — TemanGame",
-  description:
-    "How TemanGame collects, uses, and protects your information.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.privacyTitle,
+    description: t.meta.privacyDesc,
+  };
+}
 
 export default async function PrivacyPolicyPage() {
   const t = await getDictionary();

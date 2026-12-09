@@ -5,11 +5,15 @@ import Footer from "@/components/Footer";
 import SettingsView from "@/components/settings/SettingsView";
 import { createClient } from "@/lib/supabase/server";
 import { withNext } from "@/lib/auth-redirect";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Settings — TemanGame",
-  description: "Manage your email, password and account.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.settingsTitle,
+    description: t.meta.settingsDesc,
+  };
+}
 
 export default async function SettingsPage() {
   const supabase = await createClient();

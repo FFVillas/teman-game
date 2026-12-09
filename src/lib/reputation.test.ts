@@ -17,7 +17,7 @@ describe("sanctionDates", () => {
 
   it("shows one date for a warning", () => {
     expect(
-      sanctionDates({ type: "warning", reason: "", issuedAt, expiresAt: null, active: false }),
+      sanctionDates({ type: "warning", reason: "", issuedAt, expiresAt: null, active: false }, "en"),
     ).toBe("12 Nov 2026");
   });
 
@@ -29,7 +29,7 @@ describe("sanctionDates", () => {
         issuedAt,
         expiresAt: "2026-11-19T05:00:00Z",
         active: true,
-      }),
+      }, "en"),
     ).toBe("12 Nov 2026 – 19 Nov 2026");
   });
 });

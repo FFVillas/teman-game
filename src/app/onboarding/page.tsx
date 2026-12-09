@@ -3,11 +3,15 @@ import { Suspense } from "react";
 import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
 import { createClient } from "@/lib/supabase/server";
 import { fetchGameCatalog } from "@/lib/games";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Set up your profile — TemanGame",
-  description: "Pick your games, rank, and playstyle so lobbies can find you.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.onboardingTitle,
+    description: t.meta.onboardingDesc,
+  };
+}
 
 export default async function OnboardingPage() {
   // Games, ranks and roles come from the database, so the steps never offer

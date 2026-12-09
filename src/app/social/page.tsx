@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import SocialFriendsPanel from "@/components/social/SocialFriendsPanel";
+import { getDictionary } from "@/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Social — TemanGame",
-  description: "See who's online, manage friend requests, and find new teammates.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return {
+    title: t.meta.socialTitle,
+    description: t.meta.socialDesc,
+  };
+}
 
 export default function SocialPage() {
   return <SocialFriendsPanel />;

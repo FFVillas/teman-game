@@ -107,6 +107,13 @@ export default function PlayerProfileView({
   // don't play.
   const t = useT();
   const locale = useLocale();
+
+  // `profiles.memberSince` is the ISO instant the data layer read; the month
+  // is worded here, where the language is known.
+  const memberSinceLabel = new Intl.DateTimeFormat(
+    locale === "id" ? "id-ID" : "en-US",
+    { month: "short", year: "numeric" },
+  ).format(new Date(profile.memberSince));
   const playerGames = gamesOf(profile);
   const [activeSlug, setActiveSlug] = useState(playerGames[0]?.slug ?? "");
   const activeGame =
@@ -417,7 +424,7 @@ export default function PlayerProfileView({
                           <span className="font-normal text-text-subtle"> · {entry.reason}</span>
                         </span>
                         <span className="text-[11px] text-text-muted">
-                          {sanctionDates(entry)}
+                          {sanctionDates(entry, locale)}
                         </span>
                       </div>
                       {entry.active && (
@@ -517,7 +524,7 @@ export default function PlayerProfileView({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-default bg-bg-card-alt px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2.5 text-[11px] italic text-text-muted">
             <span>
-              {format(t.profile.memberSince, { date: profile.memberSince })}
+              {format(t.profile.memberSince, { date: memberSinceLabel })}
             </span>
             <span className="size-1 rounded-full bg-border-strong" />
             <span className={lastMatch ? "" : "opacity-60"}>
