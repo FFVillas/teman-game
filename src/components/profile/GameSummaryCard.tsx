@@ -1,3 +1,5 @@
+"use client";
+
 import { NotSet, NotSetOrAdd } from "@/components/EmptyState";
 import { formatFor } from "@/data/game-accounts";
 import { roleIconFor } from "@/data/role-icons";

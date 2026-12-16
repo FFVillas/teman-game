@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { MessageParticipant } from "@/data/lfg-messages";
 import { useT } from "@/i18n/client";

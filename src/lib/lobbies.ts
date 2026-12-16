@@ -84,7 +84,23 @@ export function lobbyErrorCode(
   error: { message?: string } | null | undefined,
 ): LobbyErrorCode {
   const text = error?.message ?? "";
-  return LOBBY_ERROR_CODES.find((code) => text.includes(code)) ?? "unknown";
+  const code = LOBBY_ERROR_CODES.find((hit) => text.includes(hit));
+  if (code) return code;
+  // "unknown" is the screen's "something went wrong", which tells nobody what
+  // the database actually refused. Keep the raw message where a developer can
+  // see it; a player on a production build is none the wiser.
+  if (error && process.env.NODE_ENV !== "production") {
+    // Spelled out field by field on purpose: a PostgrestError keeps `message`
+    // non-enumerable, so logging the object itself prints `{}` and the
+    // database's own words are lost. That is how a trigger left pointing at a
+    // renamed table (20261216000000) stayed invisible behind "try again".
+    const e = error as { message?: string; code?: string; details?: string };
+    console.error(
+      `[lobby] unmapped database error: ${e.code ?? "?"} ${e.message ?? ""}`,
+      e.details ?? "",
+    );
+  }
+  return "unknown";
 }
 
 /** The sentence for a code, in the reader's language. */

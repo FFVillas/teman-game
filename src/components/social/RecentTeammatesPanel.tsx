@@ -1,3 +1,5 @@
+"use client";
+
 import PlayerCard from "./PlayerCard";
 import { EmptyState } from "@/components/EmptyState";
 import { useT } from "@/i18n/client";
