@@ -18,5 +18,8 @@ export const lowRatingReasons = [
 
 export type LowRatingReason = (typeof lowRatingReasons)[number]["value"];
 
+/** Longest comment on a rating (`reviews_comment_length` in the database). */
+export const RATING_COMMENT_MAX = 300;
+
 /** Ratings at or below this need a reason. */
 export const LOW_RATING_MAX = 2;

@@ -55,6 +55,7 @@ export function useRating(lobbyId: string, teammateIds: string[]) {
         rateeId: review.targetId,
         stars: review.stars,
         reason: review.reason,
+        comment: review.comment,
         tagIds: catalog.filter((tag) => review.tags.includes(tag.name)).map((tag) => tag.id),
       });
       return failure ? ratingErrorText(t, failure) : null;

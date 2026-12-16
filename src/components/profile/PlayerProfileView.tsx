@@ -177,13 +177,21 @@ export default function PlayerProfileView({
               </h1>
               {hasReviews ? (
                 <div className="flex flex-wrap items-center gap-2">
-                  <StarRow score={profile.ratingScore} />
-                  <RatingBadge
-                    showStar={false}
-                    value={profile.ratingScore}
-                    raters={profile.raterCount ?? profile.reviewCount}
-                    className="text-sm"
-                  />
+                  <Link
+                    href={`/profile/${profile.slug}/ratings`}
+                    className="group flex flex-wrap items-center gap-2"
+                  >
+                    <StarRow score={profile.ratingScore} />
+                    <RatingBadge
+                      showStar={false}
+                      value={profile.ratingScore}
+                      raters={profile.raterCount ?? profile.reviewCount}
+                      className="text-sm"
+                    />
+                    <span className="text-[11px] font-semibold text-brand group-hover:underline">
+                      {t.ratings.seeAll}
+                    </span>
+                  </Link>
                   {newPlayerBadge}
                 </div>
               ) : (
