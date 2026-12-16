@@ -12,6 +12,7 @@ import {
 } from "@/data/lfg-lobby";
 import {
   LOW_RATING_MAX,
+  RATING_COMMENT_MAX,
   lowRatingReasons,
   type LowRatingReason,
 } from "@/data/review-options";
@@ -24,6 +25,8 @@ export interface LobbyReview {
   /** Required for 1–2 stars; never part of the score. */
   reason: LowRatingReason | null;
   tags: string[];
+  /** Optional, whatever the stars. */
+  comment: string;
 }
 
 interface RatingModalProps {
@@ -75,6 +78,7 @@ export default function RatingModal({
   const [stars, setStars] = useState(0);
   const [reason, setReason] = useState<LowRatingReason | null>(null);
   const [tags, setTags] = useState<string[]>([]);
+  const [comment, setComment] = useState("");
   const [reporting, setReporting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +107,7 @@ export default function RatingModal({
     setStars(0);
     setReason(null);
     setTags([]);
+    setComment("");
     setReporting(false);
     setError(null);
   }
@@ -139,7 +144,13 @@ export default function RatingModal({
       advance(reviews, reports);
       return;
     }
-    const review: LobbyReview = { targetId: player.id, stars, reason, tags };
+    const review: LobbyReview = {
+      targetId: player.id,
+      stars,
+      reason,
+      tags,
+      comment: comment.trim(),
+    };
     if (await save(review, onSaveReview)) advance([...reviews, review], reports);
   }
 
@@ -299,6 +310,30 @@ export default function RatingModal({
               </div>
             </div>
 
+            <div className="flex flex-col gap-2">
+              <label
+                htmlFor="rating-comment"
+                className="text-[11px] font-bold uppercase tracking-widest text-text-muted"
+              >
+                {t.ratings.commentLabel}
+              </label>
+              <textarea
+                id="rating-comment"
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                maxLength={RATING_COMMENT_MAX}
+                rows={3}
+                placeholder={t.ratings.commentPlaceholder}
+                aria-describedby="rating-comment-hint"
+                className="w-full resize-none rounded-lg border border-border-strong bg-bg-page px-3 py-2.5 text-sm leading-relaxed text-white placeholder:text-text-muted/60 focus:border-brand focus:outline-none"
+              />
+              <div className="flex justify-between gap-4 text-[11px] text-text-muted">
+                <p id="rating-comment-hint">{t.ratings.commentHint}</p>
+                <span className="shrink-0">
+                  {comment.length}/{RATING_COMMENT_MAX}
+                </span>
+              </div>
+            </div>
           </>
         )}
 

@@ -5,6 +5,7 @@ import { createClient, getUserId } from "@/lib/supabase/server";
 import { fetchProfileByUsername, fetchSanctionHistory, profileFromRow } from "@/lib/profiles";
 import { fetchGameCatalog, fetchPlayerGames } from "@/lib/games";
 import { fetchPlayerMatches } from "@/lib/matches";
+import { fetchPlayerRatings, type PlayerRating } from "@/lib/reviews";
 import { getDictionary, getLocale } from "@/i18n/server";
 
 /**
@@ -46,3 +47,12 @@ export const loadMatches = cache(
     return fetchPlayerMatches(supabase, catalog, profile.userId, viewerId, t, locale);
   },
 );
+
+/** Every released rating a player received, without who gave it. */
+export async function loadRatings(profile: PlayerProfile): Promise<PlayerRating[] | null> {
+  if (!profile.userId) return [];
+  const supabase = await createClient();
+  // Ratings whose 48 hours have passed are released by the next reader.
+  if (await getUserId()) await supabase.rpc("release_due_reviews");
+  return fetchPlayerRatings(supabase, profile.userId);
+}
